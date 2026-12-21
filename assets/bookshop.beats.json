@@ -1,0 +1,65 @@
+{
+ "version": 1,
+ "pages": [
+  {
+   "page": 2,
+   "title": "先看订单商品码，再扫手中这本",
+   "kind": "reveal",
+   "intent": "先核对上排的订单，再读下排的扫码结果，最后决定能否打包。",
+   "route": "down",
+   "effect": "fade",
+   "duration_ms": 320,
+   "animation_beats": [
+    {
+     "cue": "请先读订单。拿在手里的这本，扫码后应该出现什么？",
+     "show": [
+      "order",
+      "book"
+     ]
+    },
+    {
+     "cue": "读第二行，逐位对比两个商品码。",
+     "show": [
+      "scan",
+      "edition",
+      "scanned",
+      "rule"
+     ]
+    },
+    {
+     "cue": "停一下。版本对不上就先别打包。",
+     "show": [
+      "decision"
+     ]
+    }
+   ]
+  },
+  {
+   "page": 3,
+   "title": "先放复核格，再回书架找修订版",
+   "kind": "process",
+   "intent": "沿左到右的路径先放下错版，再核对新取的版本。",
+   "route": "right",
+   "effect": "fade",
+   "animation_beats": [
+    {
+     "cue": "追踪第一本，手里的初版先放复核格。",
+     "show": [
+      "hold",
+      "one",
+      "code1",
+      "return"
+     ]
+    },
+    {
+     "cue": "找另一本。拿到修订版还要再扫一次。",
+     "show": [
+      "pack",
+      "code2",
+      "verify"
+     ]
+    }
+   ]
+  }
+ ]
+}

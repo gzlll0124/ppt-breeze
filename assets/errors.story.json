@@ -1,0 +1,43 @@
+{
+  "title": "Timing measurements",
+  "theme": "study",
+  "typography": "folio",
+  "language": "en",
+  "pages": [
+    {
+      "kind": "chart",
+      "claim": "Condition C took 291 ± 6 μs",
+      "context": "Each point shows the measured time. The bars show the uncertainty reported for that condition.",
+      "source": { "label": "Illustrative timing data" },
+      "narration": "Read the center first. Condition C spans 285 to 297 microseconds. The values for A and B have different uncertainties.",
+      "keep": ["85 ± 7 μs", "119 ± 13 μs", "291 ± 6 μs"],
+      "evidence": {
+        "chart": {
+          "type": "interval", "title": "Elapsed time (μs)", "rowTitle": "Condition",
+          "categories": ["A", "B", "C"],
+          "values": [85, 119, 291], "errors": [7, 13, 6],
+          "unit": "μs", "digits": 0, "min": 0, "max": 350, "steps": 5,
+          "errorLabel": "Reported uncertainty", "highlights": [2]
+        }
+      }
+    },
+    {
+      "kind": "chart",
+      "claim": "Condition B sits inside the reference range",
+      "context": "Its time spans 106 to 132 μs. The shared reference range runs from 100 to 140 μs.",
+      "source": { "label": "Illustrative timing data and reference range" },
+      "narration": "Compare the two ends of the bar with the edges of the shaded range. Each category has its own uncertainty. The shaded range is common to all three.",
+      "keep": ["119 ± 13 μs", "Reference range 100–140 μs"],
+      "evidence": {
+        "chart": {
+          "type": "interval", "title": "Elapsed time (μs)", "rowTitle": "Condition",
+          "categories": ["A", "B", "C"],
+          "values": [85, 119, 291], "errors": [7, 13, 6],
+          "unit": "μs", "digits": 0, "min": 0, "max": 350, "steps": 5,
+          "errorLabel": "Reported uncertainty", "highlights": [1],
+          "band": [100, 140], "bandLabel": "Reference range 100–140 μs"
+        }
+      }
+    }
+  ]
+}

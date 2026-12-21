@@ -1,0 +1,335 @@
+{
+  "version": 1,
+  "title": "缓存命中后，请求怎么走",
+  "theme": "study",
+  "typography": "folio",
+  "color": "2257C6",
+  "palette": {
+    "number": "AC3229",
+    "highlight": "FFE994",
+    "groups": [
+      {
+        "name": "关闭缓存",
+        "color": "8994A5"
+      },
+      {
+        "name": "启用缓存",
+        "color": "2257C6"
+      }
+    ]
+  },
+  "pages": [
+    {
+      "kind": "spread",
+      "claim": "缓存命中，省掉一次数据库查询",
+      "context": "打开商品页时，先看缓存里有没有这件商品的详情。",
+      "evidence": {
+        "parts": [
+          {
+            "type": "title",
+            "rect": [
+              63,
+              50,
+              1145,
+              84
+            ],
+            "size": 52
+          },
+          {
+            "type": "body",
+            "rect": [
+              66,
+              148,
+              1130,
+              55
+            ],
+            "size": 27,
+            "tone": "muted"
+          },
+          {
+            "type": "sketch",
+            "rect": [
+              61,
+              226,
+              1156,
+              383
+            ],
+            "view": [
+              1120,
+              364
+            ],
+            "seed": 31,
+            "alt": "请求先读缓存。命中时直接返回，未命中时查询数据库，写入缓存再返回。",
+            "items": [
+              {
+                "kind": "label",
+                "text": "请求",
+                "at": [
+                  77,
+                  182
+                ],
+                "size": 39,
+                "tone": "ink"
+              },
+              {
+                "kind": "arrow",
+                "points": [
+                  [
+                    135,
+                    181
+                  ],
+                  [
+                    245,
+                    181
+                  ]
+                ],
+                "tone": "ink",
+                "pen": 3.4
+              },
+              {
+                "kind": "label",
+                "text": "读缓存",
+                "at": [
+                  337,
+                  182
+                ],
+                "size": 41,
+                "tone": "ink"
+              },
+              {
+                "kind": "arrow",
+                "points": [
+                  [
+                    417,
+                    181
+                  ],
+                  [
+                    470,
+                    181
+                  ],
+                  [
+                    470,
+                    73
+                  ],
+                  [
+                    949,
+                    73
+                  ]
+                ],
+                "tone": "accent",
+                "pen": 4.4
+              },
+              {
+                "kind": "arrow",
+                "points": [
+                  [
+                    470,
+                    181
+                  ],
+                  [
+                    470,
+                    295
+                  ],
+                  [
+                    619,
+                    295
+                  ]
+                ],
+                "tone": "muted",
+                "pen": 3.4
+              },
+              {
+                "kind": "dot",
+                "tone": "ink",
+                "at": [
+                  470,
+                  181
+                ],
+                "size": 12
+              },
+              {
+                "kind": "label",
+                "text": "命中",
+                "at": [
+                  575,
+                  39
+                ],
+                "size": 32,
+                "tone": "accent"
+              },
+              {
+                "kind": "label",
+                "text": "直接返回",
+                "at": [
+                  1030,
+                  73
+                ],
+                "size": 36,
+                "tone": "accent"
+              },
+              {
+                "kind": "label",
+                "text": "未命中",
+                "at": [
+                  551,
+                  261
+                ],
+                "size": 30,
+                "tone": "muted"
+              },
+              {
+                "kind": "label",
+                "text": "查数据库",
+                "at": [
+                  701,
+                  295
+                ],
+                "size": 34,
+                "tone": "ink"
+              },
+              {
+                "kind": "arrow",
+                "points": [
+                  [
+                    787,
+                    295
+                  ],
+                  [
+                    833,
+                    295
+                  ]
+                ],
+                "tone": "muted",
+                "pen": 3.4
+              },
+              {
+                "kind": "label",
+                "text": "写缓存",
+                "at": [
+                  894,
+                  295
+                ],
+                "size": 32,
+                "tone": "ink"
+              },
+              {
+                "kind": "arrow",
+                "points": [
+                  [
+                    952,
+                    295
+                  ],
+                  [
+                    1001,
+                    295
+                  ]
+                ],
+                "tone": "muted",
+                "pen": 3.4
+              },
+              {
+                "kind": "label",
+                "text": "返回",
+                "at": [
+                  1052,
+                  295
+                ],
+                "size": 34,
+                "tone": "ink"
+              }
+            ]
+          }
+        ],
+        "emphasis": [
+          {
+            "role": "bold",
+            "target": "body",
+            "text": "商品的详情"
+          }
+        ]
+      },
+      "narration": "先沿着蓝线走一遍。缓存里已经有对应结果，所以这次读请求可以直接返回。再看下面的路径，缓存里找不到，就要先去数据库取值。",
+      "reasoning": "演示采用 Cache-Aside 读路径，假设读写成功。过期、写入失败、并发更新和一致性策略另行讨论。",
+      "source": {
+        "label": "旁路缓存读流程示意"
+      }
+    },
+    {
+      "kind": "chart",
+      "claim": "同一批查询，中位耗时减少 18 毫秒",
+      "context": "固定查询集合和并发数，只切换缓存开关。",
+      "evidence": {
+        "chart": {
+          "type": "bar",
+          "categories": [
+            "关闭缓存",
+            "启用缓存"
+          ],
+          "values": [
+            75,
+            57
+          ],
+          "title": "单次查询耗时中位数（毫秒）",
+          "unit": "毫秒",
+          "digits": 0,
+          "groupColors": true,
+          "min": 0,
+          "max": 100,
+          "steps": 5
+        },
+        "readouts": [
+          [
+            "计时范围",
+            "从请求发出到收到结果。"
+          ],
+          [
+            "中位数之差",
+            "75 − 57 = 18 毫秒。"
+          ]
+        ],
+        "emphasis": [
+          {
+            "role": "number",
+            "target": "title",
+            "text": "18 毫秒"
+          },
+          {
+            "role": "highlight",
+            "target": "body",
+            "text": "固定查询集合和并发数"
+          },
+          {
+            "role": "bold",
+            "target": "readout.0.0",
+            "text": "计时范围"
+          },
+          {
+            "role": "bold",
+            "target": "readout.1.0",
+            "text": "中位数之差"
+          }
+        ],
+        "comparisons": [
+          {
+            "from": "point.0",
+            "to": "point.1",
+            "target": "title",
+            "change": "down",
+            "unit": "毫秒",
+            "digits": 0
+          }
+        ]
+      },
+      "keep": [
+        "75毫秒",
+        "57毫秒",
+        "18 毫秒"
+      ],
+      "narration": "两组各取一批相同请求的耗时中位数。75 减去 57，得到 18 毫秒。",
+      "reasoning": "这是为了说明如何做同条件比较而编制的模拟数据。两个中位数的差不能解释为每次请求都节省相同时间。真实评估须另记命中率、请求分布、冷启动和尾部延迟。",
+      "source": {
+        "label": "模拟数据 · 缓存开关对照"
+      }
+    }
+  ]
+}

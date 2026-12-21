@@ -1,0 +1,34 @@
+{
+ "version": 1,
+ "direction": "Let the audience track one memory across changes in code distance. Reserve blue for structural cues and use the paper’s site colors on the device map.",
+ "trials": [
+  {
+   "page": 1,
+   "chosen": "A pale edge behind a 101-site map, with the title on white.",
+   "alternative": "White stock all the way to the edge.",
+   "why": "The fading edge joins the opening to the paper-white result pages while keeping the circuit distinct."
+  },
+  {
+   "page": 4,
+   "chosen": "A blue frame marks the parity check. A pale wash marks the decoder.",
+   "alternative": "Equal-weight labels on both paths.",
+   "why": "The two accents show where the record starts and where the final bits join it."
+  },
+  {
+   "page": 9,
+   "chosen": "The opening claim returns alongside a proposed two-distance test.",
+   "alternative": "Two parallel summaries plus a separate forward-looking paragraph.",
+   "why": "The audience can distinguish the achieved distance from the one to test in real time."
+  }
+ ],
+ "closing": {
+  "page": 9,
+  "kind": "return",
+  "question": "Below Threshold Through Distance 7",
+  "evidence": [
+   "105 qubits",
+   "Offline through d = 7",
+   "Real time through d = 5"
+  ]
+ }
+}

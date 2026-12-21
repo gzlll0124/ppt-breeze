@@ -1,0 +1,168 @@
+// A small, closed expression language shared by Node and the offline preview.
+// The only user strings which reach a math run are recognized glyphs/numbers.
+const greek='αβγδεζηθικλμνξοπρστυφχψω'
+const names='alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega'.split(' ')
+const commands=new Map(Object.entries({
+  times:'×',cdot:'·',div:'÷',pm:'±',le:'≤',leq:'≤',ge:'≥',geq:'≥',ne:'≠',neq:'≠',
+  approx:'≈',to:'→',infty:'∞',varepsilon:'ε',varphi:'ϕ',vartheta:'ϑ'
+}))
+names.forEach((name,i)=>{
+  commands.set(name,greek[i])
+  commands.set(name[0].toUpperCase()+name.slice(1),greek[i].toUpperCase())
+})
+const variable=/^[a-zA-Zα-ωϕϑ]$/u
+const upright=/^[Α-ΡΣ-Ω∞]$/u
+const op=/^[+−±×·÷/=≈≠≤≥→,]$/u
+const fail=msg=>{throw Error('公式'+msg)}
+
+export function parseEquation(expr){
+  if(typeof expr!=='string'||!expr.trim()||expr.length>256||/[\u0000-\u001f\u007f]/u.test(expr))
+    fail(' expr 需要 1 至 256 个字符的单行表达式。JSON 中反斜杠要写两次')
+  const tokens=[]
+  for(let i=0;i<expr.length;){
+    if(expr[i]===' '){i++;continue}
+    const match=/^(?:\\[A-Za-z]+|[0-9]+(?:\.[0-9]+)?|.)/u.exec(expr.slice(i))
+    if(!match)fail('不支持换行')
+    const raw=match[0]
+    let value=raw==='-'?'−':raw
+    if(raw.startsWith('\\')&&raw!=='\\frac'){
+      value=commands.get(raw.slice(1))
+      if(!value)fail('不支持命令 '+raw.slice(0,25))
+    }
+    tokens.push(value)
+    i+=raw.length
+  }
+  let pos=0
+  const peek=()=>tokens[pos]
+  const take=()=>tokens[pos++]
+  const number=v=>/^[0-9]/.test(v)
+  function symbol(v){
+    if(number(v))return {kind:'number',value:v}
+    if(variable.test(v)||upright.test(v))return {kind:'letter',value:v,italic:variable.test(v)}
+    fail('缺少变量、数字或分组，或含不支持的字符（第 '+pos+' 项）')
+  }
+  function group(depth){
+    if(take()!=='{')fail('分子和分母需分别用 { } 括起')
+    return row('}',depth+1)
+  }
+  function row(end,depth){
+    if(depth>8)fail('嵌套超过 8 层，请拆成几步')
+    const items=[]
+    let expect=true,sign=true
+    while(pos<tokens.length&&peek()!==end){
+      const token=take()
+      if(op.test(token)){
+        if(expect&&(!sign||!['+','−','±'].includes(token)))fail('运算符前缺少表达式')
+        items.push({kind:'operator',value:token})
+        sign=!expect
+        expect=true
+        continue
+      }
+      let item
+      if(token==='\\frac'){
+        item={kind:'fraction',num:group(depth),den:group(depth)}
+      }else if(token==='('||token==='['){
+        const close=token==='('?')':']'
+        item={kind:'fenced',open:token,close,body:row(close,depth+1)}
+      }else{
+        if(number(token)&&items.at(-1)?.kind==='number')fail('数字间缺少运算符')
+        item=symbol(token)
+      }
+      if(peek()==='_'||peek()==='^'){
+        item={kind:'script',base:item}
+        while(peek()==='_'||peek()==='^'){
+          const attr=take()==='_'?'sub':'sup'
+          if(item[attr])fail('同一项不能重复指定上标或下标')
+          const arg=peek()==='{'?group(depth):symbol(take())
+          item[attr]=arg.kind==='row'&&arg.items.length===1?arg.items[0]:arg
+        }
+      }
+      items.push(item)
+      expect=false
+    }
+    if(expect)fail('分组为空或运算符后缺少表达式')
+    if(end&&take()!==end)fail('分组缺少 '+end)
+    return {kind:'row',items}
+  }
+  return row(null,0)
+}
+
+export function safeEquation(p){
+  const extra=Object.keys(p).find(k=>!['type','expr','rect','size','id','align','tone'].includes(k))
+  if(extra!==undefined)fail('不支持字段 '+extra.slice(0,25))
+  const size=p.size??36,align=p.align??'center'
+  if(!Number.isFinite(size)||size<14||size>128)fail('字号应在 14 至 128 之间')
+  if(!['left','center','right'].includes(align))fail('对齐只支持 left、center 或 right')
+  if(p.tone!=null&&!['ink','accent','muted'].includes(p.tone))fail('字色只支持 ink、accent 或 muted')
+  parseEquation(p.expr)
+  return {expr:p.expr.trim(),size,align}
+}
+
+// Linear notation for accessibility and manuscript checks. Keep the grouping
+// of both operands so that a stacked ratio cannot become a product.
+function linearEquation(n){
+  const script=(name,z)=>z?name+'{'+linearEquation(z)+'}':''
+  const operand=z=>z.kind==='fraction'?'('+linearEquation(z)+')':linearEquation(z)
+  switch(n.kind){
+    case 'row':return n.items.map((z,i)=>n.items[i-1]?.value==='/'?operand(z):linearEquation(z)).join('')
+    case 'fraction':return '('+linearEquation(n.num)+')/('+linearEquation(n.den)+')'
+    case 'script':return operand(n.base)+script('_',n.sub)+script('^',n.sup)
+    case 'fenced':return n.open+linearEquation(n.body)+n.close
+    default:return n.value
+  }
+}
+
+// Reserve the declared rectangle for Office. This em estimate catches gross
+// overflow before export, but exact glyph advances depend on the renderer.
+function extent(n){
+  if(!n)return {w:0,h:0}
+  if(n.kind==='row'){
+    const boxes=n.items.map(extent)
+    return {w:boxes.reduce((w,b)=>w+b.w,0),h:Math.max(...boxes.map(b=>b.h))}
+  }
+  if(n.kind==='fenced'){
+    const body=extent(n.body)
+    return {w:body.w+.94,h:body.h}
+  }
+  if(n.kind==='fraction'){
+    const a=extent(n.num),b=extent(n.den)
+    return {w:Math.max(a.w,b.w)+.45,h:a.h+b.h+.4}
+  }
+  if(n.kind==='script'){
+    const a=extent(n.base),l=extent(n.sub),u=extent(n.sup)
+    return {w:a.w+.78*Math.max(l.w,u.w)+.1,h:a.h+.38*(l.h+u.h)}
+  }
+  if(n.kind==='number')return {w:n.value.length*.59,h:1}
+  if(n.kind==='operator')return {w:n.value===',' ? .5 : 1.25,h:1}
+  return {w:/[MWmwΩ∞]/.test(n.value)?1:/[A-ZΑ-Ω]/u.test(n.value) ? .79 : .64,h:1}
+}
+
+export function planEquation(p,color,index){
+  const tree=parseEquation(p.expr),[x,y,w,h]=p.rect,fs=p.size
+  const box=extent(tree),minW=Math.ceil((box.w+.12)*fs),minH=Math.ceil((box.h+.18)*fs)
+  if(w<minW||h<minH)fail('放不下，按当前字号请至少预留约 '+minW+' × '+minH+'，或拆开长式')
+  return {type:'equation',name:'Equation '+(index+1),tree,raw:linearEquation(tree),x,y,w,h,fs,align:p.align,color}
+}
+
+function mathML(n){
+  const render=mathML
+  switch(n.kind){
+    case 'row':return '<mrow>'+n.items.map(render).join('')+'</mrow>'
+    case 'fraction':return '<mfrac>'+render(n.num)+render(n.den)+'</mfrac>'
+    case 'fenced':return '<mrow><mo>'+n.open+'</mo>'+render(n.body)+'<mo>'+n.close+'</mo></mrow>'
+    case 'script':{
+      const tag=n.sub&&n.sup?'msubsup':n.sub?'msub':'msup'
+      return '<'+tag+'>'+[n.base,n.sub,n.sup].filter(Boolean).map(render).join('')+'</'+tag+'>'
+    }
+    case 'letter':return '<mi'+(n.italic?'':' mathvariant="normal"')+'>'+n.value+'</mi>'
+    case 'number':return '<mn>'+n.value+'</mn>'
+    case 'operator':return '<mo>'+n.value+'</mo>'
+    default:fail('结构不受支持')
+  }
+}
+export function equationSVG(v){
+  const justify={left:'flex-start',center:'center',right:'flex-end'}[v.align]
+  return '<foreignObject x="'+v.x+'" y="'+v.y+'" width="'+v.w+'" height="'+v.h+'" overflow="visible">'+
+    '<div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:'+justify+';height:100%;width:100%;color:#'+v.color+';font-size:'+v.fs+'px">'+
+    '<math xmlns="http://www.w3.org/1998/Math/MathML" displaystyle="true" aria-label="'+v.raw+'" style="font-family:Cambria Math,STIX Two Math,math">'+mathML(v.tree)+'</math></div></foreignObject>'
+}

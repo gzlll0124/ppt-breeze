@@ -1,0 +1,770 @@
+{
+  "version": 1,
+  "title": "LoRA 的微调成本与效果",
+  "theme": "study",
+  "color": "#225AD9",
+  "pages": [
+    {
+      "kind": "spread",
+      "claim": "LoRA",
+      "context": "100 个任务，共用一份大模型",
+      "evidence": {
+        "parts": [
+          {
+            "type": "title",
+            "rect": [
+              53,
+              28,
+              680,
+              134
+            ],
+            "size": 106,
+            "role": "classic",
+            "strong": false
+          },
+          {
+            "type": "body",
+            "rect": [
+              56,
+              154,
+              736,
+              84
+            ],
+            "size": 48.7,
+            "tone": "ink",
+            "strong": true
+          },
+          {
+            "type": "text",
+            "text": "GPT-3 的完整权重约占 350 GB。换个任务，还要再存一份吗？",
+            "rect": [
+              57,
+              261,
+              736,
+              60
+            ],
+            "size": 23.3,
+            "tone": "muted"
+          },
+          {
+            "type": "line",
+            "rect": [
+              56,
+              370,
+              1224,
+              370
+            ],
+            "tone": "ink",
+            "size": 1.7,
+            "arrow": false
+          },
+          {
+            "type": "text",
+            "text": "全量微调",
+            "rect": [
+              56,
+              382,
+              245,
+              92
+            ],
+            "size": 29.3,
+            "strong": true
+          },
+          {
+            "type": "text",
+            "text": "每个任务都存一套完整权重",
+            "rect": [
+              329,
+              382,
+              515,
+              92
+            ],
+            "size": 26.7,
+            "tone": "muted"
+          },
+          {
+            "type": "text",
+            "text": "≈ 35 TB",
+            "rect": [
+              880,
+              380,
+              340,
+              96
+            ],
+            "size": 39.3,
+            "role": "mono",
+            "strong": true,
+            "align": "right"
+          },
+          {
+            "type": "line",
+            "rect": [
+              56,
+              481,
+              1224,
+              481
+            ],
+            "tone": "line",
+            "size": 1.4,
+            "arrow": false
+          },
+          {
+            "type": "text",
+            "text": "LoRA",
+            "rect": [
+              56,
+              492,
+              245,
+              92
+            ],
+            "size": 31.3,
+            "strong": true,
+            "tone": "accent"
+          },
+          {
+            "type": "text",
+            "text": "另存各层的小矩阵 A、B，每个任务约 35 MB",
+            "rect": [
+              329,
+              492,
+              570,
+              92
+            ],
+            "size": 25.5
+          },
+          {
+            "type": "text",
+            "text": "≈ 354 GB",
+            "rect": [
+              909,
+              490,
+              311,
+              96
+            ],
+            "size": 39.3,
+            "role": "mono",
+            "strong": true,
+            "align": "right",
+            "tone": "accent"
+          },
+          {
+            "type": "line",
+            "rect": [
+              56,
+              595,
+              1224,
+              595
+            ],
+            "tone": "ink",
+            "size": 1.7,
+            "arrow": false
+          },
+          {
+            "type": "image",
+            "rect": [
+              805,
+              30,
+              414,
+              304
+            ]
+          }
+        ],
+        "imageSlot": 2,
+        "alt": "灰色模型权重 W₀ 共用一份，蓝色薄片代表各项任务分别保存的低秩更新。"
+      },
+      "keep": [
+        "35 TB",
+        "354 GB",
+        "35 MB",
+        "GPT-3"
+      ],
+      "narration": "同一个模型要写摘要、做分类、回答问题。如果每个任务都完整微调，版本一多，首先碰到的就是存储问题。LoRA 把大家共用的部分保留一份，只单独保存每个任务学到的改动。图里灰色的是共用权重，蓝色的薄片代表不同任务要保留的更新。对每个要微调的权重，蓝色标出的增量 ΔW 用 A 和 B 两个小矩阵表示。",
+      "reasoning": "论文以 GPT-3 175B 为例。按 FP16 存储，完整模型约 350 GB。对 Q 和 V 使用秩 4，单任务的适配器约 35 MB。100 个完整版本约 35 TB，共享底座后约 350 GB + 100 × 35 MB = 353.5 GB。这里比较的是磁盘上的权重副本，不是训练峰值显存。图中用 ΔW 标识各个任务的更新。实际只需保存生成更新的 A、B 和适配配置。",
+      "source": {
+        "url": "https://arxiv.org/pdf/2106.09685#page=5",
+        "label": "Hu et al. (2022)   LoRA: Low-Rank Adaptation of Large Language Models    ·    ICLR 2022    ·    第 5 页脚注 4"
+      }
+    },
+    {
+      "kind": "metric",
+      "claim": "这一层的可训练参数量降到原来的 1/256",
+      "context": "输入、输出都是 4,096 维，秩 r = 8。",
+      "evidence": {
+        "metric": "0.39%",
+        "metricLabel": "新增参数占原权重的",
+        "waffle": {
+          "total": 256,
+          "filled": 1,
+          "columns": 16
+        },
+        "emphasisRow": 4,
+        "rows": [
+          [
+            "训练对象",
+            "计算方式",
+            "参数量"
+          ],
+          [
+            "全量微调",
+            "4,096 × 4,096",
+            "16,777,216"
+          ],
+          [
+            "降维矩阵 A",
+            "8 × 4,096",
+            "32,768"
+          ],
+          [
+            "升维矩阵 B",
+            "4,096 × 8",
+            "32,768"
+          ],
+          [
+            "LoRA 合计",
+            "32,768 + 32,768",
+            "65,536"
+          ]
+        ]
+      },
+      "keep": [
+        "1/256",
+        "4,096",
+        "r = 8",
+        "0.39%",
+        "65,536",
+        "16,777,216"
+      ],
+      "narration": "把原来这一层的参数量均分成 256 份，新增的两张小矩阵加起来，正好相当于蓝色的 1 份。整张原权重在训练时保持冻结。",
+      "reasoning": "这是为解释量级构造的单层算例，忽略偏置。全量微调的参数量为 d × k。LoRA 训练 r(d + k) 个参数。65,536 ÷ 16,777,216 = 0.390625%。方格只编码数量比例，蓝格不是原矩阵中实际会被更新的那一块。第 1 页是论文的整模型存储案例，两者口径不同。",
+      "source": {
+        "url": "https://arxiv.org/pdf/2106.09685#page=4",
+        "label": "Hu et al. (2022)   §4.1   ·   单层参数量算例"
+      }
+    },
+    {
+      "kind": "spread",
+      "claim": "冻结原权重，每个任务只需另存 A 和 B",
+      "evidence": {
+        "imageSlot": 1,
+        "alt": "输入 x 分成两路。上路通过冻结的灰色 W₀，下路依次经过蓝色 A、B。两路相加后输出 h。",
+        "parts": [
+          {
+            "type": "title",
+            "rect": [
+              54,
+              44,
+              1172,
+              72
+            ],
+            "size": 46.7
+          },
+          {
+            "type": "image",
+            "rect": [
+              84,
+              128,
+              1112,
+              345
+            ]
+          },
+          {
+            "type": "line",
+            "rect": [
+              55,
+              488,
+              1225,
+              488
+            ],
+            "tone": "line",
+            "size": 1.4,
+            "arrow": false
+          },
+          {
+            "type": "text",
+            "text": "保留原权重",
+            "rect": [
+              54,
+              503,
+              320,
+              54
+            ],
+            "size": 27,
+            "strong": true
+          },
+          {
+            "type": "text",
+            "text": "原路照常计算 W₀x。",
+            "rect": [
+              54,
+              567,
+              329,
+              50
+            ],
+            "size": 23.3,
+            "tone": "muted"
+          },
+          {
+            "type": "text",
+            "text": "训练旁路　ΔW = BA",
+            "rect": [
+              435,
+              503,
+              420,
+              54
+            ],
+            "size": 27,
+            "strong": true,
+            "tone": "accent"
+          },
+          {
+            "type": "text",
+            "text": "4,096 → 8 → 4,096",
+            "rect": [
+              435,
+              567,
+              420,
+              50
+            ],
+            "size": 26.7,
+            "role": "mono",
+            "strong": true,
+            "tone": "accent"
+          },
+          {
+            "type": "text",
+            "text": "两路相加",
+            "rect": [
+              881,
+              503,
+              340,
+              54
+            ],
+            "size": 27,
+            "strong": true
+          },
+          {
+            "type": "text",
+            "text": "h = W₀x + BAx",
+            "rect": [
+              881,
+              560,
+              340,
+              58
+            ],
+            "size": 30.7,
+            "role": "math"
+          }
+        ]
+      },
+      "keep": [
+        "W₀x",
+        "4,096 → 8 → 4,096",
+        "BAx"
+      ],
+      "narration": "第一步，原路用冻结的权重处理输入。第二步，A 把 4,096 维压到 8 维，B 再映射回 4,096 维。第三步，两路输出维度相同，逐项相加。封面上的蓝色薄片表示各个任务的权重增量 ΔW。它的形状和原权重一样大，但保存时只需要旁路里的 A 和 B。",
+      "reasoning": "这里把缩放系数 α/r 并入 B。原论文的完整形式可写为 h = W₀x + (α/r)BAx。A 随机初始化，B 初始化为零，因此训练开始时分支输出为零。B 与 A 是额外训练的矩阵，W₀ 不参与更新。",
+      "source": {
+        "url": "https://arxiv.org/pdf/2106.09685#page=4",
+        "label": "Hu et al. (2022)   §4.1   ·   式 (3)"
+      }
+    },
+    {
+      "kind": "spread",
+      "claim": "训练 470 万个参数，MNLI-m 高出 2.2 个百分点",
+      "context": "GPT-3 175B 的两项准确率对比。LoRA 只调注意力层的 V（内容），秩为 2。",
+      "evidence": {
+        "rows": [
+          [
+            "任务",
+            "全量微调",
+            "LoRA"
+          ],
+          [
+            "MNLI-m（推断）",
+            "89.5%",
+            "91.7%"
+          ],
+          [
+            "WikiSQL（转 SQL）",
+            "73.8%",
+            "73.4%"
+          ]
+        ],
+        "parts": [
+          {
+            "type": "title",
+            "rect": [
+              54,
+              44,
+              1172,
+              72
+            ],
+            "size": 46.7
+          },
+          {
+            "type": "body",
+            "rect": [
+              54,
+              117,
+              1172,
+              47
+            ],
+            "size": 24.7,
+            "tone": "muted"
+          },
+          {
+            "type": "table",
+            "rect": [
+              54,
+              211,
+              641,
+              257
+            ],
+            "emphasis": 2
+          },
+          {
+            "type": "deltas",
+            "rect": [
+              751,
+              211,
+              475,
+              257
+            ],
+            "from": 1,
+            "to": 2,
+            "digits": 1,
+            "caption": "准确率变化（百分点）"
+          },
+          {
+            "type": "text",
+            "text": "SAMSum 对话摘要",
+            "rect": [
+              54,
+              514,
+              380,
+              72
+            ],
+            "size": 27.4,
+            "strong": true
+          },
+          {
+            "type": "text",
+            "text": "ROUGE-1 从 52.0 升至 53.8，提高了 1.8 分。",
+            "rect": [
+              438,
+              514,
+              785,
+              72
+            ],
+            "size": 26
+          }
+        ],
+        "comparisons": [
+          {
+            "from": "cell.1.1",
+            "to": "cell.1.2",
+            "target": "title",
+            "prefix": "高出",
+            "change": "up",
+            "unit": "个百分点",
+            "digits": 1,
+            "anchor": false
+          }
+        ]
+      },
+      "keep": [
+        "470 万",
+        "+2.2",
+        "−0.4",
+        "73.4%",
+        "91.7%",
+        "52.0",
+        "53.8",
+        "V",
+        "秩为 2"
+      ],
+      "narration": "在自然语言推断任务 MNLI-m 上，LoRA 从全量微调的 89.5% 提升到 91.7%。在把问题转成查询语句的 WikiSQL 上，两种方案只差 0.4 个百分点，基本持平。对话摘要任务 SAMSum 的 ROUGE-1 也提高了 1.8 分。",
+      "reasoning": "表 4 选择约 470 万个可训练参数的配置。全量微调约 1,753 亿个参数。作者报告的典型波动约为 WikiSQL ±0.5 个百分点，MNLI-m ±0.1 个百分点。这里的“基本持平”是描述性比较，未作显著性检验。SAMSum 使用 ROUGE 分数，未和准确率共用差值轴。 附表 15（第 23 页）中仅更新 V、r = 2 的准确率分别为 91.7% 和 73.4%，与表 4 相符。相同参数量也能给 Q 和 V 各用 r = 1。这时 MNLI-m 为 91.3%。摘要成绩单独取表 4，不从附表推断其超参数。https://arxiv.org/pdf/2106.09685#page=23",
+      "source": {
+        "url": "https://arxiv.org/pdf/2106.09685#page=8",
+        "label": "Hu et al. (2022)   表 4、附表 15    ·    验证集准确率及对话摘要得分"
+      }
+    },
+    {
+      "kind": "spread",
+      "claim": "同为 r = 8，只调 V 比只调 Q 高 2.6 个百分点",
+      "context": "在自注意力层分别微调 Q 或 V，两组各训练约 1,800 万个参数。",
+      "evidence": {
+        "parts": [
+          {
+            "type": "title",
+            "rect": [
+              54,
+              44,
+              1172,
+              72
+            ],
+            "size": 46.7
+          },
+          {
+            "type": "body",
+            "rect": [
+              54,
+              117,
+              1172,
+              47
+            ],
+            "size": 24.7,
+            "tone": "muted"
+          },
+          {
+            "type": "text",
+            "text": "只调 Q     70.4%",
+            "rect": [
+              358,
+              198,
+              326,
+              59
+            ],
+            "size": 30.7,
+            "role": "text",
+            "tone": "ink",
+            "strong": true,
+            "align": "left"
+          },
+          {
+            "type": "text",
+            "text": "只调 V     73.0%",
+            "rect": [
+              761,
+              198,
+              348,
+              59
+            ],
+            "size": 30.7,
+            "role": "text",
+            "tone": "accent",
+            "strong": true,
+            "align": "left"
+          },
+          {
+            "type": "text",
+            "text": "WikiSQL 准确率",
+            "rect": [
+              56,
+              198,
+              290,
+              59
+            ],
+            "size": 27.3,
+            "strong": true
+          },
+          {
+            "type": "line",
+            "rect": [
+              54,
+              271,
+              1226,
+              271
+            ],
+            "tone": "line",
+            "size": 1.4
+          },
+          {
+            "type": "image",
+            "rect": [
+              74,
+              288,
+              1132,
+              345
+            ]
+          }
+        ],
+        "comparisons": [
+          {
+            "from": "part.2",
+            "to": "part.3",
+            "target": "title",
+            "prefix": "高",
+            "change": "up",
+            "unit": "个百分点",
+            "digits": 1,
+            "anchor": false
+          }
+        ],
+        "imageSlot": 3,
+        "alt": "自注意力中，输入 x 生成 Q、K 和 V。Q 和 K 决定注意力权重，再对 V 加权求和，由 O 输出。蓝色标出分别试验的 Q 和 V。"
+      },
+      "keep": [
+        "2.6 个百分点",
+        "r = 8",
+        "70.4%",
+        "73.0%",
+        "Q",
+        "V",
+        "WikiSQL"
+      ],
+      "narration": "上页只调了 V。如果秩固定，选哪个位置会有影响吗？Q 表示要查询的内容，K 提供用于匹配的键。二者一起决定注意力权重。模型按权重汇总 V 里的信息，合并各个头后由 O 投影输出。蓝色标出的是分别尝试的两个位置。",
+      "reasoning": "本页比较 GPT-3 175B 表 5 中只更新 Wq 和只更新 Wv 的两组 LoRA 实验，均为秩 8。73.0% − 70.4% = 2.6 个百分点。这里“调”指给该位置增加可训练的低秩更新，原权重依然冻结。图中省略分头、缩放和掩码等细节。 表 5 将这组参数预算写为 1,800 万。附表 15 列出的 Q、V 各用 r = 4 的参数量为 1,880 万。这里按表 5 的预算标签比较。",
+      "source": {
+        "url": "https://arxiv.org/pdf/2106.09685#page=10",
+        "label": "Hu et al. (2022)   表 5   ·   GPT-3 175B，WikiSQL 验证集准确率"
+      }
+    },
+    {
+      "kind": "chart",
+      "claim": "秩从 8 增到 64，准确率没有再提高",
+      "context": "这次同时微调 Q 和 V，WikiSQL 准确率从 73.8% 降至 73.5%，低了 0.3 个百分点。",
+      "evidence": {
+        "chart": {
+          "type": "interval",
+          "title": "WikiSQL 准确率（%）",
+          "categories": [
+            "r = 1",
+            "r = 2",
+            "r = 4",
+            "r = 8",
+            "r = 64"
+          ],
+          "values": [
+            73.4,
+            73.3,
+            73.7,
+            73.8,
+            73.5
+          ],
+          "min": 73,
+          "max": 74.5,
+          "steps": 3,
+          "digits": 1,
+          "unit": "%",
+          "band": [
+            73.3,
+            74.3
+          ],
+          "highlights": [
+            3,
+            4
+          ],
+          "bandLabel": "灰带覆盖 73.3% 至 74.3%，对应论文报告的典型波动 ±0.5 个百分点",
+          "rowTitle": "秩 r"
+        },
+        "comparisons": [
+          {
+            "from": "point.3",
+            "to": "point.4",
+            "target": "body",
+            "prefix": "低了",
+            "change": "down",
+            "unit": "个百分点",
+            "digits": 1,
+            "anchor": true
+          }
+        ]
+      },
+      "keep": [
+        "73.8%",
+        "73.5%",
+        "0.3 个百分点",
+        "r = 64",
+        "WikiSQL"
+      ],
+      "narration": "五行分别是一组实验，点越靠右，准确率越高。重点看最后两行。把秩扩大到八倍，这次实验的准确率反而低了 0.3 个百分点。",
+      "reasoning": "表 6 给出 WikiSQL 跨随机种子的典型波动约 ±0.5 个百分点。用 r=8 的 73.8% 作为参照，灰带为 73.3% 至 74.3%。这是统一参考带，未将它当作五组独立估计的置信区间。横轴是准确率，纵向仅列实验配置，不插值。 第 4 页的 73.8% 是全量微调。此页的 73.8% 来自同时给 Q 和 V 加入 r = 8 的 LoRA。表 6 报告 r = 64 得分 73.5%，附表 15 的同名配置为 73.6%。原文未说明差异原因。为保证比较口径统一，整张点图都用表 6。https://arxiv.org/pdf/2106.09685#page=23",
+      "source": {
+        "url": "https://arxiv.org/pdf/2106.09685#page=10",
+        "label": "Hu et al. (2022)   表 6   ·   GPT-3 175B，Q 与 V 同时更新"
+      }
+    },
+    {
+      "kind": "spread",
+      "claim": "新任务先试 Q 和 V，秩都设为 4",
+      "context": "同样的参数预算下，WikiSQL 准确率从 73.0%（只调 V，r = 8）升至 73.7%。",
+      "evidence": {
+        "parts": [
+          {
+            "type": "title",
+            "rect": [
+              57,
+              111,
+              1170,
+              110
+            ],
+            "size": 61.3
+          },
+          {
+            "type": "body",
+            "rect": [
+              60,
+              236,
+              1154,
+              72
+            ],
+            "size": 27.8,
+            "tone": "muted"
+          },
+          {
+            "type": "line",
+            "rect": [
+              60,
+              368,
+              1220,
+              368
+            ],
+            "tone": "ink",
+            "size": 1.6,
+            "arrow": false
+          },
+          {
+            "type": "text",
+            "text": "再用自己的数据验证",
+            "rect": [
+              60,
+              432,
+              400,
+              69
+            ],
+            "size": 31.3,
+            "strong": true
+          },
+          {
+            "type": "text",
+            "text": "用同一个验证集，比较 r = 2、4、8。",
+            "rect": [
+              480,
+              413,
+              745,
+              67
+            ],
+            "size": 30.7,
+            "strong": true,
+            "tone": "accent"
+          },
+          {
+            "type": "text",
+            "text": "分数接近时，多跑几次，再选参数少的那组。",
+            "rect": [
+              480,
+              493,
+              745,
+              67
+            ],
+            "size": 27.3
+          }
+        ]
+      },
+      "keep": [
+        "73.7%",
+        "r = 2、4、8",
+        "r = 8",
+        "73.0%"
+      ],
+      "narration": "如果还没决定从哪里开始，可以先在 Q 和 V 上同时加 LoRA。各自用秩 4，与单独一处用秩 8 的参数量相当。这两组在 WikiSQL 验证集上的准确率分别为 73.7% 和 73.0%。",
+      "reasoning": "这是根据论文实验设计的起点，具体任务要重新验证。先固定模型、数据切分、学习率、训练步数和随机种子，比较 r = 2、4、8。若结果很接近，多换几个种子再定。这里扫秩会改变可训练参数量。若比较位置，需另做等预算对照。",
+      "source": {
+        "url": "https://arxiv.org/pdf/2106.09685#page=10",
+        "label": "Hu et al. (2022)   表 5、表 6   ·   首轮实验建议"
+      }
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "ppt-breeze"
+  short_description: "把中英文材料编成可编辑的 PPT，逐页设计图文并检查放映效果"
+  default_prompt: "用 $ppt-breeze 把材料做成可编辑的整套 PPTX。先想清听众要判断什么，再据此选择每页的图、数字和排版。写好讲稿，连看首尾与相邻页，核对内容与实际放映效果。"

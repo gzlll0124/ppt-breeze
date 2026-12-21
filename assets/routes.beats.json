@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "pages": [
+    {
+      "page": 2,
+      "title": "先查预约，再决定放哪儿",
+      "kind": "process",
+      "intent": "先请听众判断这本书的去向，再沿蓝线核对。",
+      "route": "down",
+      "animation_beats": [
+        {"cue":"有人在等这本书。你会放到哪个架子上？","show":["case"]},
+        {"cue":"查到预约，沿着上面的蓝线走。","show":["route"]}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "title": "从落点到靶心",
+  "theme": "study",
+  "typography": "folio",
+  "pages": [
+    {
+      "kind": "spread",
+      "claim": "落点离靶心有多远？",
+      "source": {"label": "平面直角坐标示例，距离单位为厘米"},
+      "evidence": {
+        "parts": [
+          {"type":"title","rect":[66,42,1140,84],"size":54},
+          {"type":"text","text":"从靶心向右 3 厘米，再向上 4 厘米。","rect":[66,166,1100,62],"size":32},
+          {"type":"equation","expr":"r^2 = x_1^2 + x_2^2","rect":[66,278,548,110],"size":46,"align":"left"},
+          {"type":"equation","expr":"r^2 = 3^2 + 4^2 = 25","rect":[66,397,548,98],"size":40,"align":"left"},
+          {"type":"text","text":"落点距靶心 5 厘米。","rect":[66,540,570,66],"size":35,"tone":"accent","strong":true},
+          {"type":"line","rect":[759,554,1071,554],"size":2.6,"tone":"muted"},
+          {"type":"line","rect":[1071,554,1071,138],"size":2.6,"tone":"muted"},
+          {"type":"line","rect":[759,554,1071,138],"size":4,"tone":"accent"},
+          {"type":"text","text":"靶心","rect":[675,530,80,46],"size":24},
+          {"type":"text","text":"落点","rect":[1092,113,110,46],"size":24},
+          {"type":"equation","expr":"x_1 = 3","rect":[768,569,290,64],"size":31},
+          {"type":"equation","expr":"x_2 = 4","rect":[1084,309,165,64],"size":31},
+          {"type":"equation","expr":"r","rect":[827,285,62,68],"size":41,"tone":"accent"}
+        ]
+      },
+      "keep": ["r^2 = x_1^2 + x_2^2","落点距靶心 5 厘米"],
+      "narration": "两段位移互相垂直。蓝线是两点的直线距离，用勾股定理算它的平方。距离取非负值，所以得到 5 厘米。"
+    },
+    {
+      "kind": "spread",
+      "claim": "这次偏离了多少个靶面半径？",
+      "source": {"label": "沿用上一页的落点，圆形靶面半径取 10 厘米"},
+      "evidence": {
+        "parts": [
+          {"type":"title","rect":[66,42,1150,84],"size":50},
+          {"type":"text","id":"given","text":"落点到靶心的距离 r 为 5 厘米，靶面半径 R 为 10 厘米。","rect":[66,168,1145,65],"size":31},
+          {"type":"equation","id":"ratio","expr":"ρ = \\frac{r}{R}","rect":[126,292,372,150],"size":48},
+          {"type":"equation","id":"value","expr":"ρ = \\frac{5}{10} = 0.5","rect":[547,292,532,150],"size":48,"tone":"accent"},
+          {"type":"text","id":"reading","text":"落点在靶心到边缘的中点。","rect":[66,530,1140,67],"size":35,"align":"center","strong":true}
+        ]
+      },
+      "keep": ["ρ = \\frac{5}{10} = 0.5"],
+      "narration": "沿着靶心到落点的射线看。先用同一单位量出两段长度，再拿偏离距离除以靶面半径。比值为一半。"
+    }
+  ]
+}

@@ -1,0 +1,2034 @@
+{
+ "title": "Can We Sit Together?",
+ "theme": "print",
+ "typography": "folio",
+ "language": "en",
+ "faces": {
+  "latin": {
+   "title": "Palatino Linotype",
+   "cover": "Palatino Linotype",
+   "body": "Corbel",
+   "subhead": "Georgia"
+  },
+  "data": "Segoe UI"
+ },
+ "color": "A64327",
+ "surface": {
+  "edge": "right",
+  "span": 1,
+  "color": "F6F0E9",
+  "strength": 0.92,
+  "reason": "Use one warm paper across the four pages. White and warm paper must both keep the seat labels clear."
+ },
+ "pages": [
+  {
+   "kind": "spread",
+   "claim": "Can We Sit\nTogether?",
+   "evidence": {
+    "parts": [
+     {
+      "type": "title",
+      "rect": [
+       78,
+       145,
+       582,
+       251
+      ],
+      "size": 94,
+      "lh": 1.19,
+      "min": 82,
+      "valign": "bottom"
+     },
+     {
+      "type": "text",
+      "rect": [
+       84,
+       408,
+       638,
+       145
+      ],
+      "text": "A parent and a child need two seats.\nCoach 7 has 12 left.",
+      "size": 32,
+      "lh": 1.32
+     },
+     {
+      "type": "lattice",
+      "rect": [
+       753,
+       94,
+       120,
+       480
+      ],
+      "id": "coach",
+      "alt": "Seats A and B. Eight rows in Coach 7. Open seats are 1A, 2B, 2D, 3B, 3C, 4D, 5A, 5C, 6C, 7B, 8A and 8D.",
+      "grid": [
+       "FX",
+       "XF",
+       "XF",
+       "XX",
+       "FX",
+       "XX",
+       "XF",
+       "FX"
+      ],
+      "keys": {
+       "F": {
+        "shape": "square",
+        "color": "A64327",
+        "label": "Open",
+        "scale": 0.75,
+        "count": 6
+       },
+       "X": {
+        "shape": "square",
+        "color": "C9C5C0",
+        "label": "Taken",
+        "scale": 0.59,
+        "count": 10
+       }
+      }
+     },
+     {
+      "type": "lattice",
+      "rect": [
+       993,
+       94,
+       120,
+       480
+      ],
+      "id": "coachCD",
+      "alt": "Seats C and D. Eight rows in Coach 7. Open seats are 1A, 2B, 2D, 3B, 3C, 4D, 5A, 5C, 6C, 7B, 8A and 8D.",
+      "grid": [
+       "XX",
+       "XF",
+       "FX",
+       "XF",
+       "FX",
+       "FX",
+       "XX",
+       "XF"
+      ],
+      "keys": {
+       "F": {
+        "shape": "square",
+        "color": "A64327",
+        "label": "Open",
+        "scale": 0.75,
+        "count": 6
+       },
+       "X": {
+        "shape": "square",
+        "color": "C9C5C0",
+        "label": "Taken",
+        "scale": 0.59,
+        "count": 10
+       }
+      }
+     },
+     {
+      "type": "text",
+      "rect": [
+       753,
+       47,
+       60,
+       42
+      ],
+      "text": "A",
+      "size": 23,
+      "tone": "muted",
+      "align": "center",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "rect": [
+       813,
+       47,
+       60,
+       42
+      ],
+      "text": "B",
+      "size": 23,
+      "tone": "muted",
+      "align": "center",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "rect": [
+       993,
+       47,
+       60,
+       42
+      ],
+      "text": "C",
+      "size": 23,
+      "tone": "muted",
+      "align": "center",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "rect": [
+       1053,
+       47,
+       60,
+       42
+      ],
+      "text": "D",
+      "size": 23,
+      "tone": "muted",
+      "align": "center",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "rect": [
+       903,
+       94,
+       60,
+       60
+      ],
+      "text": "1",
+      "size": 22,
+      "align": "center",
+      "role": "number"
+     },
+     {
+      "type": "text",
+      "rect": [
+       903,
+       154,
+       60,
+       60
+      ],
+      "text": "2",
+      "size": 22,
+      "align": "center",
+      "role": "number"
+     },
+     {
+      "type": "text",
+      "rect": [
+       903,
+       214,
+       60,
+       60
+      ],
+      "text": "3",
+      "size": 22,
+      "align": "center",
+      "role": "number"
+     },
+     {
+      "type": "text",
+      "rect": [
+       903,
+       274,
+       60,
+       60
+      ],
+      "text": "4",
+      "size": 22,
+      "align": "center",
+      "role": "number"
+     },
+     {
+      "type": "text",
+      "rect": [
+       903,
+       334,
+       60,
+       60
+      ],
+      "text": "5",
+      "size": 22,
+      "align": "center",
+      "role": "number"
+     },
+     {
+      "type": "text",
+      "rect": [
+       903,
+       394,
+       60,
+       60
+      ],
+      "text": "6",
+      "size": 22,
+      "align": "center",
+      "role": "number"
+     },
+     {
+      "type": "text",
+      "rect": [
+       903,
+       454,
+       60,
+       60
+      ],
+      "text": "7",
+      "size": 22,
+      "align": "center",
+      "role": "number"
+     },
+     {
+      "type": "text",
+      "rect": [
+       903,
+       514,
+       60,
+       60
+      ],
+      "text": "8",
+      "size": 22,
+      "align": "center",
+      "role": "number"
+     },
+     {
+      "type": "text",
+      "rect": [
+       879,
+       47,
+       108,
+       42
+      ],
+      "text": "Row",
+      "size": 21,
+      "tone": "muted",
+      "align": "center",
+      "strong": false
+     },
+     {
+      "type": "line",
+      "rect": [
+       885,
+       98,
+       885,
+       570
+      ],
+      "tone": "line",
+      "size": 1.8
+     },
+     {
+      "type": "line",
+      "rect": [
+       981,
+       98,
+       981,
+       570
+      ],
+      "tone": "line",
+      "size": 1.8
+     },
+     {
+      "type": "key",
+      "rect": [
+       825,
+       604,
+       18,
+       18
+      ],
+      "of": "coach",
+      "item": "F"
+     },
+     {
+      "type": "text",
+      "rect": [
+       855,
+       592,
+       85,
+       40
+      ],
+      "text": "Open",
+      "size": 22
+     },
+     {
+      "type": "key",
+      "rect": [
+       946,
+       605,
+       15,
+       15
+      ],
+      "of": "coach",
+      "item": "X"
+     },
+     {
+      "type": "text",
+      "rect": [
+       973,
+       592,
+       81,
+       40
+      ],
+      "text": "Taken",
+      "size": 22
+     }
+    ],
+    "titleFocus": {
+     "text": "Together?",
+     "scale": 1.1,
+     "italic": true
+    }
+   },
+   "narration": "Give the audience a moment to look for a pair. Ask them to name both seat numbers. People often suggest 3B and 3C. That answer gives us a useful question about the aisle.\nThis is a made-up booking for a staff exercise. The whole diagram shows a single coach for the same part of the journey.",
+   "source": {
+    "label": "Fictional booking exercise   ·   Coach 7"
+   }
+  },
+  {
+   "kind": "spread",
+   "claim": "Twelve Seats Left, but No Pair",
+   "evidence": {
+    "parts": [
+     {
+      "type": "title",
+      "rect": [
+       74,
+       53,
+       1132,
+       90
+      ],
+      "size": 59,
+      "lh": 1.19,
+      "min": 47,
+      "strong": false
+     },
+     {
+      "type": "text",
+      "rect": [
+       76,
+       152,
+       1116,
+       58
+      ],
+      "text": "In row 3, both aisle seats are open.",
+      "size": 32
+     },
+     {
+      "type": "sketch",
+      "rect": [
+       76,
+       218,
+       1118,
+       242
+      ],
+      "view": [
+       1118,
+       242
+      ],
+      "alt": "Row 3 from above. Open seats B and C are separated by the aisle. Window seats A and D are taken.",
+      "seed": 134,
+      "items": [
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          49,
+          141
+         ],
+         [
+          51,
+          70
+         ],
+         [
+          69,
+          59
+         ],
+         [
+          166,
+          59
+         ],
+         [
+          184,
+          71
+         ],
+         [
+          185,
+          141
+         ],
+         [
+          171,
+          155
+         ],
+         [
+          68,
+          155
+         ],
+         [
+          49,
+          141
+         ]
+        ],
+        "tone": "#928B83",
+        "pen": 3.1
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          48,
+          157
+         ],
+         [
+          31,
+          146
+         ],
+         [
+          29,
+          86
+         ],
+         [
+          44,
+          80
+         ],
+         [
+          48,
+          137
+         ]
+        ],
+        "tone": "#928B83",
+        "pen": 2.6
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          186,
+          157
+         ],
+         [
+          203,
+          146
+         ],
+         [
+          205,
+          86
+         ],
+         [
+          190,
+          80
+         ],
+         [
+          186,
+          137
+         ]
+        ],
+        "tone": "#928B83",
+        "pen": 2.6
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          41,
+          155
+         ],
+         [
+          36,
+          177
+         ],
+         [
+          57,
+          193
+         ],
+         [
+          175,
+          193
+         ],
+         [
+          197,
+          178
+         ],
+         [
+          193,
+          154
+         ],
+         [
+          170,
+          165
+         ],
+         [
+          67,
+          165
+         ],
+         [
+          41,
+          155
+         ]
+        ],
+        "tone": "#928B83",
+        "pen": 3.5
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          77,
+          108
+         ],
+         [
+          153,
+          108
+         ]
+        ],
+        "tone": "#928B83",
+        "pen": 1.6
+       },
+       {
+        "kind": "face",
+        "points": [
+         [
+          254,
+          141
+         ],
+         [
+          256,
+          70
+         ],
+         [
+          274,
+          59
+         ],
+         [
+          371,
+          59
+         ],
+         [
+          389,
+          71
+         ],
+         [
+          390,
+          141
+         ],
+         [
+          376,
+          155
+         ],
+         [
+          273,
+          155
+         ]
+        ],
+        "tone": "#DB8F67",
+        "pen": 1.6
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          254,
+          141
+         ],
+         [
+          256,
+          70
+         ],
+         [
+          274,
+          59
+         ],
+         [
+          371,
+          59
+         ],
+         [
+          389,
+          71
+         ],
+         [
+          390,
+          141
+         ],
+         [
+          376,
+          155
+         ],
+         [
+          273,
+          155
+         ],
+         [
+          254,
+          141
+         ]
+        ],
+        "tone": "accent",
+        "pen": 3.1
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          253,
+          157
+         ],
+         [
+          236,
+          146
+         ],
+         [
+          234,
+          86
+         ],
+         [
+          249,
+          80
+         ],
+         [
+          253,
+          137
+         ]
+        ],
+        "tone": "accent",
+        "pen": 2.6
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          391,
+          157
+         ],
+         [
+          408,
+          146
+         ],
+         [
+          410,
+          86
+         ],
+         [
+          395,
+          80
+         ],
+         [
+          391,
+          137
+         ]
+        ],
+        "tone": "accent",
+        "pen": 2.6
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          246,
+          155
+         ],
+         [
+          241,
+          177
+         ],
+         [
+          262,
+          193
+         ],
+         [
+          380,
+          193
+         ],
+         [
+          402,
+          178
+         ],
+         [
+          398,
+          154
+         ],
+         [
+          375,
+          165
+         ],
+         [
+          272,
+          165
+         ],
+         [
+          246,
+          155
+         ]
+        ],
+        "tone": "accent",
+        "pen": 3.5
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          282,
+          108
+         ],
+         [
+          358,
+          108
+         ]
+        ],
+        "tone": "accent",
+        "pen": 1.6
+       },
+       {
+        "kind": "face",
+        "points": [
+         [
+          728,
+          141
+         ],
+         [
+          730,
+          70
+         ],
+         [
+          748,
+          59
+         ],
+         [
+          845,
+          59
+         ],
+         [
+          863,
+          71
+         ],
+         [
+          864,
+          141
+         ],
+         [
+          850,
+          155
+         ],
+         [
+          747,
+          155
+         ]
+        ],
+        "tone": "#DB8F67",
+        "pen": 1.6
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          728,
+          141
+         ],
+         [
+          730,
+          70
+         ],
+         [
+          748,
+          59
+         ],
+         [
+          845,
+          59
+         ],
+         [
+          863,
+          71
+         ],
+         [
+          864,
+          141
+         ],
+         [
+          850,
+          155
+         ],
+         [
+          747,
+          155
+         ],
+         [
+          728,
+          141
+         ]
+        ],
+        "tone": "accent",
+        "pen": 3.1
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          727,
+          157
+         ],
+         [
+          710,
+          146
+         ],
+         [
+          708,
+          86
+         ],
+         [
+          723,
+          80
+         ],
+         [
+          727,
+          137
+         ]
+        ],
+        "tone": "accent",
+        "pen": 2.6
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          865,
+          157
+         ],
+         [
+          882,
+          146
+         ],
+         [
+          884,
+          86
+         ],
+         [
+          869,
+          80
+         ],
+         [
+          865,
+          137
+         ]
+        ],
+        "tone": "accent",
+        "pen": 2.6
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          720,
+          155
+         ],
+         [
+          715,
+          177
+         ],
+         [
+          736,
+          193
+         ],
+         [
+          854,
+          193
+         ],
+         [
+          876,
+          178
+         ],
+         [
+          872,
+          154
+         ],
+         [
+          849,
+          165
+         ],
+         [
+          746,
+          165
+         ],
+         [
+          720,
+          155
+         ]
+        ],
+        "tone": "accent",
+        "pen": 3.5
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          756,
+          108
+         ],
+         [
+          832,
+          108
+         ]
+        ],
+        "tone": "accent",
+        "pen": 1.6
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          933,
+          141
+         ],
+         [
+          935,
+          70
+         ],
+         [
+          953,
+          59
+         ],
+         [
+          1050,
+          59
+         ],
+         [
+          1068,
+          71
+         ],
+         [
+          1069,
+          141
+         ],
+         [
+          1055,
+          155
+         ],
+         [
+          952,
+          155
+         ],
+         [
+          933,
+          141
+         ]
+        ],
+        "tone": "#928B83",
+        "pen": 3.1
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          932,
+          157
+         ],
+         [
+          915,
+          146
+         ],
+         [
+          913,
+          86
+         ],
+         [
+          928,
+          80
+         ],
+         [
+          932,
+          137
+         ]
+        ],
+        "tone": "#928B83",
+        "pen": 2.6
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          1070,
+          157
+         ],
+         [
+          1087,
+          146
+         ],
+         [
+          1089,
+          86
+         ],
+         [
+          1074,
+          80
+         ],
+         [
+          1070,
+          137
+         ]
+        ],
+        "tone": "#928B83",
+        "pen": 2.6
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          925,
+          155
+         ],
+         [
+          920,
+          177
+         ],
+         [
+          941,
+          193
+         ],
+         [
+          1059,
+          193
+         ],
+         [
+          1081,
+          178
+         ],
+         [
+          1077,
+          154
+         ],
+         [
+          1054,
+          165
+         ],
+         [
+          951,
+          165
+         ],
+         [
+          925,
+          155
+         ]
+        ],
+        "tone": "#928B83",
+        "pen": 3.5
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          961,
+          108
+         ],
+         [
+          1037,
+          108
+         ]
+        ],
+        "tone": "#928B83",
+        "pen": 1.6
+       },
+       {
+        "kind": "dash",
+        "points": [
+         [
+          456,
+          28
+         ],
+         [
+          456,
+          229
+         ]
+        ],
+        "tone": "muted",
+        "pen": 1.8
+       },
+       {
+        "kind": "dash",
+        "points": [
+         [
+          662,
+          28
+         ],
+         [
+          662,
+          229
+         ]
+        ],
+        "tone": "muted",
+        "pen": 1.8
+       },
+       {
+        "kind": "label",
+        "at": [
+         559,
+         125
+        ],
+        "text": "aisle",
+        "width": 155,
+        "size": 36,
+        "tone": "ink"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "rect": [
+       138,
+       464,
+       110,
+       55
+      ],
+      "text": "3A",
+      "size": 33,
+      "tone": "muted",
+      "align": "center"
+     },
+     {
+      "type": "text",
+      "rect": [
+       343,
+       464,
+       110,
+       55
+      ],
+      "text": "3B",
+      "size": 33,
+      "tone": "accent",
+      "strong": true,
+      "align": "center"
+     },
+     {
+      "type": "text",
+      "rect": [
+       817,
+       464,
+       110,
+       55
+      ],
+      "text": "3C",
+      "size": 33,
+      "tone": "accent",
+      "strong": true,
+      "align": "center"
+     },
+     {
+      "type": "text",
+      "rect": [
+       1022,
+       464,
+       110,
+       55
+      ],
+      "text": "3D",
+      "size": 33,
+      "tone": "muted",
+      "align": "center"
+     },
+     {
+      "type": "line",
+      "rect": [
+       74,
+       547,
+       1196,
+       547
+      ],
+      "tone": "line",
+      "size": 1.8
+     },
+     {
+      "type": "text",
+      "rect": [
+       76,
+       563,
+       1124,
+       71
+      ],
+      "text": "To sit together, they need A and B, or C and D, in the same row.",
+      "size": 34,
+      "role": "subhead"
+     }
+    ]
+   },
+   "narration": "The aisle runs down the middle. In row three we can offer two seats across the aisle, but we cannot promise adjoining seats.\nEach pair shares an armrest. Scan the eight rows again. None has two open places on the same side. Let’s step back one booking.",
+   "source": {
+    "label": "Fictional booking exercise   ·   Coach 7"
+   }
+  },
+  {
+   "kind": "spread",
+   "claim": "One Booking Earlier, a Pair Was Still Open",
+   "evidence": {
+    "parts": [
+     {
+      "type": "title",
+      "rect": [
+       74,
+       46,
+       1150,
+       79
+      ],
+      "size": 51,
+      "lh": 1.19,
+      "min": 39,
+      "strong": false
+     },
+     {
+      "type": "text",
+      "rect": [
+       76,
+       132,
+       1140,
+       52
+      ],
+      "text": "A solo rider wanted an aisle seat. Look at 1B and 3B in the first three rows.",
+      "size": 29
+     },
+     {
+      "type": "text",
+      "rect": [
+       76,
+       202,
+       470,
+       64
+      ],
+      "text": "Assign 1B",
+      "size": 34,
+      "role": "subhead",
+      "align": "center"
+     },
+     {
+      "type": "text",
+      "rect": [
+       728,
+       202,
+       470,
+       64
+      ],
+      "text": "Assign 3B",
+      "size": 34,
+      "role": "subhead",
+      "align": "center"
+     },
+     {
+      "type": "line",
+      "rect": [
+       637,
+       217,
+       637,
+       549
+      ],
+      "tone": "line",
+      "size": 1.8
+     },
+     {
+      "type": "lattice",
+      "rect": [
+       149,
+       322,
+       108,
+       162
+      ],
+      "id": "caseA",
+      "alt": "Seats A and B. Rows 1 through 3 after assigning 1B. The only pair is split.",
+      "grid": [
+       "FN",
+       "XF",
+       "XF"
+      ],
+      "keys": {
+       "F": {
+        "shape": "square",
+        "color": "A64327",
+        "label": "Open",
+        "scale": 0.75,
+        "count": 3
+       },
+       "X": {
+        "shape": "square",
+        "color": "C9C5C0",
+        "label": "Taken",
+        "scale": 0.59,
+        "count": 2
+       },
+       "N": {
+        "shape": "dot",
+        "color": "202E40",
+        "label": "Solo rider",
+        "scale": 0.73,
+        "count": 1
+       }
+      }
+     },
+     {
+      "type": "lattice",
+      "rect": [
+       365,
+       322,
+       108,
+       162
+      ],
+      "id": "caseACD",
+      "alt": "Seats C and D. Rows 1 through 3 after assigning 1B. The only pair is split.",
+      "grid": [
+       "XX",
+       "XF",
+       "FX"
+      ],
+      "keys": {
+       "F": {
+        "shape": "square",
+        "color": "A64327",
+        "label": "Open",
+        "scale": 0.75,
+        "count": 2
+       },
+       "X": {
+        "shape": "square",
+        "color": "C9C5C0",
+        "label": "Taken",
+        "scale": 0.59,
+        "count": 4
+       }
+      }
+     },
+     {
+      "type": "text",
+      "rect": [
+       149,
+       275,
+       54,
+       42
+      ],
+      "text": "A",
+      "size": 23,
+      "tone": "muted",
+      "align": "center",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "rect": [
+       203,
+       275,
+       54,
+       42
+      ],
+      "text": "B",
+      "size": 23,
+      "tone": "muted",
+      "align": "center",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "rect": [
+       365,
+       275,
+       54,
+       42
+      ],
+      "text": "C",
+      "size": 23,
+      "tone": "muted",
+      "align": "center",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "rect": [
+       419,
+       275,
+       54,
+       42
+      ],
+      "text": "D",
+      "size": 23,
+      "tone": "muted",
+      "align": "center",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "rect": [
+       284,
+       322,
+       54,
+       54
+      ],
+      "text": "1",
+      "size": 22,
+      "align": "center",
+      "role": "number"
+     },
+     {
+      "type": "text",
+      "rect": [
+       284,
+       376,
+       54,
+       54
+      ],
+      "text": "2",
+      "size": 22,
+      "align": "center",
+      "role": "number"
+     },
+     {
+      "type": "text",
+      "rect": [
+       284,
+       430,
+       54,
+       54
+      ],
+      "text": "3",
+      "size": 22,
+      "align": "center",
+      "role": "number"
+     },
+     {
+      "type": "text",
+      "rect": [
+       262.4,
+       275,
+       97.2,
+       42
+      ],
+      "text": "Row",
+      "size": 21,
+      "tone": "muted",
+      "align": "center",
+      "strong": false
+     },
+     {
+      "type": "line",
+      "rect": [
+       267.8,
+       326,
+       267.8,
+       480
+      ],
+      "tone": "line",
+      "size": 1.8
+     },
+     {
+      "type": "line",
+      "rect": [
+       354.2,
+       326,
+       354.2,
+       480
+      ],
+      "tone": "line",
+      "size": 1.8
+     },
+     {
+      "type": "lattice",
+      "rect": [
+       801,
+       322,
+       108,
+       162
+      ],
+      "id": "caseB",
+      "alt": "Seats A and B. Rows 1 through 3 after assigning 3B. Seats 1A and 1B are both open.",
+      "grid": [
+       "FF",
+       "XF",
+       "XN"
+      ],
+      "keys": {
+       "F": {
+        "shape": "square",
+        "color": "A64327",
+        "label": "Open",
+        "scale": 0.75,
+        "count": 3
+       },
+       "X": {
+        "shape": "square",
+        "color": "C9C5C0",
+        "label": "Taken",
+        "scale": 0.59,
+        "count": 2
+       },
+       "N": {
+        "shape": "dot",
+        "color": "202E40",
+        "label": "Solo rider",
+        "scale": 0.73,
+        "count": 1
+       }
+      }
+     },
+     {
+      "type": "lattice",
+      "rect": [
+       1017,
+       322,
+       108,
+       162
+      ],
+      "id": "caseBCD",
+      "alt": "Seats C and D. Rows 1 through 3 after assigning 3B. Seats 1A and 1B are both open.",
+      "grid": [
+       "XX",
+       "XF",
+       "FX"
+      ],
+      "keys": {
+       "F": {
+        "shape": "square",
+        "color": "A64327",
+        "label": "Open",
+        "scale": 0.75,
+        "count": 2
+       },
+       "X": {
+        "shape": "square",
+        "color": "C9C5C0",
+        "label": "Taken",
+        "scale": 0.59,
+        "count": 4
+       }
+      }
+     },
+     {
+      "type": "text",
+      "rect": [
+       801,
+       275,
+       54,
+       42
+      ],
+      "text": "A",
+      "size": 23,
+      "tone": "muted",
+      "align": "center",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "rect": [
+       855,
+       275,
+       54,
+       42
+      ],
+      "text": "B",
+      "size": 23,
+      "tone": "muted",
+      "align": "center",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "rect": [
+       1017,
+       275,
+       54,
+       42
+      ],
+      "text": "C",
+      "size": 23,
+      "tone": "muted",
+      "align": "center",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "rect": [
+       1071,
+       275,
+       54,
+       42
+      ],
+      "text": "D",
+      "size": 23,
+      "tone": "muted",
+      "align": "center",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "rect": [
+       936,
+       322,
+       54,
+       54
+      ],
+      "text": "1",
+      "size": 22,
+      "align": "center",
+      "role": "number"
+     },
+     {
+      "type": "text",
+      "rect": [
+       936,
+       376,
+       54,
+       54
+      ],
+      "text": "2",
+      "size": 22,
+      "align": "center",
+      "role": "number"
+     },
+     {
+      "type": "text",
+      "rect": [
+       936,
+       430,
+       54,
+       54
+      ],
+      "text": "3",
+      "size": 22,
+      "align": "center",
+      "role": "number"
+     },
+     {
+      "type": "text",
+      "rect": [
+       914.4,
+       275,
+       97.2,
+       42
+      ],
+      "text": "Row",
+      "size": 21,
+      "tone": "muted",
+      "align": "center",
+      "strong": false
+     },
+     {
+      "type": "line",
+      "rect": [
+       919.8,
+       326,
+       919.8,
+       480
+      ],
+      "tone": "line",
+      "size": 1.8
+     },
+     {
+      "type": "line",
+      "rect": [
+       1006.2,
+       326,
+       1006.2,
+       480
+      ],
+      "tone": "line",
+      "size": 1.8
+     },
+     {
+      "type": "text",
+      "rect": [
+       76,
+       503,
+       470,
+       60
+      ],
+      "text": "No pair remains.",
+      "size": 30,
+      "align": "center"
+     },
+     {
+      "type": "text",
+      "rect": [
+       728,
+       503,
+       470,
+       60
+      ],
+      "text": "1A and 1B stay open.",
+      "size": 30,
+      "tone": "accent",
+      "strong": true,
+      "align": "center"
+     },
+     {
+      "type": "key",
+      "rect": [
+       441,
+       607,
+       18,
+       18
+      ],
+      "of": "caseA",
+      "item": "F"
+     },
+     {
+      "type": "text",
+      "rect": [
+       471,
+       595,
+       85,
+       40
+      ],
+      "text": "Open",
+      "size": 22
+     },
+     {
+      "type": "key",
+      "rect": [
+       562,
+       608,
+       15,
+       15
+      ],
+      "of": "caseA",
+      "item": "X"
+     },
+     {
+      "type": "text",
+      "rect": [
+       589,
+       595,
+       81,
+       40
+      ],
+      "text": "Taken",
+      "size": 22
+     },
+     {
+      "type": "key",
+      "rect": [
+       686,
+       607,
+       18,
+       18
+      ],
+      "of": "caseA",
+      "item": "N"
+     },
+     {
+      "type": "text",
+      "rect": [
+       717,
+       595,
+       133,
+       40
+      ],
+      "text": "Solo rider",
+      "size": 22
+     }
+    ]
+   },
+   "narration": "Rewind to the previous reservation. The passenger needs an aisle seat. They are equally happy with row one and row three. The dark circle marks the new booking.\nOnly the first three rows are shown. The other five rows do not change. In both cases there will be twelve open seats across the coach. Which option still lets the family sit together?",
+   "source": {
+    "label": "Fictional booking exercise   ·   Coach 7"
+   }
+  },
+  {
+   "kind": "spread",
+   "claim": "A Seat for One,\nA Pair for Two",
+   "evidence": {
+    "parts": [
+     {
+      "type": "title",
+      "rect": [
+       69,
+       159,
+       598,
+       222
+      ],
+      "size": 75,
+      "min": 65,
+      "lh": 1.16
+     },
+     {
+      "type": "text",
+      "rect": [
+       75,
+       425,
+       566,
+       120
+      ],
+      "text": "“Would 3B work for you?\nIt’s right by the aisle.”",
+      "size": 36,
+      "min": 36,
+      "lh": 1.28
+     },
+     {
+      "type": "line",
+      "rect": [
+       713,
+       169,
+       1167,
+       169
+      ],
+      "tone": "accent",
+      "size": 2
+     },
+     {
+      "type": "text",
+      "rect": [
+       728,
+       175,
+       229,
+       79
+      ],
+      "text": "Coach 7",
+      "size": 29,
+      "min": 29,
+      "lh": 1.23,
+      "role": "subhead",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "rect": [
+       974,
+       175,
+       178,
+       79
+      ],
+      "text": "Seat",
+      "size": 29,
+      "min": 29,
+      "lh": 1.23,
+      "role": "subhead",
+      "strong": true,
+      "align": "center"
+     },
+     {
+      "type": "line",
+      "rect": [
+       713,
+       259,
+       1167,
+       259
+      ],
+      "tone": "line",
+      "size": 1.3
+     },
+     {
+      "type": "text",
+      "rect": [
+       728,
+       265,
+       230,
+       82
+      ],
+      "text": "Solo rider",
+      "size": 30,
+      "min": 30,
+      "lh": 1.23
+     },
+     {
+      "type": "text",
+      "rect": [
+       974,
+       265,
+       178,
+       82
+      ],
+      "text": "3B",
+      "size": 31,
+      "min": 31,
+      "lh": 1.23,
+      "align": "center",
+      "strong": true,
+      "tone": "ink"
+     },
+     {
+      "type": "line",
+      "rect": [
+       713,
+       353,
+       1167,
+       353
+      ],
+      "tone": "line",
+      "size": 1.3
+     },
+     {
+      "type": "text",
+      "rect": [
+       728,
+       359,
+       230,
+       82
+      ],
+      "text": "Parent",
+      "size": 30,
+      "min": 30,
+      "lh": 1.23
+     },
+     {
+      "type": "text",
+      "rect": [
+       974,
+       359,
+       178,
+       82
+      ],
+      "text": "1A",
+      "size": 31,
+      "min": 31,
+      "lh": 1.23,
+      "align": "center",
+      "strong": true,
+      "tone": "accent"
+     },
+     {
+      "type": "line",
+      "rect": [
+       713,
+       447,
+       1167,
+       447
+      ],
+      "tone": "line",
+      "size": 1.3
+     },
+     {
+      "type": "text",
+      "rect": [
+       728,
+       453,
+       230,
+       82
+      ],
+      "text": "Child",
+      "size": 30,
+      "min": 30,
+      "lh": 1.23
+     },
+     {
+      "type": "text",
+      "rect": [
+       974,
+       453,
+       178,
+       82
+      ],
+      "text": "1B",
+      "size": 31,
+      "min": 31,
+      "lh": 1.23,
+      "align": "center",
+      "strong": true,
+      "tone": "accent"
+     },
+     {
+      "type": "line",
+      "rect": [
+       713,
+       541,
+       1167,
+       541
+      ],
+      "tone": "accent",
+      "size": 2
+     }
+    ],
+    "titleFocus": {
+     "text": "A Pair for Two",
+     "scale": 1.04,
+     "italic": true
+    }
+   },
+   "narration": "Ask, “Would 3B work for you? It’s right by the aisle.” If the passenger agrees, the other two travellers can sit together.\nThis recommendation depends on the passenger having no other preference. If they need a specific row, ask about that first. This is a training scenario, not a railway policy.",
+   "source": {
+    "label": "Fictional booking exercise   ·   Coach 7"
+   }
+  }
+ ]
+}

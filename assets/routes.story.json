@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "title": "还书台的一次分流",
+  "theme": "study",
+  "typography": "folio",
+  "color": "2258A1",
+  "palette": {"highlight": "FFEA99"},
+  "pages": [
+    {
+      "kind": "spread",
+      "claim": "刚还回来的书，\n该放到哪儿？",
+      "context": "借阅台值班练习",
+      "evidence": {
+        "parts": [
+          {"type":"title","rect":[94,170,590,218],"size":74,"role":"xingkai","lh":1.18},
+          {"type":"body","rect":[100,424,552,62],"size":29,"tone":"muted"},
+          {
+            "type":"sketch","rect":[731,106,370,487],"view":[370,487],"seed":42,
+            "alt":"读者交回一本《小岛来信》。",
+            "items":[
+              {"kind":"stroke","points":[[38,44],[316,44],[334,62],[334,449],[55,449],[38,430],[38,44]],"pen":3.3},
+              {"kind":"stroke","points":[[38,430],[316,430],[316,44]],"pen":3.3},
+              {"kind":"stroke","points":[[316,430],[334,449]],"pen":2.7},
+              {"kind":"face","points":[[38,44],[72,44],[72,430],[38,430]],"tone":"accent","pen":2.7},
+              {"kind":"label","text":"小岛来信","at":[194,155],"size":42,"tone":"accent"},
+              {"kind":"stroke","points":[[116,329],[143,329],[172,296],[189,312],[216,280],[251,329],[277,329]],"tone":"accent","pen":3},
+              {"kind":"stroke","points":[[150,346],[239,346]],"tone":"accent","pen":2.5},
+              {"kind":"ring","at":[156,268],"size":25,"tone":"accent","pen":2.3}
+            ]
+          }
+        ]
+      },
+      "narration": "手里这本《小岛来信》刚办好归还手续。能直接把它推回原来的书架吗？",
+      "source": {"label":"虚构场景 · 借阅台练习"}
+    },
+    {
+      "kind": "spread",
+      "claim": "先查预约，再决定放哪儿",
+      "context": "另一位读者已经预约了《小岛来信》。",
+      "evidence": {
+        "parts": [
+          {"type":"title","rect":[73,53,1140,81],"size":50},
+          {"type":"body","id":"case","rect":[77,150,1126,58],"size":29,"tone":"muted"},
+          {
+            "type":"sketch","id":"route","rect":[60,232,1160,380],"view":[1160,380],"seed":26,
+            "alt":"收到还书后先查预约。有人预约就放到预约架，无人预约就放回原架。这一本有预约。",
+            "items":[
+              {"kind":"link","from":"in","to":"look"},
+              {"kind":"link","from":"look","to":"shelf","route":"elbow","tone":"muted"},
+              {"kind":"link","from":"look","to":"hold","route":"elbow","tone":"accent","pen":3.4},
+              {"kind":"node","id":"in","text":"收到还书","at":[108,190],"width":190,"height":88,"size":36,"outline":false},
+              {"kind":"node","id":"look","text":"查预约","at":[445,190],"width":184,"height":92,"size":39,"focus":"frame"},
+              {"kind":"node","id":"hold","text":"放预约架","at":[990,85],"width":244,"height":92,"size":38,"focus":"wash"},
+              {"kind":"node","id":"shelf","text":"放回原架","at":[990,295],"width":244,"height":92,"size":37,"outline":false},
+              {"kind":"label","text":"有人预约","at":[784,48],"size":28,"tone":"accent"},
+              {"kind":"label","text":"无人预约","at":[784,258],"size":28,"tone":"muted"}
+            ]
+          }
+        ]
+      },
+      "keep": ["查预约","放预约架","放回原架"],
+      "narration": "沿着上面的蓝线走一遍。有人在等这一本，所以把它放到预约架，方便下一位读者来取。没人预约的书才走下面这条路。",
+      "reasoning": "这家虚构分馆有单独的预约架。遇到破损书或跨馆调拨，另按分馆规定处理。",
+      "source": {"label":"虚构场景 · 借阅台练习"}
+    }
+  ]
+}

@@ -1,0 +1,1803 @@
+{
+ "version": 1,
+ "title": "Protecting One Logical Qubit on Willow",
+ "language": "en",
+ "theme": "study",
+ "typography": "folio",
+ "color": "2454B4",
+ "faces": {
+  "latin": {
+   "cover": "Constantia",
+   "title": "Gill Sans MT",
+   "subhead": "Constantia",
+   "body": "Corbel",
+   "italicCover": false
+  },
+  "data": "Segoe UI"
+ },
+ "palette": {
+  "table": "2454B4",
+  "highlight": "FFE99A",
+  "number": "B23C29"
+ },
+ "pages": [
+  {
+   "kind": "spread",
+   "claim": "Protecting One\nLogical Qubit",
+   "context": "Can adding noisy qubits make a memory more reliable?",
+   "source": {
+    "label": "Google Quantum AI and Collaborators, Nature 638, 920–926 (2025), Fig. 1a.",
+    "url": "https://arxiv.org/pdf/2408.13687"
+   },
+   "evidence": {
+    "parts": [
+     {
+      "type": "title",
+      "id": "headline",
+      "rect": [
+       57,
+       156,
+       642,
+       213
+      ],
+      "size": 80,
+      "min": 69,
+      "lh": 1.13,
+      "strong": false
+     },
+     {
+      "type": "body",
+      "id": "question",
+      "rect": [
+       62,
+       393,
+       617,
+       103
+      ],
+      "size": 35,
+      "min": 31,
+      "lh": 1.24,
+      "maxLines": 2,
+      "advance": 0.9
+     },
+     {
+      "type": "lattice",
+      "id": "willow",
+      "rect": [
+       708,
+       87,
+       512,
+       512
+      ],
+      "grid": [
+       "..M...M...M....",
+       ".D.D.D.D.D.D.D.",
+       "..M.M.M.M.M.M.M",
+       ".D.D.D.D.D.D.D.",
+       "M.M.M.M.M.M.M..",
+       ".D.D.D.D.D.D.D.",
+       "..M.M.M.M.M.M.M",
+       ".D.D.D.D.D.D.D.",
+       "M.M.M.M.M.M.M..",
+       ".D.D.D.D.D.D.D.",
+       "..M.M.M.M.M.M.M",
+       ".D.D.D.D.D.D.D.",
+       "M.M.M.M.M.M.M..",
+       ".D.D.D.D.D.D.D.",
+       "..L.M.L.M.L.M.L"
+      ],
+      "keys": {
+       "D": {
+        "color": "EDA924",
+        "label": "Data qubit",
+        "count": 49,
+        "shape": "dot",
+        "scale": 0.97
+       },
+       "M": {
+        "color": "356BC8",
+        "label": "Measurement qubit",
+        "count": 48,
+        "shape": "square",
+        "scale": 0.68
+       },
+       "L": {
+        "color": "268367",
+        "label": "Leakage removal",
+        "count": 4,
+        "shape": "diamond",
+        "scale": 0.95
+       }
+      },
+      "adjacent": [
+       "DM"
+      ],
+      "alt": "Distance 7 rotated surface code with 49 data sites and 48 check sites plus four leakage-removal sites."
+     },
+     {
+      "type": "text",
+      "text": "Willow   ·   Distance 7",
+      "rect": [
+       62,
+       91,
+       629,
+       48
+      ],
+      "size": 26,
+      "min": 26,
+      "lh": 1.23,
+      "role": "subhead",
+      "tone": "accent",
+      "strong": true
+     }
+    ],
+    "surface": {
+     "color": "77AEEC",
+     "strength": 0.27,
+     "span": 0.63,
+     "edge": "right",
+     "reason": "The blue edge follows the code as it grows. Keep the left reading column on paper."
+    },
+    "emphasis": [
+     {
+      "target": "title",
+      "text": "Logical Qubit",
+      "role": "accent"
+     }
+    ]
+   },
+   "narration": "Imagine storing one unknown qubit. Adding hardware introduces more places for it to fail. On Willow, does the information survive better when the code grows?",
+   "reasoning": "The drawing follows the distance-7 site positions in Fig. 1a. Gold circles carry data, blue squares measure checks, and four green diamonds mark extra leakage-removal qubits. The faint lines indicate neighboring check and data sites. This is a memory experiment. We will consider scaling, lifetime and classical decoding separately.\nGoogle Quantum AI and Collaborators. Quantum error correction below the surface code threshold. Nature 638, 920–926 (2025). https://doi.org/10.1038/s41586-024-08449-y",
+   "keep": [
+    "Willow",
+    "Logical Qubit"
+   ]
+  },
+  {
+   "kind": "spread",
+   "claim": "Below Threshold, Larger Codes Reduce Errors",
+   "context": "Measure logical error per cycle, ε, at each code distance d.",
+   "source": {
+    "label": "Google Quantum AI and Collaborators (2025), Eq. 1 and Fig. 1d.",
+    "url": "https://arxiv.org/pdf/2408.13687"
+   },
+   "evidence": {
+    "parts": [
+     {
+      "type": "title",
+      "id": "headline",
+      "rect": [
+       58,
+       38,
+       1164,
+       82
+      ],
+      "size": 49,
+      "min": 41,
+      "lh": 1.13
+     },
+     {
+      "type": "body",
+      "id": "context",
+      "rect": [
+       60,
+       123,
+       1160,
+       53
+      ],
+      "size": 28,
+      "min": 25,
+      "lh": 1.23
+     },
+     {
+      "type": "lattice",
+      "id": "three",
+      "rect": [
+       92,
+       306,
+       95,
+       95
+      ],
+      "grid": [
+       "DDD",
+       "DDD",
+       "DDD"
+      ],
+      "keys": {
+       "D": {
+        "color": "EDA924",
+        "label": "Data qubit",
+        "shape": "dot",
+        "scale": 0.73,
+        "count": 9
+       }
+      },
+      "alt": "The 3 by 3 patch contains 9 data qubits."
+     },
+     {
+      "type": "lattice",
+      "id": "five",
+      "rect": [
+       281,
+       274,
+       159,
+       159
+      ],
+      "grid": [
+       "DDDDD",
+       "DDDDD",
+       "DDDDD",
+       "DDDDD",
+       "DDDDD"
+      ],
+      "keys": {
+       "D": {
+        "color": "EDA924",
+        "label": "Data qubit",
+        "shape": "dot",
+        "scale": 0.73,
+        "count": 25
+       }
+      },
+      "alt": "The 5 by 5 patch contains 25 data qubits."
+     },
+     {
+      "type": "lattice",
+      "id": "seven",
+      "rect": [
+       535,
+       242,
+       223,
+       223
+      ],
+      "grid": [
+       "DDDDDDD",
+       "DDDDDDD",
+       "DDDDDDD",
+       "DDDDDDD",
+       "DDDDDDD",
+       "DDDDDDD",
+       "DDDDDDD"
+      ],
+      "keys": {
+       "D": {
+        "color": "EDA924",
+        "label": "Data qubit",
+        "shape": "dot",
+        "scale": 0.73,
+        "count": 49
+       }
+      },
+      "alt": "The 7 by 7 patch contains 49 data qubits."
+     },
+     {
+      "type": "text",
+      "text": "d = 3",
+      "rect": [
+       57,
+       486,
+       165,
+       50
+      ],
+      "size": 29,
+      "min": 26,
+      "lh": 1.23,
+      "role": "math",
+      "align": "center",
+      "id": "d3"
+     },
+     {
+      "type": "text",
+      "text": "d = 5",
+      "rect": [
+       272,
+       486,
+       178,
+       50
+      ],
+      "size": 29,
+      "min": 26,
+      "lh": 1.23,
+      "role": "math",
+      "align": "center",
+      "id": "d5"
+     },
+     {
+      "type": "text",
+      "text": "d = 7",
+      "rect": [
+       526,
+       486,
+       241,
+       50
+      ],
+      "size": 29,
+      "min": 26,
+      "lh": 1.23,
+      "role": "math",
+      "align": "center",
+      "id": "d7"
+     },
+     {
+      "type": "text",
+      "text": "9 data qubits",
+      "rect": [
+       47,
+       537,
+       186,
+       43
+      ],
+      "size": 22,
+      "min": 19,
+      "lh": 1.23,
+      "tone": "muted",
+      "align": "center",
+      "id": "count3"
+     },
+     {
+      "type": "text",
+      "text": "25 data qubits",
+      "rect": [
+       258,
+       537,
+       198,
+       43
+      ],
+      "size": 22,
+      "min": 19,
+      "lh": 1.23,
+      "tone": "muted",
+      "align": "center",
+      "id": "count5"
+     },
+     {
+      "type": "text",
+      "text": "49 data qubits",
+      "rect": [
+       528,
+       537,
+       235,
+       43
+      ],
+      "size": 22,
+      "min": 19,
+      "lh": 1.23,
+      "tone": "muted",
+      "align": "center",
+      "id": "count7"
+     },
+     {
+      "type": "line",
+      "rect": [
+       823,
+       232,
+       823,
+       602
+      ],
+      "size": 1.55,
+      "tone": "line",
+      "id": "divide"
+     },
+     {
+      "type": "equation",
+      "id": "ratio",
+      "rect": [
+       862,
+       216,
+       356,
+       160
+      ],
+      "expr": "Λ = \\frac{ε_d}{ε_{d+2}}",
+      "size": 44,
+      "align": "center",
+      "tone": "ink"
+     },
+     {
+      "type": "text",
+      "text": "Λ > 1 means fewer errors",
+      "rect": [
+       845,
+       395,
+       390,
+       52
+      ],
+      "size": 25,
+      "min": 22,
+      "lh": 1.23,
+      "role": "subhead",
+      "strong": true,
+      "align": "center",
+      "tone": "accent",
+      "id": "meaning"
+     },
+     {
+      "type": "text",
+      "text": "One ratio compares two sizes.\nThe fit uses all three.",
+      "rect": [
+       843,
+       466,
+       390,
+       99
+      ],
+      "size": 25,
+      "min": 22,
+      "lh": 1.23,
+      "align": "center",
+      "id": "fit"
+     }
+    ]
+   },
+   "narration": "Read ε at distance d as the probability of a logical error in one correction cycle. Divide that by the error two distances later. A ratio of two means the larger patch halves the error.",
+   "reasoning": "The dots count data qubits only. For the common fit, plot ln ε against d. With slope m, the fitted suppression factor is exp(−2m). The paper quotes the two adjacent ratios separately. Below-threshold evidence here refers to the range measured on Willow.\nGoogle Quantum AI and Collaborators. Quantum error correction below the surface code threshold. Nature 638, 920–926 (2025). https://doi.org/10.1038/s41586-024-08449-y",
+   "keep": [
+    "Λ = \\frac{ε_d}{ε_{d+2}}",
+    "Λ > 1",
+    "49 data qubits"
+   ]
+  },
+  {
+   "kind": "spread",
+   "claim": "Willow Uses 101 Qubits to Protect One",
+   "context": "On the 105-qubit chip, the distance-7 patch has three types of sites.",
+   "source": {
+    "label": "Site positions redrawn from Google Quantum AI and Collaborators (2025), Fig. 1a.",
+    "url": "https://arxiv.org/pdf/2408.13687"
+   },
+   "evidence": {
+    "parts": [
+     {
+      "type": "title",
+      "id": "headline",
+      "rect": [
+       58,
+       38,
+       1164,
+       82
+      ],
+      "size": 48,
+      "min": 40,
+      "lh": 1.13
+     },
+     {
+      "type": "body",
+      "id": "context",
+      "rect": [
+       60,
+       123,
+       1160,
+       53
+      ],
+      "size": 28,
+      "min": 25,
+      "lh": 1.23
+     },
+     {
+      "type": "lattice",
+      "id": "patch",
+      "rect": [
+       88,
+       191,
+       450,
+       450
+      ],
+      "grid": [
+       "..M...M...M....",
+       ".D.D.D.D.D.D.D.",
+       "..M.M.M.M.M.M.M",
+       ".D.D.D.D.D.D.D.",
+       "M.M.M.M.M.M.M..",
+       ".D.D.D.D.D.D.D.",
+       "..M.M.M.M.M.M.M",
+       ".D.D.D.D.D.D.D.",
+       "M.M.M.M.M.M.M..",
+       ".D.D.D.D.D.D.D.",
+       "..M.M.M.M.M.M.M",
+       ".D.D.D.D.D.D.D.",
+       "M.M.M.M.M.M.M..",
+       ".D.D.D.D.D.D.D.",
+       "..L.M.L.M.L.M.L"
+      ],
+      "keys": {
+       "D": {
+        "color": "EDA924",
+        "label": "Data qubit",
+        "count": 49,
+        "shape": "dot",
+        "scale": 0.97
+       },
+       "M": {
+        "color": "356BC8",
+        "label": "Measurement qubit",
+        "count": 48,
+        "shape": "square",
+        "scale": 0.68
+       },
+       "L": {
+        "color": "268367",
+        "label": "Leakage removal",
+        "count": 4,
+        "shape": "diamond",
+        "scale": 0.95
+       }
+      },
+      "adjacent": [
+       "DM"
+      ],
+      "alt": "Distance 7 rotated surface code with 49 data sites and 48 check sites plus four leakage-removal sites."
+     },
+     {
+      "type": "key",
+      "of": "patch",
+      "item": "D",
+      "rect": [
+       637,
+       242,
+       25,
+       25
+      ]
+     },
+     {
+      "type": "text",
+      "text": "49 data qubits",
+      "rect": [
+       687,
+       222,
+       515,
+       52
+      ],
+      "size": 31,
+      "min": 28,
+      "lh": 1.23,
+      "role": "subhead",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "text": "Store the logical state.",
+      "rect": [
+       688,
+       278,
+       535,
+       44
+      ],
+      "size": 27,
+      "min": 24,
+      "lh": 1.23
+     },
+     {
+      "type": "line",
+      "rect": [
+       638,
+       348,
+       1210,
+       348
+      ],
+      "size": 1.55,
+      "tone": "line"
+     },
+     {
+      "type": "key",
+      "of": "patch",
+      "item": "M",
+      "rect": [
+       639,
+       385,
+       21,
+       21
+      ]
+     },
+     {
+      "type": "text",
+      "text": "48 measurement qubits",
+      "rect": [
+       687,
+       365,
+       533,
+       52
+      ],
+      "size": 30,
+      "min": 27,
+      "lh": 1.23,
+      "role": "subhead",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "text": "Read stabilizer parities.",
+      "rect": [
+       688,
+       420,
+       521,
+       44
+      ],
+      "size": 27,
+      "min": 24,
+      "lh": 1.23
+     },
+     {
+      "type": "line",
+      "rect": [
+       638,
+       490,
+       1210,
+       490
+      ],
+      "size": 1.55,
+      "tone": "line"
+     },
+     {
+      "type": "key",
+      "of": "patch",
+      "item": "L",
+      "rect": [
+       635,
+       526,
+       29,
+       29
+      ]
+     },
+     {
+      "type": "text",
+      "text": "4 extra qubits",
+      "rect": [
+       687,
+       506,
+       528,
+       52
+      ],
+      "size": 31,
+      "min": 28,
+      "lh": 1.23,
+      "role": "subhead",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "text": "Clear leakage at the lower edge.",
+      "rect": [
+       688,
+       562,
+       543,
+       47
+      ],
+      "size": 27,
+      "min": 24,
+      "lh": 1.23
+     }
+    ]
+   },
+   "narration": "Read the map from the gold circles outwards. Forty-nine data qubits share a single logical state. The 48 blue sites measure checks. Four extra qubits along the bottom help clear leakage.",
+   "reasoning": "The patch uses 49 + 48 + 4 = 101 physical qubits on the 105-qubit processor. Adjacent check and data sites are linked as a guide. The figure is a layout, not a pulse schedule. Yellow, blue and green preserve the roles of Fig. 1a. Shape and placement give a second cue in grayscale.\nGoogle Quantum AI and Collaborators. Quantum error correction below the surface code threshold. Nature 638, 920–926 (2025). https://doi.org/10.1038/s41586-024-08449-y",
+   "keep": [
+    "49 data qubits",
+    "48 measurement qubits",
+    "4 extra qubits",
+    "101"
+   ]
+  },
+  {
+   "kind": "spread",
+   "claim": "How a Memory Error Is Counted",
+   "context": "Start with a known logical state in the X or Z basis.",
+   "source": {
+    "label": "Protocol adapted from Google Quantum AI and Collaborators (2025), Figs. 1–2.",
+    "url": "https://arxiv.org/pdf/2408.13687"
+   },
+   "evidence": {
+    "parts": [
+     {
+      "type": "title",
+      "id": "headline",
+      "rect": [
+       58,
+       38,
+       1164,
+       82
+      ],
+      "size": 49,
+      "min": 41,
+      "lh": 1.13
+     },
+     {
+      "type": "body",
+      "id": "context",
+      "rect": [
+       60,
+       123,
+       1160,
+       53
+      ],
+      "size": 28,
+      "min": 25,
+      "lh": 1.23
+     },
+     {
+      "type": "sketch",
+      "id": "protocol",
+      "rect": [
+       49,
+       192,
+       1182,
+       351
+      ],
+      "view": [
+       1182,
+       351
+      ],
+      "seed": 32,
+      "alt": "The qubits undergo repeated parity checks and leakage removal, then data readout. The decoder uses the syndrome record and final bits to infer the logical result.",
+      "items": [
+       {
+        "kind": "link",
+        "from": "prep",
+        "to": "parity",
+        "start": "right",
+        "end": "left"
+       },
+       {
+        "kind": "link",
+        "from": "parity",
+        "to": "clear",
+        "start": "right",
+        "end": "left"
+       },
+       {
+        "kind": "link",
+        "from": "clear",
+        "to": "read",
+        "start": "right",
+        "end": "left"
+       },
+       {
+        "kind": "link",
+        "from": "parity",
+        "to": "record",
+        "start": "bottom",
+        "end": "top"
+       },
+       {
+        "kind": "link",
+        "from": "record",
+        "to": "decode",
+        "start": "right",
+        "end": "left"
+       },
+       {
+        "kind": "link",
+        "from": "read",
+        "to": "bits",
+        "start": "bottom",
+        "end": "top"
+       },
+       {
+        "kind": "link",
+        "from": "bits",
+        "to": "decode",
+        "start": "left",
+        "end": "right"
+       },
+       {
+        "kind": "node",
+        "id": "prep",
+        "text": "Prepare X or Z",
+        "at": [
+         125,
+         91
+        ],
+        "size": 23,
+        "outline": false
+       },
+       {
+        "kind": "node",
+        "id": "parity",
+        "text": "Check parities",
+        "at": [
+         428,
+         91
+        ],
+        "size": 23,
+        "outline": true,
+        "focus": "frame"
+       },
+       {
+        "kind": "node",
+        "id": "clear",
+        "text": "Clear leakage",
+        "at": [
+         748,
+         91
+        ],
+        "size": 23,
+        "outline": false
+       },
+       {
+        "kind": "node",
+        "id": "read",
+        "text": "Read data",
+        "at": [
+         1051,
+         91
+        ],
+        "size": 23,
+        "outline": false
+       },
+       {
+        "kind": "label",
+        "text": "Repeat each cycle",
+        "at": [
+         583,
+         20
+        ],
+        "size": 20,
+        "tone": "accent"
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          427,
+          40
+         ],
+         [
+          427,
+          33
+         ],
+         [
+          479,
+          33
+         ],
+         [
+          481,
+          33
+         ]
+        ],
+        "tone": "accent",
+        "pen": 1.6
+       },
+       {
+        "kind": "stroke",
+        "points": [
+         [
+          686,
+          33
+         ],
+         [
+          745,
+          33
+         ],
+         [
+          745,
+          40
+         ]
+        ],
+        "tone": "accent",
+        "pen": 1.6
+       },
+       {
+        "kind": "node",
+        "id": "record",
+        "text": "Syndrome history",
+        "at": [
+         428,
+         271
+        ],
+        "size": 23,
+        "outline": false
+       },
+       {
+        "kind": "node",
+        "id": "decode",
+        "text": "Decode",
+        "at": [
+         748,
+         271
+        ],
+        "size": 25,
+        "outline": true,
+        "focus": "wash"
+       },
+       {
+        "kind": "node",
+        "id": "bits",
+        "text": "Final bits",
+        "at": [
+         1051,
+         271
+        ],
+        "size": 22,
+        "outline": false
+       },
+       {
+        "kind": "label",
+        "text": "Qubits",
+        "at": [
+         80,
+         30
+        ],
+        "size": 18,
+        "tone": "muted"
+       },
+       {
+        "kind": "label",
+        "text": "Classical data",
+        "at": [
+         112,
+         270
+        ],
+        "size": 20,
+        "tone": "muted"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": "If the decoded value differs from the prepared value, count one error.",
+      "rect": [
+       58,
+       567,
+       1165,
+       70
+      ],
+      "size": 30,
+      "min": 27,
+      "lh": 1.23,
+      "id": "rule",
+      "align": "center"
+     }
+    ],
+    "emphasis": [
+     {
+      "target": "part.3",
+      "text": "count one error",
+      "role": "highlight"
+     }
+    ]
+   },
+   "narration": "First prepare a known logical value. The checks yield a series of parity measurements. During each cycle the circuit also removes leakage from the data qubits. At the end, read the data. The classical decoder uses both records to infer the corrected logical value. Compare it with what we prepared. Repeat the test at different run lengths. A fit to the change in failure probability with run length gives the error per cycle.",
+   "reasoning": "The preparation label abbreviates a logical X or Z eigenstate. Syndrome information reveals errors while preserving the encoded value. Basis-dependent final measurements are combined with the syndrome history. Error per shot and the fitted error per cycle are separate quantities.\nGoogle Quantum AI and Collaborators. Quantum error correction below the surface code threshold. Nature 638, 920–926 (2025). https://doi.org/10.1038/s41586-024-08449-y",
+   "keep": [
+    "count one error"
+   ]
+  },
+  {
+   "kind": "spread",
+   "claim": "Each Step Cut Logical Error by More Than Half",
+   "context": "Offline neural decoder on the 105-qubit processor.",
+   "source": {
+    "label": "Google Quantum AI and Collaborators (2025), Fig. 1d and Supplementary Table S1.",
+    "url": "https://arxiv.org/pdf/2408.13687"
+   },
+   "evidence": {
+    "parts": [
+     {
+      "type": "title",
+      "id": "headline",
+      "rect": [
+       58,
+       38,
+       1164,
+       82
+      ],
+      "size": 48,
+      "min": 40,
+      "lh": 1.13
+     },
+     {
+      "type": "body",
+      "id": "context",
+      "rect": [
+       60,
+       123,
+       1160,
+       53
+      ],
+      "size": 28,
+      "min": 25,
+      "lh": 1.23
+     },
+     {
+      "type": "table",
+      "rect": [
+       58,
+       215,
+       742,
+       362
+      ],
+      "fit": "fill",
+      "align": "left",
+      "size": 26,
+      "headSize": 25,
+      "rowHeight": 80,
+      "row": 3,
+      "id": "rates"
+     },
+     {
+      "type": "line",
+      "rect": [
+       846,
+       224,
+       846,
+       574
+      ],
+      "size": 1.55,
+      "tone": "line"
+     },
+     {
+      "type": "text",
+      "text": "Across all three sizes",
+      "rect": [
+       875,
+       236,
+       344,
+       52
+      ],
+      "size": 25,
+      "min": 22,
+      "lh": 1.23,
+      "role": "subhead",
+      "strong": true,
+      "align": "center"
+     },
+     {
+      "type": "equation",
+      "id": "bestfit",
+      "rect": [
+       864,
+       311,
+       368,
+       92
+      ],
+      "expr": "Λ = 2.14 ± 0.02",
+      "size": 37,
+      "align": "center",
+      "tone": "accent"
+     },
+     {
+      "type": "text",
+      "text": "The fit gives one factor\nfor both steps.",
+      "rect": [
+       866,
+       415,
+       364,
+       133
+      ],
+      "size": 27,
+      "min": 24,
+      "lh": 1.23,
+      "align": "center",
+      "id": "meaning"
+     },
+     {
+      "type": "text",
+      "text": "Step ratio = previous error ÷ current error.",
+      "rect": [
+       62,
+       575,
+       783,
+       49
+      ],
+      "size": 21,
+      "min": 18,
+      "lh": 1.23,
+      "tone": "muted"
+     }
+    ],
+    "rows": [
+     [
+      "Distance",
+      "Error per cycle (%)",
+      "Step ratio"
+     ],
+     [
+      "3",
+      "0.650 ± 0.006",
+      "—"
+     ],
+     [
+      "5",
+      "0.303 ± 0.003",
+      "2.15 ± 0.02"
+     ],
+     [
+      "7",
+      "0.143 ± 0.003",
+      "2.12 ± 0.04"
+     ]
+    ]
+   },
+   "narration": "At distance three the logical error was 0.650 percent per cycle. At five it fell to 0.303 percent. At seven it fell again to 0.143 percent. The ratios are above two at both steps. Fitting all three distances gives a factor of 2.14 for every two units of distance.",
+   "reasoning": "The 105-qubit processor, offline neural decoder. The team ran experiments up to 250 cycles in both logical X and Z bases, using nine distance-3 and four distance-5 subgrids. The main markers in Fig. 1d and Table S1 give per-cycle errors. The inset uses a different decoder and includes simulations. Pairwise values are reported directly in Fig. 1d. They can differ slightly from ratios of rounded table entries. Fitting ln ε against d gives Λ = 2.14 ± 0.02. At d = 7, 0.143% is 1.43 × 10⁻³ per cycle.\nGoogle Quantum AI and Collaborators. Quantum error correction below the surface code threshold. Nature 638, 920–926 (2025). https://doi.org/10.1038/s41586-024-08449-y",
+   "keep": [
+    "0.143",
+    "2.15",
+    "2.12",
+    "Λ = 2.14 ± 0.02"
+   ]
+  },
+  {
+   "kind": "spread",
+   "claim": "Both Decoders Show the Same Trend",
+   "context": "The neural network gave lower errors at all three distances.",
+   "source": {
+    "label": "Google Quantum AI and Collaborators (2025), Fig. 1d and Supplementary Table S1.",
+    "url": "https://arxiv.org/pdf/2408.13687"
+   },
+   "evidence": {
+    "parts": [
+     {
+      "type": "title",
+      "id": "headline",
+      "rect": [
+       58,
+       38,
+       1164,
+       82
+      ],
+      "size": 49,
+      "min": 41,
+      "lh": 1.13
+     },
+     {
+      "type": "body",
+      "id": "context",
+      "rect": [
+       60,
+       123,
+       1160,
+       53
+      ],
+      "size": 28,
+      "min": 25,
+      "lh": 1.23
+     },
+     {
+      "type": "chart",
+      "id": "comparison",
+      "rect": [
+       52,
+       202,
+       774,
+       416
+      ]
+     },
+     {
+      "type": "line",
+      "rect": [
+       858,
+       234,
+       858,
+       589
+      ],
+      "size": 1.55,
+      "tone": "line",
+      "id": "rule"
+     },
+     {
+      "type": "text",
+      "text": "Fitted suppression",
+      "rect": [
+       900,
+       223,
+       334,
+       52
+      ],
+      "size": 27,
+      "min": 24,
+      "lh": 1.23,
+      "role": "subhead",
+      "strong": true,
+      "id": "fits"
+     },
+     {
+      "type": "text",
+      "text": "Neural network",
+      "rect": [
+       901,
+       310,
+       322,
+       45
+      ],
+      "size": 25,
+      "min": 22,
+      "lh": 1.23,
+      "id": "label1"
+     },
+     {
+      "type": "equation",
+      "id": "neural",
+      "rect": [
+       898,
+       351,
+       333,
+       70
+      ],
+      "expr": "Λ = 2.14 ± 0.02",
+      "size": 32,
+      "align": "left",
+      "tone": "accent"
+     },
+     {
+      "type": "text",
+      "text": "Ensembled matching",
+      "rect": [
+       901,
+       458,
+       335,
+       45
+      ],
+      "size": 25,
+      "min": 22,
+      "lh": 1.23,
+      "id": "label2"
+     },
+     {
+      "type": "equation",
+      "id": "matching",
+      "rect": [
+       898,
+       502,
+       333,
+       69
+      ],
+      "expr": "Λ = 2.04 ± 0.02",
+      "size": 32,
+      "align": "left",
+      "tone": "ink"
+     }
+    ],
+    "chart": {
+     "type": "bar",
+     "title": "Logical error per cycle",
+     "unit": "%",
+     "categories": [
+      "d = 3",
+      "d = 5",
+      "d = 7"
+     ],
+     "min": 0,
+     "max": 0.8,
+     "steps": 4,
+     "digits": 3,
+     "focusSeries": 0,
+     "series": [
+      {
+       "name": "Neural network",
+       "values": [
+        0.65,
+        0.303,
+        0.143
+       ],
+       "labelsAt": [
+        2
+       ]
+      },
+      {
+       "name": "Ensembled matching",
+       "values": [
+        0.712,
+        0.349,
+        0.171
+       ],
+       "labelsAt": [
+        2
+       ]
+      }
+     ]
+    }
+   },
+   "narration": "What happens if the same experiment is decoded another way? For the neural decoder, the distance-seven error was 0.143 percent per cycle. For ensembled matching synthesis it was 0.171 percent. The error falls with distance for both decoders.",
+   "reasoning": "The two offline decoders are the neural network and ensembled matching synthesis, called Libra in Supplementary Table S1. At d = 3, 5 and 7, neural error per cycle in percent was 0.650 ± 0.006, 0.303 ± 0.003 and 0.143 ± 0.003. The corresponding Libra results were 0.712 ± 0.006, 0.349 ± 0.004 and 0.171 ± 0.003. The adjacent error ratios and the three-distance fit answer different questions.\nGoogle Quantum AI and Collaborators. Quantum error correction below the surface code threshold. Nature 638, 920–926 (2025). https://doi.org/10.1038/s41586-024-08449-y",
+   "keep": [
+    "0.143%",
+    "0.171%",
+    "Λ = 2.04 ± 0.02"
+   ]
+  },
+  {
+   "kind": "spread",
+   "claim": "One Logical Qubit Outlasted the Best Physical Qubit",
+   "context": "At distance 7, effective lifetime was 2.4 times as long.",
+   "source": {
+    "label": "Google Quantum AI and Collaborators (2025), Fig. 1c and Supplementary Information, Sec. IV.B.",
+    "url": "https://arxiv.org/pdf/2408.13687"
+   },
+   "evidence": {
+    "parts": [
+     {
+      "type": "title",
+      "id": "headline",
+      "rect": [
+       58,
+       38,
+       1164,
+       82
+      ],
+      "size": 47,
+      "min": 39,
+      "lh": 1.13
+     },
+     {
+      "type": "body",
+      "id": "context",
+      "rect": [
+       60,
+       123,
+       1160,
+       53
+      ],
+      "size": 28,
+      "min": 25,
+      "lh": 1.23
+     },
+     {
+      "type": "chart",
+      "id": "lifetime",
+      "rect": [
+       62,
+       204,
+       1150,
+       408
+      ]
+     }
+    ],
+    "comparisons": [
+     {
+      "from": "point.1",
+      "to": "point.2",
+      "unit": "μs",
+      "metric": "ratio",
+      "target": "body",
+      "digits": 1,
+      "change": "up"
+     }
+    ],
+    "emphasis": [
+     {
+      "target": "body",
+      "text": "2.4 times",
+      "role": "number"
+     }
+    ],
+    "chart": {
+     "type": "interval",
+     "title": "Lifetime (μs)",
+     "rowTitle": "Memory",
+     "categories": [
+      "Median physical",
+      "Best physical",
+      "Logical, d = 7"
+     ],
+     "values": [
+      85,
+      119,
+      291
+     ],
+     "unit": "μs",
+     "digits": 0,
+     "steps": 5,
+     "min": 0,
+     "max": 350,
+     "errors": [
+      7,
+      13,
+      6
+     ],
+     "errorLabel": "Bars show reported uncertainty",
+     "highlights": [
+      2
+     ]
+    }
+   },
+   "narration": "Error suppression compares code sizes. Break-even asks a different question. Could the best qubit on its own hold the state longer? The logical memory lasted 291 microseconds. The best physical qubit in that patch lasted 119.",
+   "reasoning": "The authors use the effective lifetime averaged over pure input states. Uncertainties are quoted as reported. Supplementary Information, sections IV.B and VI, describe the effective lifetime and the propagation of uncertainty from the physical-qubit T₁ and T₂ fits. Physical lifetimes were 85 ± 7 μs at the median and 119 ± 13 μs for the best constituent. The logical lifetime was 291 ± 6 μs. The reported ratio is 2.4 ± 0.3 relative to that best qubit. Error bars show the uncertainties reported in the paper.\nGoogle Quantum AI and Collaborators. Quantum error correction below the surface code threshold. Nature 638, 920–926 (2025). https://doi.org/10.1038/s41586-024-08449-y",
+   "keep": [
+    "2.4 times",
+    "Best Physical Qubit"
+   ]
+  },
+  {
+   "kind": "spread",
+   "claim": "The Real-Time Decoder Kept Up at Distance 5",
+   "context": "On 72 qubits, latency stayed flat up to a million cycles.",
+   "source": {
+    "label": "Google Quantum AI and Collaborators (2025), Figs. 4c–d and Supplementary Table S1.",
+    "url": "https://arxiv.org/pdf/2408.13687"
+   },
+   "evidence": {
+    "parts": [
+     {
+      "type": "title",
+      "id": "headline",
+      "rect": [
+       58,
+       38,
+       1164,
+       82
+      ],
+      "size": 48,
+      "min": 40,
+      "lh": 1.13
+     },
+     {
+      "type": "body",
+      "id": "context",
+      "rect": [
+       60,
+       123,
+       1160,
+       53
+      ],
+      "size": 28,
+      "min": 25,
+      "lh": 1.23
+     },
+     {
+      "type": "text",
+      "text": "Same records, d = 5",
+      "rect": [
+       57,
+       221,
+       649,
+       52
+      ],
+      "size": 29,
+      "min": 26,
+      "lh": 1.23,
+      "role": "subhead",
+      "strong": true
+     },
+     {
+      "type": "table",
+      "rect": [
+       57,
+       292,
+       631,
+       219
+      ],
+      "fit": "fill",
+      "align": "left",
+      "size": 25,
+      "headSize": 24,
+      "rowHeight": 72
+     },
+     {
+      "type": "equation",
+      "id": "live",
+      "rect": [
+       61,
+       540,
+       255,
+       71
+      ],
+      "expr": "Λ = 2.0 ± 0.1",
+      "size": 30,
+      "align": "left",
+      "tone": "accent"
+     },
+     {
+      "type": "text",
+      "text": "real time, d = 3 to 5",
+      "rect": [
+       318,
+       550,
+       352,
+       48
+      ],
+      "size": 25,
+      "min": 22,
+      "lh": 1.23
+     },
+     {
+      "type": "line",
+      "rect": [
+       736,
+       221,
+       736,
+       615
+      ],
+      "size": 1.55,
+      "tone": "line"
+     },
+     {
+      "type": "text",
+      "text": "1.1 μs per cycle",
+      "rect": [
+       786,
+       218,
+       447,
+       52
+      ],
+      "size": 29,
+      "min": 26,
+      "lh": 1.23,
+      "role": "subhead",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "text": "Syndrome interval.",
+      "rect": [
+       787,
+       280,
+       439,
+       95
+      ],
+      "size": 26,
+      "min": 23,
+      "lh": 1.23
+     },
+     {
+      "type": "line",
+      "rect": [
+       785,
+       405,
+       1214,
+       405
+      ],
+      "size": 1.55,
+      "tone": "line"
+     },
+     {
+      "type": "text",
+      "text": "63 μs mean latency",
+      "rect": [
+       786,
+       435,
+       446,
+       52
+      ],
+      "size": 29,
+      "min": 26,
+      "lh": 1.23,
+      "role": "subhead",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "text": "From final syndrome receipt\nto the correction.",
+      "rect": [
+       787,
+       505,
+       457,
+       96
+      ],
+      "size": 26,
+      "min": 23,
+      "lh": 1.23
+     }
+    ],
+    "rows": [
+     [
+      "Decoder",
+      "Error per cycle (%)"
+     ],
+     [
+      "Real time",
+      "0.35 ± 0.01"
+     ],
+     [
+      "Offline neural",
+      "0.269 ± 0.008"
+     ]
+    ]
+   },
+   "narration": "On the 72-qubit processor a syndrome round arrived every 1.1 microseconds. Once the decoder received the final syndrome, it took 63 microseconds on average to return a correction. This delay stayed roughly flat even as the run grew to a million cycles. Replaying the same records offline gave a lower error.",
+   "reasoning": "In Fig. 4c, the distance-5 error per cycle was (0.35 ± 0.01)% in real time and (0.269 ± 0.008)% with the offline neural decoder on the same records. The real-time factor from d = 3 and 5 was 2.0 ± 0.1. The separate latency experiment in Fig. 4d measured 63 ± 17 μs from receipt of the final syndrome to returning the correction. This end latency excludes circuit feedback. Incoming throughput and end latency have different clocks.\nGoogle Quantum AI and Collaborators. Quantum error correction below the surface code threshold. Nature 638, 920–926 (2025). https://doi.org/10.1038/s41586-024-08449-y",
+   "keep": [
+    "72 qubits",
+    "0.35",
+    "0.269",
+    "1.1 μs",
+    "63 μs"
+   ]
+  },
+  {
+   "kind": "spread",
+   "claim": "Below Threshold\nThrough Distance 7",
+   "context": "With offline neural decoding, each step\ncut the error by more than half.",
+   "source": {
+    "label": "Google Quantum AI and Collaborators (2025), Figs. 1 and 4.",
+    "url": "https://arxiv.org/pdf/2408.13687"
+   },
+   "evidence": {
+    "parts": [
+     {
+      "type": "title",
+      "id": "headline",
+      "rect": [
+       58,
+       97,
+       669,
+       191
+      ],
+      "size": 67,
+      "min": 59,
+      "lh": 1.13,
+      "strong": false
+     },
+     {
+      "type": "body",
+      "rect": [
+       61,
+       302,
+       639,
+       105
+      ],
+      "size": 30,
+      "min": 27,
+      "lh": 1.28
+     },
+     {
+      "type": "line",
+      "rect": [
+       61,
+       438,
+       665,
+       438
+      ],
+      "size": 1.55,
+      "tone": "line"
+     },
+     {
+      "type": "text",
+      "text": "105 qubits",
+      "rect": [
+       60,
+       461,
+       183,
+       54
+      ],
+      "size": 26,
+      "min": 23,
+      "lh": 1.23,
+      "role": "subhead",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "text": "Offline through d = 7",
+      "rect": [
+       243,
+       461,
+       442,
+       54
+      ],
+      "size": 25,
+      "min": 22,
+      "lh": 1.23
+     },
+     {
+      "type": "text",
+      "text": "72 qubits",
+      "rect": [
+       60,
+       537,
+       183,
+       54
+      ],
+      "size": 26,
+      "min": 23,
+      "lh": 1.23,
+      "role": "subhead",
+      "strong": true
+     },
+     {
+      "type": "text",
+      "text": "Real time through d = 5",
+      "rect": [
+       243,
+       537,
+       458,
+       54
+      ],
+      "size": 25,
+      "min": 22,
+      "lh": 1.23
+     },
+     {
+      "type": "text",
+      "text": "Next test on one chip",
+      "rect": [
+       731,
+       162,
+       475,
+       52
+      ],
+      "size": 30,
+      "min": 27,
+      "lh": 1.23,
+      "role": "subhead",
+      "strong": true,
+      "tone": "accent",
+      "align": "center"
+     },
+     {
+      "type": "sketch",
+      "id": "future",
+      "rect": [
+       729,
+       243,
+       479,
+       130
+      ],
+      "view": [
+       479,
+       130
+      ],
+      "seed": 52,
+      "alt": "Proposed real-time test at distances 5 and 7.",
+      "items": [
+       {
+        "kind": "link",
+        "from": "five",
+        "to": "seven",
+        "start": "right",
+        "end": "left"
+       },
+       {
+        "kind": "node",
+        "id": "five",
+        "text": "d = 5",
+        "at": [
+         89,
+         63
+        ],
+        "size": 32,
+        "outline": false
+       },
+       {
+        "kind": "node",
+        "id": "seven",
+        "text": "d = 7",
+        "at": [
+         381,
+         63
+        ],
+        "size": 32,
+        "outline": true,
+        "focus": "frame"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": "In real time, does error fall\nwithout a growing backlog?",
+      "rect": [
+       723,
+       379,
+       498,
+       124
+      ],
+      "size": 28,
+      "min": 25,
+      "lh": 1.23,
+      "align": "center"
+     }
+    ],
+    "surface": {
+     "color": "77AEEC",
+     "strength": 0.23,
+     "span": 0.57,
+     "edge": "right",
+     "reason": "The blue edge follows the code as it grows. Keep the left reading column on paper."
+    },
+    "emphasis": [
+     {
+      "target": "title",
+      "text": "Through Distance 7",
+      "role": "accent"
+     }
+    ]
+   },
+   "narration": "For the neural decoder the error more than halved at each measured step. The memory also outlasted the best individual qubit. The real-time test reached distance five on another processor. The next experiment is to repeat the distance comparison in real time on one chip.",
+   "reasoning": "Proposed follow-up. Use one processor, the same real-time decoder and matched preparation, basis and cycle conditions at d = 5 and 7. Estimate the ratio ε₅ / ε₇ and plot end latency against run length. Replay the same records offline as a reference. The report covers storage. It does not demonstrate distance-7 real-time decoding or a logical gate.\nGoogle Quantum AI and Collaborators. Quantum error correction below the surface code threshold. Nature 638, 920–926 (2025). https://doi.org/10.1038/s41586-024-08449-y",
+   "keep": [
+    "105 qubits",
+    "72 qubits",
+    "d = 7",
+    "d = 5",
+    "Next test on one chip"
+   ]
+  }
+ ]
+}

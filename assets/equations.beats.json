@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "pages": [
+    {
+      "page": 2,
+      "title": "这次偏离了多少个靶面半径？",
+      "kind": "derivation",
+      "effect": "fade",
+      "intent": "先确认分母，再代入数字，让听众说出比值的位置含义。",
+      "route": "down",
+      "animation_beats": [
+        {"cue":"指出两个长度，先想好哪个量放在分母。","show":["given"]},
+        {"cue":"用靶面半径作比较的基准。","show":["ratio"]},
+        {"cue":"代入厘米数，先让听众说说一半在哪里。","show":["value"]},
+        {"cue":"沿着这条半径指明落点位置。","show":["reading"]}
+      ]
+    }
+  ]
+}

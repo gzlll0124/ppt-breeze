@@ -1,0 +1,106 @@
+{
+ "version": 1,
+ "pages": [
+  {
+   "page": 2,
+   "title": "Below Threshold, Larger Codes Reduce Errors",
+   "kind": "derivation",
+   "route": "right",
+   "intent": "Build the three data arrays before introducing the ratio.",
+   "effect": "fade",
+   "duration_ms": 320,
+   "animation_beats": [
+    {
+     "cue": "Start at distance three. Count nine data qubits.",
+     "show": [
+      "three",
+      "d3",
+      "count3"
+     ]
+    },
+    {
+     "cue": "Move up two units of distance. The array now has 25 data qubits.",
+     "show": [
+      "five",
+      "d5",
+      "count5"
+     ]
+    },
+    {
+     "cue": "One more step brings the count to 49. What should happen to the error?",
+     "show": [
+      "seven",
+      "d7",
+      "count7"
+     ]
+    },
+    {
+     "cue": "Read the fraction from top to bottom. A value above one means that error fell.",
+     "show": [
+      "divide",
+      "ratio",
+      "meaning",
+      "fit"
+     ]
+    }
+   ]
+  },
+  {
+   "page": 4,
+   "title": "How a Memory Error Is Counted",
+   "kind": "process",
+   "route": "down",
+   "intent": "Separate the two records from the decision at the end of the shot.",
+   "effect": "fade",
+   "duration_ms": 320,
+   "animation_beats": [
+    {
+     "cue": "Keep the initial logical value in mind.",
+     "show": [
+      "context"
+     ]
+    },
+    {
+     "cue": "Follow the parity checks and the final data bits to the decoder.",
+     "show": [
+      "protocol"
+     ]
+    },
+    {
+     "cue": "Compare the decoded value with the prepared value. A mismatch counts as one error.",
+     "show": [
+      "rule"
+     ]
+    }
+   ]
+  },
+  {
+   "page": 6,
+   "title": "Both Decoders Show the Same Trend",
+   "kind": "reveal",
+   "route": "right",
+   "intent": "Read the per-cycle errors before comparing the fitted factors.",
+   "effect": "fade",
+   "duration_ms": 320,
+   "animation_beats": [
+    {
+     "cue": "Read the paired bars. Both series fall with code distance.",
+     "show": [
+      "comparison"
+     ]
+    },
+    {
+     "cue": "Now compare the two fitted factors. Both are above two.",
+     "show": [
+      "rule",
+      "fits",
+      "label1",
+      "neural",
+      "label2",
+      "matching"
+     ]
+    }
+   ]
+  }
+ ]
+}
