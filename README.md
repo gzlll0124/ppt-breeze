@@ -1,6 +1,6 @@
 # ppt-breeze
 
-[English](README.en.md)　·　[安装与使用](#安装与使用)　·　[制作流程](SKILL.md)　·　[示例出处](SOURCES.md)
+[English](README.en.md)　·　[下载安装包](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip)　·　[安装与使用](#安装与使用)　·　[制作流程](SKILL.md)　·　[示例出处](SOURCES.md)
 
 ppt-breeze 是一款制作演示文稿的 Codex 技能。你可以用它把论文讲成组会报告，也能把工作笔记改成培训课件。给它原文、听众和时长，它会先梳理问题和证据，再逐页决定该放图、放数据，还是留几秒钟给听众猜一猜。交付的 PowerPoint 带讲者备注，文字、表格和原生图表可以继续改。
 
@@ -20,7 +20,7 @@ ppt-breeze 是一款制作演示文稿的 Codex 技能。你可以用它把论�
 
 准备好 Codex 和 **Node.js 18 或更高版本**。建议用仍受维护的 LTS 版。基础出稿无需运行 `npm install`。
 
-**让 Codex 安装。** 在仓库点 **Code → Download ZIP**，或使用单独打包的 `ppt-breeze.zip`。把 ZIP 放进一个空的项目文件夹，用 Codex 打开这个文件夹，发送下面这句话。
+**让 Codex 安装。** 下载 [ppt-breeze.zip](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip)。如需完整源码和展示样稿，可在仓库点 **Code → Download ZIP**。把 ZIP 放进一个空的项目文件夹，用 Codex 打开这个文件夹，发送下面这句话。
 
 > 帮我把这个压缩包里的 ppt-breeze 装到 Codex 的个人技能目录。
 

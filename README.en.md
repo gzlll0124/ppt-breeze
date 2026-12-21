@@ -1,6 +1,6 @@
 # ppt-breeze
 
-[中文说明](README.md) · [Get started](#get-started) · [Agent instructions](SKILL.md) · [Sources and credits](SOURCES.md)
+[中文说明](README.md) · [Download the skill](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip) · [Get started](#get-started) · [Agent instructions](SKILL.md) · [Sources and credits](SOURCES.md)
 
 ppt-breeze is a Codex skill for building editable presentations with speaker notes. Give it a paper, an audience and a time limit. It plans the talk around the question the audience needs to answer, chooses a layout for each slide and reviews the projected pages in sequence.
 
@@ -20,7 +20,7 @@ ppt-breeze is a Codex skill for building editable presentations with speaker not
 
 You need Codex and **Node.js 18 or later**. Choose a maintained LTS release. The export tools include their dependencies.
 
-**Ask Codex to install it.** Select **Code → Download ZIP** on GitHub, or use the packaged `ppt-breeze.zip`. Place the archive in an empty project folder, open the folder in Codex and send the following request.
+**Ask Codex to install it.** Download [ppt-breeze.zip](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip). For the full source and extra examples, select **Code → Download ZIP** on GitHub. Place the archive in an empty project folder, open the folder in Codex and send the following request.
 
 > Install ppt-breeze from the ZIP in this project into my personal Codex skills directory.
 
