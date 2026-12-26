@@ -6,7 +6,13 @@
 
 ## 安装与使用
 
-把这句话复制给 Codex。
+在 Codex 里直接说
+
+```text
+帮我下载github上ppt-breeze这个skill
+```
+
+仓库是 [`gzlll0124/ppt-breeze`](https://github.com/gzlll0124/ppt-breeze)，技能名为 `ppt-breeze`，入口在仓库根目录。如果搜索无结果或出现同名项目，复制下面这句指定来源。
 
 ```text
 请从 https://github.com/gzlll0124/ppt-breeze 的仓库根目录安装 ppt-breeze，检查 Node.js 并验证 PPTX 导出。
@@ -19,7 +25,7 @@
 
 选择一种方式即可。更新前先备份旧版，避免同时启用独立技能和插件。
 
-- **从仓库安装**　技能入口 [SKILL.md](SKILL.md) 位于根目录。使用 Codex 自带的 GitHub 技能安装脚本时，传入 `--repo gzlll0124/ppt-breeze --path . --name ppt-breeze`。
+- **从仓库安装**　按[仓库名](https://github.com/search?q=ppt-breeze+in%3Aname&type=repositories)核对来源，确认根目录的 [SKILL.md](SKILL.md) 声明了 `name: ppt-breeze`。使用 Codex 自带的 GitHub 技能安装脚本时，传入 `--repo gzlll0124/ppt-breeze --path . --name ppt-breeze`。根目录路径为 `.`，需要显式给出安装名。
 - **手动安装**　下载 [ppt-breeze.zip](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip)，将解压出的 `ppt-breeze` 文件夹放入 [Codex 个人技能目录](https://developers.openai.com/codex/skills)。按文档，入口应为 `~/.agents/skills/ppt-breeze/SKILL.md`。如果当前客户端使用 `$CODEX_HOME/skills`（通常为 `~/.codex/skills`），把文件夹放到该目录，重启后确认技能列表只有一个匹配项。
 - **安装为插件**　如果你的 Codex CLI 支持 `codex plugin`，可以通过本仓库维护的 [GitHub 插件源](https://github.com/gzlll0124/ppt-breeze/tree/marketplace)安装。该来源独立于 OpenAI 官方插件目录。
 
@@ -50,6 +56,12 @@ codex plugin add ppt-breeze@ppt-breeze-github
 - **可编辑的 PPTX**。文字、表格、原生图表和支持的公式可以继续编辑。原始照片和截图仍是图片。
 - **演讲者备注与离线预览**。打开 `preview.html` 可连看页面和讲稿。用 `deck.json` 继续修改或重新生成。
 - **可选放映版**。流程和推导可分步呈现，同时保留完整静态稿和逐步展开的兼容版。
+
+## 研究报告里的三个常见问题
+
+- **标题和图表里的数字能对上吗？** 把关键比较[绑定到两端读数](references/format.md#防止标题和数据脱节)，复核单位、方向、相对变化与舍入。论文直接报告的拟合结果仍需回原文核对。
+- **论文图缩小后看不清怎么办？** 在总览中框出细节，[等比放大](references/zoom.md)到旁边。图、框和引线可继续编辑。PowerPoint 原图裁切会保留图外内容。
+- **喜欢一份报告的构图，怎么借鉴？** 用[参考稿分析](references/layout-study.md)看哪张图先吸引视线、哪些对象需要对读。换成自己的材料试排，保留更容易讲清的一版。
 
 ## 环境要求
 

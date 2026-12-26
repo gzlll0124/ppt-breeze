@@ -3,6 +3,8 @@ import {safeLattice,safeKey,resolveKeys,planLattice} from './lattice.mjs'
 // units. Only whitelisted primitives and local media can become drawing nodes.
 import {safeSketch,planSketch} from './sketch.mjs'
 import {safeEquation,planEquation} from './equations.mjs'
+import {difference} from './comparisons.mjs'
+import {safeZoom,resolveZooms,drawZoom} from './zoom.mjs'
 const fail=msg=>{throw Error(msg)}
 const palette=['ink','muted','accent','line','paper','faint','neutral']
 function number(v,min,max,label){
@@ -40,7 +42,7 @@ export function safeParts(raw,slide,str,safeImage){
   let panels=0,elements=raw.length,sketches=0
   const parts=raw.map((p,i)=>{
     const k=p?.type
-    if(!['title','text','body','image','line','table','chart','deltas','sketch','equation','lattice','key'].includes(k))fail('未知排版元素 '+(i+1))
+    if(!['title','text','body','image','zoom','line','table','chart','deltas','sketch','equation','lattice','key'].includes(k))fail('未知排版元素 '+(i+1))
     if(Object.hasOwn(p,'imageSlot'))fail('请用 compose 和 --image 提供 imageSlot 对应的本地图片')
     if(k!=='image'&&(p.media!=null||p.crop!=null||p.marks!=null||p.locate!=null))fail('仅图片元素可指定图源、裁切区域、观察位置和圈点')
     if(!Array.isArray(p.rect)||p.rect.length!==4)fail('位置需要四个坐标值')
@@ -58,6 +60,13 @@ export function safeParts(raw,slide,str,safeImage){
     }
     if(p.tone&&!palette.includes(p.tone))fail('此强调色不存在')
     if(p.tone)el.tone=p.tone
+    if(k==='zoom'){
+      if(++panels>5)fail('每页最多放置 5 张独立图片和局部图')
+      const zoom=safeZoom(p,el,str)
+      elements+=2+({line:1,pair:2,none:0})[zoom.guide]
+      if(elements>120)fail('自由排版页含标注最多放置 120 个元素')
+      return zoom
+    }
     if(k==='lattice')return {...el,...safeLattice(p)}
     if(k==='key')return {...el,...safeKey(p)}
     if(k==='equation'){
@@ -161,6 +170,7 @@ export function safeParts(raw,slide,str,safeImage){
   }
   const names=parts.filter(p=>p.id).map(p=>p.id)
   if(new Set(names).size!==names.length)fail('同页元素 id 不可重复')
+  resolveZooms(parts,slide,safeCrop)
   const bars=parts.find(v=>v.type==='deltas')
   if(bars){
     if(parts.filter(p=>p.type==='deltas').length>1)fail('每张表只能绑定一组差值条')
@@ -180,6 +190,7 @@ export function arrange(s,t,{txt,picture,table,plot,rule,nodes}){
     if(k==='equation'){nodes.push(planEquation(p,color,index));continue}
     if(k==='sketch'){nodes.push(planSketch(p,t,nodes.filter(v=>v.type==='sketch').length+1));continue}
     if(k==='image'){picture(x,y,w,h,p);continue}
+    if(k==='zoom'){drawZoom(p,s,t,{picture,nodes,rule});continue}
     if(k==='line'){rule(x,y,w,h,t[p.tone]||t.line,p.size,p.arrow);continue}
     if(k==='chart'){plot(x,y,w,h,true);continue}
     if(k==='table'){
@@ -191,19 +202,20 @@ export function arrange(s,t,{txt,picture,table,plot,rule,nodes}){
       const tab=nodes.find(n=>n.type==='table')
       if(!tab||w<220)fail('请先放置数据表并为差值条留足宽度')
       const parse=v=>{
-        const a=String(v).replace(/[,\s]/g,'').replace(/−/g,'-').match(/^([+-]?\d+(?:\.\d+)?)(%|％)?$/u)
+        const a=String(v).trim().replace(/−/g,'-').match(/^([+-]?\s*(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?)\s*(%|％)?$/u)
         if(!a)fail('差值条只适合可比较的数值')
-        return [Number(a[1]),!!a[2]]
+        return [a[1].replace(/[,\s]/g,''),!!a[2]]
       }
       let percent
-      const values=s.rows.slice(1).map(row=>{
+      const readings=s.rows.slice(1).map(row=>{
         const [l,u]=parse(row[p.from]),[r,v]=parse(row[p.to])
         if(u!==v||percent!=null&&u!==percent)fail('同一组差值条里的单位不一致')
         percent=u
-        if(u&&!p.caption.includes('百分点')&&!/\bpp\b/i.test(p.caption))fail('百分数的差值请在表头注明百分点')
-        if(![l,r].every(a=>Number.isFinite(a)&&Math.abs(a)<=1e12))fail('数值超出可绘范围')
-        return +((r-l).toFixed(p.digits))
+        if(u&&!p.caption.includes('百分点')&&!/\b(?:pp|percentage points?)\b/i.test(p.caption))fail('百分数的差值请在表头注明百分点')
+        if(![l,r].every(a=>Math.abs(Number(a))<=1e12))fail('数值超出可绘范围')
+        return difference(l,r,p.digits)
       })
+      const values=readings.map(v=>v.value)
       const max=Math.max(.001,...values),min=Math.min(-.001,...values),valueW=Math.min(122,w*.32)
       const pad=Math.max(16,Math.min(56,64-(x-tab.x-tab.w)))
       const width=w-valueW-pad-20,factor=width/(max-min),zero=x+pad-min*factor
@@ -213,7 +225,7 @@ export function arrange(s,t,{txt,picture,table,plot,rule,nodes}){
       values.forEach((delta,i)=>{
         const start=tab.y+(i+1)*pitch,reach=Math.abs(delta)*factor,shade=(p.lowerBetter?delta<0:delta>0)?t.accent:t.muted
         if(reach>.01)nodes.push({type:'bar',name:'Difference '+(i+1),x:zero+(delta<0?-reach:0),y:start+pitch*.5-9,w:reach,h:18,color:shade})
-        const word=(delta>0?'+':delta<0?'−':'')+Math.abs(delta).toFixed(p.digits)
+        const word=(delta>0?'+':delta<0?'−':'')+readings[i].text
         txt('Difference',word,x+w-valueW,start,valueW-15,pitch,29.3,{min:19,role:'mono',align:'right',color:shade,bold:true,maxRow:1})
         rule(x,start+pitch,x+w,start+pitch,t.line,1.05)
       })

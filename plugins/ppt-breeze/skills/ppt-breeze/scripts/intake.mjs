@@ -45,7 +45,7 @@ function preflight(bytes) {
   return count
 }
 
-async function openPackage(bytes, JSZip) {
+export async function openPackage(bytes, JSZip) {
   const count = preflight(bytes)
   check(typeof JSZip?.loadAsync === 'function', '缺少 JSZip，无法读取 Office 文件。')
   let zip

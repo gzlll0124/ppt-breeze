@@ -4,26 +4,12 @@ import {resolveFaces} from './voices.mjs'
 import {esc,units} from './model.mjs'
 import {typeSets} from './type.mjs'
 import {contrast} from './colors.mjs'
-import {seriesNumber} from './series.mjs'
+import {seriesNumber,valueAxis,valueFormat as format} from './series.mjs'
 
 const px=pt=>pt*4/3
 const cn=/[\u3000-\u9fff]/
 const check=(ok,message)=>{if(!ok)throw Error('多系列图表，'+message)}
 const fmt=n=>+n.toFixed(4)
-const format=(d,unit='')=>'0'+(d?'.'+'0'.repeat(d):'')+(unit?'"'+unit+'"':'')
-function yAxis(c){
-  const step=(c.max-c.min)/c.steps
-  const ticks=Array.from({length:c.steps+1},(_,i)=>i===c.steps?c.max:c.min+step*i)
-  for(let d=0;d<=6;d++){
-    const labels=ticks.map(v=>seriesNumber(v,d))
-    if(new Set(labels).size!==ticks.length)continue
-    if(ticks.every((v,i)=>Math.abs(v-Number(labels[i]))<=step*(d<2?1e-9:.015))){
-      const suffix=c.unit==='%'?'%':''
-      return {step,ticks,labels:labels.map(s=>s+suffix),format:format(d,suffix)}
-    }
-  }
-  throw Error('多系列图表的刻度过密，请调整单位或区间数')
-}
 function assignInks(t,focus,count){
   // Avoid a near-duplicate when the user changes the accent. Marks also
   // differ by shape, so a printed line does not rely on hue alone.
@@ -96,7 +82,7 @@ export function planSeries(c,t,x,y,w,h){
   const stated=/^[a-z]+$/i.test(c.unit)?new RegExp('(?:^|[^a-zA-Z])'+c.unit+'(?:$|[^a-zA-Z])').test(c.title):
     c.title.replace(/％/g,'%').includes(c.unit)
   const title=c.unit&&!stated?c.title+(cn.test(c.title)?'（'+c.unit+'）':' ('+c.unit+')'):c.title
-  const axis=yAxis(c)
+  const axis=valueAxis(c)
   const spacing=compact?21:30
   const legendWidths=c.series.map(s=>Math.ceil(units(s.name)*px(legendSize)*1.06)+(c.type==='line'?42:30))
   const legendWidth=legendWidths.reduce((a,b)=>a+b)+spacing*(count-1)

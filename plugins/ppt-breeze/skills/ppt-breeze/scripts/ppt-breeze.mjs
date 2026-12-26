@@ -40,7 +40,12 @@ function picture(b){
   return {w,h,src:'data:image/'+type+';base64,'+b.toString('base64')}
 }
 async function run(){
-  if(['-h','--help','help'].includes(cmd)){console.log(help);return}
+  if(['-h','--help','help'].includes(cmd)){console.log(help+'\n  study-layout <reference.pptx ...> <new-folder> [--intent "one chart with side notes"]');return}
+  if(cmd==='study-layout'){
+    const {runStudy}=await import('./study-layout.mjs')
+    await runStudy(process.argv.slice(3))
+    return
+  }
   if(!src)throw Error(help)
   if(cmd==='extract'&&out){
     const type=path.extname(src).slice(1).toLowerCase()

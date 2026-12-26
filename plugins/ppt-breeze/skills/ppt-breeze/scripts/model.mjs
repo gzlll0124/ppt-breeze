@@ -5,6 +5,7 @@ import {pickVoices,languageTag} from './voices.mjs'
 import {selectType} from './type.mjs'
 import {normalizeComparisons} from './comparisons.mjs'
 import {safeParts} from './spread.mjs'
+import {inspectJpeg,inspectPng} from './image-header.mjs'
 import {normalizeEmphasis} from './emphasis.mjs'
 import {normalizeGroups,resolveGroups} from './groups.mjs'
 import {normalizeSeries,seriesPoint} from './series.mjs'
@@ -91,7 +92,14 @@ function safeImage(raw){
   assert([w,h].every(v=>Number.isInteger(v)&&v>=1&&v<20000)&&w*h<=40000000,'请提供合理的图片尺寸')
   return {src,w,h}
 }
-function checkPixelSource({src,w,h}){
+function checkPixelSource({src,w,h},linked=false){
+  if(linked){
+    const [header,payload]=src.split(',')
+    const read=header.startsWith('data:image/png;')?inspectPng:inspectJpeg
+    const {size}=read(Buffer.from(payload,'base64'))
+    assert(size[0]===w&&size[1]===h,'放大图所用的图片尺寸必须与原图像素一致')
+    return
+  }
   let info
   try{info=imageSize(atob(src.slice(src.indexOf(',')+1)))}catch{throw Error('无法读取裁切或圈点所需的原图像素尺寸')}
   assert(info.w===w&&info.h===h,'裁切或圈点所用的图片尺寸必须与原图像素一致')
@@ -211,7 +219,8 @@ export function normalizeSlide(raw) {
     assert(!s.take&&!s.label&&!s.focus&&!s.detail&&!s.sideTitle,'自由排版的补充信息请直接放入 parts，讲稿和来源单独保留。')
     s.parts=safeParts(raw.parts,s,str,safeImage)
     // Legacy uncropped images may use proportionally reduced dimensions.
-    for(const p of s.parts)if(p.crop||p.marks||p.locate)checkPixelSource(p.media||s.image)
+    const origins=new Set(s.parts.filter(p=>p.type==='zoom').map(p=>p.of))
+    for(const p of s.parts)if(p.crop||p.marks||p.locate||origins.has(p.id))checkPixelSource(p.media||s.image,origins.has(p.id))
   }else if(raw.parts!=null)throw Error('内容元素仅适用于自由排版页')
   if(raw.comparisons!=null)s.comparisons=normalizeComparisons(raw.comparisons)
   for(const q of s.comparisons||[]){

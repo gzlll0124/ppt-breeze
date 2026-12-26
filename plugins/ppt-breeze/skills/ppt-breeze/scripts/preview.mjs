@@ -33,19 +33,20 @@ function chart(node,t){
   if(node.chart.series)return seriesSVG(node,t,{text,line,rect})
   const {chart:c,x,y,w,h}=node,n=c.values.length
   if(c.type==='xy')return xySVG(node,t,{text,line})
-  const lo=c.min,hi=c.max,bw=w-103,bh=h-81,x0=x+69,y0=y+33
+  const {axis,margin,readings}=node
+  const lo=c.min,hi=c.max,bw=w-margin-34,bh=h-81,x0=x+margin,y0=y+33
   const px=i=>x0+(i+.5)*bw/n,py=v=>y0+bh*(hi-v)/(hi-lo)
   let s=''
   for(let k=0;k<=c.steps;k++){
-    let v=lo+(hi-lo)*k/c.steps
+    const v=axis.ticks[k]
     s+=line(x0,py(v),x0+bw,py(v),t.line,1)
-    s+=text(x0-10,py(v)+6,String(+v.toFixed(2)),16,t.muted,'end',false,t.faces?.data||'Aptos')
+    s+=text(x0-10,py(v)+6,axis.labels[k],16,t.muted,'end',false,t.faces?.data||'Aptos')
   }
   if(c.type==='line')s+='<polyline fill="none" stroke="#'+t.accent+'" stroke-width="4" stroke-linejoin="round" points="'+c.values.map((v,i)=>fmt(px(i))+','+fmt(py(v))).join(' ')+'"/>'
   c.values.forEach((v,i)=>{
     if(c.type==='line')s+='<circle fill="#'+t.accent+'" stroke="white" stroke-width="2" cx="'+fmt(px(i))+'" cy="'+fmt(py(v))+'" r="7"/>'
     else s+=rect(px(i)-bw*.25/n,Math.min(py(0),py(v)),bw*.5/n,Math.abs(py(v)-py(0)),node.groupColors?.[i]||t.accent)
-    s+=text(px(i),py(v)+(v<0&&c.type==='bar'?24:-17),v.toFixed(c.digits)+c.unit,19.33,t.ink,'middle',false,t.faces?.data||'Segoe UI Semibold')
+    s+=text(px(i),py(v)+(v<0&&c.type==='bar'?24:-17),readings[i],19.33,t.ink,'middle',false,t.faces?.data||'Segoe UI Semibold')
     s+=text(px(i),y0+bh+30,c.categories[i],17,t.muted,'middle',false,t.faces?.[t.language==='en'?'latin':'cjk']?.body||'Aptos')
   })
   return s
@@ -84,7 +85,16 @@ function markedText(v){
   const top=y+(h-v.runs.length*lead)/2
   return '<foreignObject x="'+fmt(x)+'" y="'+fmt(top)+'" width="'+fmt(w)+'" height="'+fmt(lead*v.runs.length)+'" overflow="visible"><div xmlns="http://www.w3.org/1999/xhtml" style="margin:0;padding:0;font-family:'+cssFont(font)+';font-style:'+(v.italic?'italic':'normal')+';font-size:'+fmt(fs)+'px;text-align:'+align+';letter-spacing:normal">'+rows+'</div></foreignObject>'
 }
-export function previewPage(plan,t,title='幻灯片',prefix='pg',decorate=null) {
+// One inert, in-document source per linked figure. Independent <use>
+// viewports retain the original crop coordinates on screen and on paper.
+export function sharedZooms(pages){
+  const ids=new Map()
+  for(const page of pages)for(const n of page.nodes)if(n.zoom&&!ids.has(n.image))ids.set(n.image,'zoom-src-'+(ids.size+1))
+  const content=Array.from(ids,([uri,id])=>'<image id="'+id+'" width="1" height="1" preserveAspectRatio="none" href="'+uri+'"/>').join('')
+  const defs=content?'<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0"><defs>'+content+'</defs></svg>':''
+  return {ids,defs}
+}
+export function previewPage(plan,t,title='幻灯片',prefix='pg',decorate=null,images=null) {
   let s='<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+esc(title)+'" width="1280" height="720" viewBox="0 0 1280 720"><title>'+esc(title)+'</title>'+backgroundSVG(plan,prefix)
   const fragment=v=>{
     let s=''
@@ -106,9 +116,17 @@ export function previewPage(plan,t,title='幻灯片',prefix='pg',decorate=null) 
       // Each nested viewport clips its own image without document-wide SVG IDs.
       if(v.crop)s+='<svg'+frame+' viewBox="'+v.crop.join(' ')+'" overflow="hidden" preserveAspectRatio="none" style="width:'+w+'px;height:'+h+'px">'
       const bounds=v.crop?' width="'+v.imageWidth+'" height="'+v.imageHeight+'" preserveAspectRatio="none"':frame
-      s+='<image'+bounds+' href="'+v.image+'"><title>'+esc(v.alt)+'</title></image>'
+      const id=images?.ids.get(v.image)
+      if(id){
+        const transform=v.crop?'scale('+v.imageWidth+' '+v.imageHeight+')':'translate('+x+' '+y+') scale('+w+' '+h+')'
+        s+='<use href="#'+id+'" transform="'+transform+'"><title>'+esc(v.alt)+'</title></use>'
+      }else s+='<image'+bounds+' href="'+v.image+'"><title>'+esc(v.alt)+'</title></image>'
       if(v.crop)s+='</svg>'
       for(const m of v.marks||[]){
+        if(m.shape==='rect'){
+          s+='<rect x="'+m.x+'" y="'+m.y+'" width="'+m.w+'" height="'+m.h+'" fill="none" stroke="#'+m.color+'" stroke-width="'+m.stroke+'"/>'
+          continue
+        }
         const glow='drop-shadow(0 0 '+m.glow/2+'px #'+m.halo+')'
         s+='<circle cx="'+(m.x+m.w/2)+'" cy="'+(m.y+m.h/2)+'" r="'+m.w/2+'" fill="none" stroke="#'+m.color+'" stroke-width="'+m.stroke+'" style="filter:'+glow+' '+glow+'"/>'
       }
@@ -149,9 +167,10 @@ export function review(doc){
 export function previewDocument(doc){
   const {d,t,pages}=plans(doc)
   requireLayers(d)
-  const sections=pages.map((plan,i)=>{
+  const images=sharedZooms(pages)
+  const sections=images.defs+pages.map((plan,i)=>{
     const s=d.slides[i],url=safeLink(s.link)
-    return '<section id="p'+(i+1)+'">'+previewPage(plan,t,s.title)+'<details><summary>'+interfaceText(t).caption(i+1)+'</summary><p>'+esc(s.notes)+'</p>'+(url?'<a href="'+esc(url)+'" rel="noreferrer" target="_blank">'+esc(s.cite||url)+'</a>':esc(s.cite))+'</details></section>'
+    return '<section id="p'+(i+1)+'">'+previewPage(plan,t,s.title,'pg',null,images)+'<details><summary>'+interfaceText(t).caption(i+1)+'</summary><p>'+esc(s.notes)+'</p>'+(url?'<a href="'+esc(url)+'" rel="noreferrer" target="_blank">'+esc(s.cite||url)+'</a>':esc(s.cite))+'</details></section>'
   }).join('')
   return '<!doctype html><html lang="'+interfaceText(t).lang+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'"><title>'+esc(d.title)+'</title><style>*{box-sizing:border-box}body{background:#edf0f5;margin:0;font:17px/1.6 system-ui;color:#102e3c}section{max-width:1280px;margin:2.8vh auto}svg{display:block;width:100%;height:auto}details{padding:12px 20px;background:#fafbfc;white-space:pre-wrap}summary{cursor:pointer}a{color:#2b5f9a}@page{size:13.33333in 7.5in;margin:0}@media print{section{width:100%;margin:0;break-after:page;break-inside:avoid}section:last-child{break-after:auto}details{display:none}body{background:white}}</style>'+sections+'</html>'
 }

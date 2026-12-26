@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ppt-breeze",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "description": "Build and review editable English and Chinese slides with charts, diagrams and speaker notes.",
   "author": {
     "name": "gzlll0124",
@@ -29,7 +29,7 @@
       "interface": {
         "displayName": "PPT Breeze",
         "shortDescription": "Create editable slide decks",
-        "longDescription": "Turn papers, notes and data into editable slide decks with speaker notes in English or Chinese. PPT Breeze adapts the talk to the audience, lays out each slide and reviews the result. Compare findings with native charts, show how a process works with a sketch or reveal steps as you present. Check how the titles read together, then review repeated labels and formula spacing. PPTX export requires a workspace with Node.js 18 or later. Optional desktop previews require Windows and PowerPoint. Original images remain static.",
+        "longDescription": "Turn papers, notes and data into editable English or Chinese PowerPoint slides with speaker notes. Check numerical comparisons, magnify a detail alongside the original figure and study how reference decks arrange evidence. Review the story and the rendered pages before presenting. PPTX export requires Node.js 18 or later. Automated PowerPoint rendering requires Windows and desktop PowerPoint.",
         "developerName": "gzlll0124",
         "category": "Productivity",
         "capabilities": [

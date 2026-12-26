@@ -6,7 +6,13 @@
 
 ## Get started
 
-Copy this request into Codex.
+Ask Codex to install the skill by name.
+
+```text
+Install the ppt-breeze skill from GitHub.
+```
+
+The repository is [`gzlll0124/ppt-breeze`](https://github.com/gzlll0124/ppt-breeze). The skill is called `ppt-breeze` and lives at the repository root. If search fails or returns several matches, specify the source directly.
 
 ```text
 Install ppt-breeze from the root of https://github.com/gzlll0124/ppt-breeze, check Node.js and verify PPTX export.
@@ -19,7 +25,7 @@ Start a new conversation, attach your material and type `$ppt-breeze`. Specify *
 
 Choose one installation method. Back up an existing copy before updating and keep only one version active.
 
-- **From the repository.** The [SKILL.md](SKILL.md) entry point is at the repository root. With the GitHub installation script bundled with Codex, pass `--repo gzlll0124/ppt-breeze --path . --name ppt-breeze`.
+- **From the repository.** Check the [repository name](https://github.com/search?q=ppt-breeze+in%3Aname&type=repositories) and confirm that the root [SKILL.md](SKILL.md) declares `name: ppt-breeze`. With the GitHub installer bundled with Codex, pass `--repo gzlll0124/ppt-breeze --path . --name ppt-breeze`. The path `.` requires an explicit installation name.
 - **Manual installation.** Download [ppt-breeze.zip](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip). Extract the `ppt-breeze` folder into your [Codex skills directory](https://developers.openai.com/codex/skills). The documented entry point is `~/.agents/skills/ppt-breeze/SKILL.md`. If your client uses `$CODEX_HOME/skills` (usually `~/.codex/skills`), place the folder there instead. Restart and check that only one copy appears in the skills list.
 - **Codex plugin.** If your CLI supports `codex plugin`, you can install from the [GitHub marketplace](https://github.com/gzlll0124/ppt-breeze/tree/marketplace) maintained in this repository. This source is independent of the official OpenAI directory.
 
@@ -50,6 +56,12 @@ Open a new conversation and choose PPT Breeze in the skills list. The plugin’s
 - **Editable PPTX** with text, tables, native charts and supported equations. Original photographs and screenshots remain images.
 - **Speaker notes and an offline preview**. Open `preview.html` to read the talk alongside the slides. Edit `deck.json` to rebuild the deck.
 - **Optional staged presentation** with click-driven reveals, a complete static deck and a version that expands each step onto a separate slide.
+
+## Three decisions in a research talk
+
+- **Does the chart support the headline?** [Bind a comparison](references/format.md) to the two readings on screen. Check units, direction, relative changes and rounding. Verify fitted estimates against the paper.
+- **Will the audience see the detail?** [Enlarge a region](references/zoom.md) beside its overview at the original aspect ratio. The pictures, outlines and guides stay editable. PowerPoint crops retain the full source image.
+- **What makes a reference slide work?** [Study its composition](references/layout-study.md) to identify what draws the eye and what needs a shared baseline. Try the same relationship on your evidence and compare it with an independent layout.
 
 ## Requirements
 

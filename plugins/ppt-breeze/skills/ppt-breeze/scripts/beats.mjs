@@ -61,6 +61,8 @@ function bind(spec,slide,page,t){
     return step
   })
   for(const id of prepared[0].show)check(!later.has(id),'入页元素不能再次显现 '+id)
+  const when=id=>Math.max(0,prepared.findIndex(b=>b.show.includes(id)))
+  for(const n of page.nodes)if(n.zoom)check(when(n.zoom.of)<=when(n.partId),'请先展示总览图，再揭示局部，或同拍展示')
   const anchor=n=>!guides.includes(n.name)&&n.type!=='rule'&&!later.has(n.partId)
   check(page.nodes.some(anchor),'入页时需要标题之外的题目、示例或流程骨架')
   check(page.nodes.some(v=>!guides.includes(v.name)&&!['rule','table'].includes(v.type)),'独立表格保持静态')

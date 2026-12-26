@@ -83,11 +83,20 @@ export function critique(input,firstLook=[],spec=undefined){
     const b=boxes.filter(v=>v.name!=='Title'&&v.type==='text'&&/\d/.test(v.raw))
     const equations=boxes.filter(v=>v.type==='equation').length
     const targets=boxes.filter(v=>v.locate).map(v=>v.locate)
+    const zooms=boxes.filter(v=>v.zoom).map(v=>{
+      const z=v.zoom
+      if(z.pixelsPerUnit<1-1e-9)report('P1','zoom-resolution','局部图 '+z.of,
+        '横向只有 '+z.area[2]+' 个原图像素，投影宽约 '+Math.round(v.w)+' 个设计单位。',
+        '放大可能模糊刻度或把像素边界误读为结构。','复查实际放映尺寸。优先用原始分辨率图或从矢量原页重新导出，不补画实验细节。')
+      if(z.scale<1.25-1e-9)report('P2','zoom-gain','局部图 '+z.of,'相对于总览只放大了约 '+z.scale.toFixed(2)+' 倍。','并排重复了一块几乎同样大的内容。','试试只放一张大图，或收紧范围，保留单位和参照物。')
+      return {of:z.of,area:z.area,scale:z.scale,pixelsPerUnit:z.pixelsPerUnit}
+    })
     const prose=boxes.filter(n=>n.type==='text'&&['Annotation','Subtitle','Body'].includes(n.name)&&n.w>=300&&n.lines.length>=2&&
       !n.fill&&!n.bold&&n.align==='left'&&n.role==='text'&&/[A-Za-z]{4}/.test(n.raw)&&!/[\u3400-\u9fff]/u.test(n.raw))
       .map(readingBox)
-    metrics.push({page:i+1,...(targets.length?{targets}:{}),...(prose.length?{prose}:{}),titleSize:title?.fs??null,largestNumericText:b.length?Math.max(...b.map(v=>v.fs)):null,...(equations?{equations}:{}),
-      charts:boxes.filter(v=>['interval','chart'].includes(v.type)).length,images:boxes.filter(v=>v.type==='picture').length,checks:s.comparisons?.length||0})
+    metrics.push({page:i+1,...(targets.length?{targets}:{}),...(zooms.length?{zooms}:{}),...(prose.length?{prose}:{}),titleSize:title?.fs??null,largestNumericText:b.length?Math.max(...b.map(v=>v.fs)):null,...(equations?{equations}:{}),
+      charts:boxes.filter(v=>['interval','chart'].includes(v.type)).length,images:boxes.filter(v=>v.type==='picture').length,
+      ...(s.rows?.slice(1).some(r=>r.some(v=>/\d/u.test(v)))?{numericTable:true}:{}),checks:s.comparisons?.length||0})
     for(const msg of inspectPage(plan)){
       if(msg.includes('数字字号')&&findings.some(f=>f.page===i+1&&f.code==='type-scale'))continue
       report('P0','geometry','版面',msg,'内容可能重叠或无法辨认。','用实际投影图定位，再改位置或换结构。')
@@ -192,6 +201,14 @@ export function critiqueText(report){
     }
   }
   else list.push('没有附放映图。坐标检查不能确认画面观感。','')
+  const linked=report.metrics?.filter(m=>m.checks)||[]
+  const unlinked=report.metrics?.filter(m=>!m.checks&&(m.charts||m.numericTable))||[]
+  if(linked.length||unlinked.length){
+    list.push('## 比较数据核对范围','')
+    if(linked.length)list.push('- 已指定复算的比较项　'+linked.map(m=>'第 '+m.page+' 页 '+m.checks+' 组').join('、')+'。')
+    if(unlinked.length)list.push('- 未指定复算的图表或数据表　见第 '+unlinked.map(m=>m.page).join('、')+' 页。')
+    list.push('','其余读数和比较条件请对照原始材料。比值和拟合结果以原始精度为准。','')
+  }
   const aims=report.metrics?.filter(m=>m.targets?.length)||[]
   if(aims.length)list.push('## 读图位置','',report.renders?.length?'先不看标记，再在审稿页打开「显示读图位置」，核对听众能否找到相同细节。':'拿放映图按提示找一次。导入实机图后，可在审稿页显示观察位置。','',...aims.flatMap(m=>m.targets.map(a=>'- 第 '+m.page+' 页　'+a.cue)),'')
   list.push(...titleList(report.sequence||[]),...briefText(report.brief))

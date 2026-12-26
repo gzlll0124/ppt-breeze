@@ -1,12 +1,14 @@
 import {fitTitleFocus,styleTitleFocus} from './title-focus.mjs'
 import {getSurface} from './surface.mjs'
 import {arrange} from './spread.mjs'
+import {projectPixels,crosses} from './zoom.mjs'
 import {colors,contrast} from './colors.mjs'
 import {applyType,alignFigures} from './type.mjs'
 import {markText} from './emphasis.mjs'
 import {resolveGroups} from './groups.mjs'
 import {planXY} from './xy.mjs'
 import {planSeries} from './series-plan.mjs'
+import {seriesNumber,valueAxis} from './series.mjs'
 import {intervalReadings} from './interval.mjs'
 import {normalize,wrap,units,fallbackSplit} from './model.mjs'
 export const W=1280,H=720
@@ -88,10 +90,7 @@ export function layoutSlide(s,i,t,theme='journal'){
     const pw=ratio*sw,ph=ratio*sh
     const pic={type:'picture',image:media.src,alt:alt||s.title,x:x+(w-pw)/2,y:y+(h-ph)/2,w:pw,h:ph,
       ...(crop?{crop,imageWidth:media.w,imageHeight:media.h}:{})}
-    if(locate){
-      const [u,v,width,height]=locate.rect
-      pic.locate={cue:locate.cue,x:pic.x+(u-(crop?.[0]??0))*ratio,y:pic.y+(v-(crop?.[1]??0))*ratio,w:width*ratio,h:height*ratio}
-    }
+    if(locate)pic.locate={cue:locate.cue,...projectPixels(pic,crop,ratio,locate.rect)}
     pictureNumber++
     // Only these contained annotations may overlap the picture. Their source
     // coordinates survive changes to the crop, scale and centering margins.
@@ -149,12 +148,15 @@ export function layoutSlide(s,i,t,theme='journal'){
       return
     }
     txt('Panel heading',c.title,x,y,w,45,23.3,{bold:true,min:18,maxRow:1})
-    const slot=(w-103)/c.values.length
+    const axis=valueAxis(c),readings=c.values.map(v=>seriesNumber(v,c.digits)+c.unit)
+    const margin=Math.max(69,Math.ceil(Math.max(...axis.labels.map(units))*16)+18)
+    const slot=(w-margin-34)/c.values.length
     if(Math.max(...c.categories.map(units))*17>slot+(custom?0:13/c.values.length))throw Error('横轴标签过长，请缩短类目名或放宽图表')
-    if(custom&&Math.max(...c.values.map(a=>units(a.toFixed(c.digits)+c.unit)))*19.33+6>slot)
+    if(custom&&Math.max(...readings.map(units))*19.33+6>slot)
       throw Error('数据标签会挤在一起，请放宽图表或精简单位')
     const groupColors=resolveGroups(t.groups,c,theme)
-    nodes.push({type:'chart',name:c.title,x,y:y+53,w,h:h-54,chart:c,...(groupColors?{groupColors}:{})})
+    nodes.push({type:'chart',name:c.title,x,y:y+53,w,h:h-54,chart:c,axis,readings,margin,
+      visibleLabels:[c.title,...c.categories,...readings],...(groupColors?{groupColors}:{})})
   }
   // Determine the width and height of the interpretation from actual copy.
   // A number and its short unit form one phrase. No dedicated bottom banner.
@@ -506,7 +508,15 @@ export function inspectPage(plan){
   const title=plan.nodes.find(v=>v.name==='Title')
   for(const v of plan.nodes)if(title&&v.type==='text'&&v.name!=='Title'&&/\d/.test(v.raw)&&v.fs>=title.fs)
     issues.push('数字字号应小于页标题 '+v.name)
-  const boxes=plan.nodes.filter(v=>v.type!=='rule')
+  const boxes=plan.nodes.filter(v=>v.type!=='rule').map(v=>{
+    if(!v.zoom)return v
+    const {x,y,w,h}=v.marks[1]
+    return {...v,x,y,w,h}
+  })
+  for(const r of plan.nodes.filter(n=>n.zoomGuide)){
+    for(const b of boxes)if(b.partIndex!==r.partIndex&&b.partId!==r.zoomGuide&&crosses(r,b))
+      issues.push('局部放大引线经过其他内容 '+describe(b)+'，请换位或关闭 guide')
+  }
   for(const [i,v] of boxes.entries()){
     if(![v.x,v.y,v.w,v.h].every(Number.isFinite)||v.w<=0||v.h<=0||v.x<-.1||v.x+v.w>W+.1||v.y<-.1||v.y+v.h>H+.1)issues.push('有元素超出画布 '+describe(v))
     for(const z of boxes.slice(0,i)){
