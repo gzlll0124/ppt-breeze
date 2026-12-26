@@ -82,6 +82,16 @@ test('主图和独立图均拒绝空裁切、小数像素和越界，独立图�
   assert.deepEqual(review(edge).issues,[])
 })
 
+test('未标尺寸时读取文件头，物理裁片沿用旧高度时在排版前拒绝拉伸',()=>{
+  for(const {src,w,h} of [png,jpg]){
+    const page=spread([image(60,{media:{src},alt:'原比例'})])
+    const media=normalize(doc(page)).slides[0].parts[1].media
+    assert.deepEqual(media,{src,w,h})
+    const wrong={src,w,h:h+2}
+    assert.throws(()=>normalize(doc(spread([image(60)],{image:wrong}))),/宽高比/)
+    assert.throws(()=>normalize(doc(spread([image(60,{media:wrong,alt:'原比例'})]))),/宽高比/)
+  }
+})
 test('像素裁切使用文件头中的真实宽高，旧单图仍允许等比例尺寸',()=>{
   const scaled={...png,w:16,h:8}
   const legacy=spread([image(60)],{image:scaled})

@@ -1,6 +1,6 @@
 // Count logical pages, not placements, clicks, marks or compressed file names.
 // A subject may unite several physically cropped sources. No visual guessing.
-const kinds={picture:'图片',lattice:'点阵图',sketch:'手绘',table:'表格',chart:'图表',interval:'图表'}
+const kinds={picture:'图片',lattice:'点阵图',relations:'关系图',sketch:'手绘',table:'表格',chart:'图表',interval:'图表'}
 const title=s=>String(s||'').replace(/\s+/g,' ').trim().slice(0,52)
 export function subjectIndex(slides,plans){
   const seen=new Map(),buckets=new Map()
@@ -30,6 +30,9 @@ export function subjectIndex(slides,plans){
       }else if(n.type==='lattice'){
         if(!p?.grid)continue
         id=serial(JSON.stringify(p.grid));state=[id,p.keys,p.adjacent];caption=title(p.alt)
+      }else if(n.type==='relations'){
+        id=serial(JSON.stringify([n.vertices.map(q=>[q.id,q.label]),n.edges.map(q=>[q.from,q.to])]))
+        state=[id,p.vertices,p.edges];caption=title(p.alt)
       }else if(n.type==='sketch'){
         if(!p?.items)continue
         id=serial(JSON.stringify([p.view,p.items]))

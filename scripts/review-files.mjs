@@ -3,7 +3,8 @@ import {readFile,stat} from 'node:fs/promises'
 import {critique,critiqueText,polish} from './quality.mjs'
 import {normalize} from './model.mjs'
 import {splitReview,trackFor} from './art-direction.mjs'
-const measuredText=new Set(['short-column','quantity-break'])
+import {headingRefs,revisit,revisitText} from './recheck.mjs'
+const measuredText=new Set(['cover-spacing','short-column','quantity-break','short-paragraph','short-tail','wrap-height'])
 export const fingerprint=doc=>createHash('sha256').update(JSON.stringify(normalize(doc))).digest('hex')
 async function input(file){
   if((await stat(file)).size>4*1024*1024)throw Error('审阅记录超过 4 MiB')
@@ -27,9 +28,15 @@ export async function readAssessment(d,flags,verifyFile){
   const extras={}
   if(flags.renders){
     const {readWall}=await import('./visual-review.mjs')
-    const {wall,renders,ink,renderCheck}=await readWall(flags.renders,report.pages,pptx,report.metrics)
+    const {wall,renders,ink,renderCheck}=await readWall(flags.renders,report.pages,pptx,report.metrics,report.brief?.closing?.page)
     report.renders=renders
     report.renderCheck=renderCheck
+    for(const hit of renderCheck.textAlerts||[]){
+      report.findings.push({id:'R'+(report.findings.length+1),priority:hit.unchecked?'P2':'P1',track:'art',
+        page:hit.page,code:'text-limit',where:'放映对象 '+hit.shape,source:'实机正文',
+        evidence:hit.unchecked?'PowerPoint 未能测量此处文字。':'正文边界可能超出文字框，水平 '+hit.dx+' 磅，垂直 '+hit.dy+' 磅。',
+        impact:'自动折行或字体替换后，文字可能侵入邻图。',fix:'实际查看断行、边缘和邻近对象。必要时精简、给足空间或单独指定断点，放映后再判断。'})
+    }
     report.ink=ink
     for(const item of ink.candidates)report.findings.push({id:'R'+(report.findings.length+1),priority:'P3',track:'art',source:measuredText.has(item.code)?'实机正文':'实机图相邻页',...item})
     extras['wall.html']=wall
@@ -41,21 +48,27 @@ export async function readAssessment(d,flags,verifyFile){
     for(const s of track.motion)for(const note of s.notes)report.findings.push({id:'R'+(report.findings.length+1),priority:'P3',page:s.page,track:'art',source:'讲解动线',code:'route',where:'点击顺序',evidence:note,impact:'可能需要听众在讲解中途回头寻找关键对象。',fix:'查看入页、前一拍和当前拍。刻意回望可保留，否则重组同一讲解动作。'})
   }
   report.fingerprint=fingerprint(d)
+  report.headings=headingRefs(normalize(d))
   if(pptx){
     try{report.package=await verifyFile(pptx,d)}
     catch(e){report.findings.unshift({id:'FILE',priority:'P0',page:'整稿',source:'交付检查',code:'file',where:'导出文件',evidence:e.message,impact:'文件内容未通过比对。',fix:'确保输入和文稿对应同一个版本，重新生成并核查。'})}
   }
   splitReview(report)
-  return {report,files:{...extras,'critique.json':JSON.stringify(report,null,2),'critique.md':critiqueText(report)}}
+  if(flags.previous)report.revisit=revisit(await input(flags.previous),report)
+  const second=report.revisit?revisitText(report.revisit):''
+  return {report,files:{...extras,'critique.json':JSON.stringify(report,null,2),'critique.md':critiqueText(report)+second}}
 }
 export async function preparePolish(d,flags){
   const before=flags.review?await input(flags.review):null
   if(before&&before.fingerprint!==fingerprint(d))throw Error('评审记录与当前文稿版本不一致，请先重新 critique。')
   const selected=parsePages(flags.pages,d.slides.length)
   if(before?.preserve&&!Array.isArray(before.preserve))throw Error('请核对审稿报告的保留项')
-  const result=polish(d,selected,before?.preserve??[])
   if(before&&(!Array.isArray(before.findings)||before.pages!==d.slides.length||before.version!==1))throw Error('审阅报告格式不符合当前版本，请重新审稿。')
-  const manual=before?.findings?.filter(f=>measuredText.has(f.code)||['human','file','route','page-transition','closing-axis','closing-anchor'].includes(f.code))||[]
+  const result=polish(d,selected,before?.preserve??[],before?.brief??undefined)
+  // Re-evaluate current closing evidence once. Older reports without the
+  // brief can only carry their original findings forward for human review.
+  const manual=before?.findings?.filter(f=>measuredText.has(f.code)||['human','file','route','page-transition','text-limit','figure-profile'].includes(f.code)||
+    (!before.brief?.closing&&['closing-axis','closing-anchor'].includes(f.code)))||[]
   const data={input:fingerprint(d),output:fingerprint(result.doc),selected,applied:result.applied,skipped:result.skipped,
     remaining:[...manual,...result.after.findings],preserve:before?.preserve||[],brief:before?.brief,pages:d.slides.length}
   const list=['# ppt-breeze 打磨记录','',d.title+' · '+d.slides.length+' 页','',

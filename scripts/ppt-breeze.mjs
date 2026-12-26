@@ -16,7 +16,7 @@ const [cmd,src,...tail]=process.argv.slice(2)
 const out=cmd==='demo'?undefined:tail[0]
 const flags=cmd==='demo'?tail:tail.slice(1)
 const {PptxGenJS,JSZip}=lib
-const help='node scripts/ppt-breeze.mjs demo <new-folder> | compose <story.json> <new-folder> [--image <file.jpg|png>]... | extract <file.docx|file.pptx> <out.md> | build <deck.json|notes.md|notes.txt> <new-folder> | layers <story.json|deck.json> | check <deck.json> [file.pptx] | embed <file.jpg|png> <image.json> | present <deck.json> <beats.json> <new-folder> | check-present <deck.json> <beats.json> <folder> | critique <deck.json> <new-folder> [--pptx <slides.pptx>] [--observations <notes.json>] [--brief <brief.json>] [--renders <dir>] [--beats <beats.json>] | polish <deck.json> <new-folder> [--review <critique.json>] [--pages 1,4-6]\n  demo / compose / build: [--theme study|journal|index|print|mono] [--color 72B5FF] [--paper white|warm|gray] [--typography folio|journal|lecture]'
+const help='node scripts/ppt-breeze.mjs demo <new-folder> | compose <story.json> <new-folder> [--image <file.jpg|png>]... | extract <file.docx|file.pptx> <out.md> | build <deck.json|notes.md|notes.txt> <new-folder> | layers <story.json|deck.json> | check <deck.json> [file.pptx] | embed <file.jpg|png> <image.json> | present <deck.json> <beats.json> <new-folder> | check-present <deck.json> <beats.json> <folder> | critique <deck.json> <new-folder> [--pptx <slides.pptx>] [--observations <notes.json>] [--brief <brief.json>] [--renders <dir>] [--beats <beats.json>] [--previous <critique.json>] | polish <deck.json> <new-folder> [--review <critique.json>] [--pages 1,4-6]\n  demo / compose / build: [--theme study|journal|index|print|mono] [--color 72B5FF] [--paper white|warm|gray] [--typography folio|journal|lecture]'
 async function save(file,data){
   await fs.mkdir(path.dirname(file),{recursive:true})
   await fs.writeFile(file,data,{flag:'wx'})
@@ -40,7 +40,12 @@ function picture(b){
   return {w,h,src:'data:image/'+type+';base64,'+b.toString('base64')}
 }
 async function run(){
-  if(['-h','--help','help'].includes(cmd)){console.log(help+'\n  study-layout <reference.pptx ...> <new-folder> [--intent "one chart with side notes"]');return}
+  if(['-h','--help','help'].includes(cmd)){console.log(help+'\n  study-layout <reference.pptx ...> <new-folder> [--intent "one chart with side notes"]\n  compare-layouts <a-folder> <b-folder> <new-folder> [--pages 1,4-6] [--renders-a first --renders-b second] [--question "…"]');return}
+  if(cmd==='compare-layouts'){
+    const {runCompareLayouts}=await import('./compare-layouts.mjs')
+    console.log(JSON.stringify(await runCompareLayouts(process.argv.slice(3)),null,2))
+    return
+  }
   if(cmd==='study-layout'){
     const {runStudy}=await import('./study-layout.mjs')
     await runStudy(process.argv.slice(3))
@@ -104,7 +109,7 @@ async function run(){
     const k=flags[j],v=flags[j+1]
     if(!v||v.startsWith('--'))throw Error(help)
     if(['critique','polish'].includes(cmd)){
-      const options=cmd==='critique'?['--pptx','--observations','--brief','--renders','--beats']:['--review','--pages']
+      const options=cmd==='critique'?['--pptx','--observations','--brief','--renders','--beats','--previous']:['--review','--pages']
       if(!options.includes(k))throw Error(help)
       inputs[k.slice(2)]=v
       continue

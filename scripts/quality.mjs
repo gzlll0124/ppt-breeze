@@ -1,8 +1,9 @@
 import {reviewTurns} from './page-turns.mjs'
-import {readingBox} from './ink.mjs'
+import {readingBox,coverPair,figureBox} from './ink.mjs'
+import {runningText} from './prose.mjs'
 // Review is read-only. Repair is intentionally narrow: no inferred data,
 // re-authored claims, replaced artwork, or deck-wide restyling.
-import {normalize,normalizeSlide} from './model.mjs'
+import {normalize,normalizeSlide,units} from './model.mjs'
 import {layerPass} from './layers.mjs'
 import {sequenceReview,titleList} from './sequence.mjs'
 import {reviewBrief,splitReview,briefText,trackFor} from './art-direction.mjs'
@@ -13,6 +14,14 @@ import {editorialReview,sameStatement} from './editor.mjs'
 import {comparisonProblems,bandStatus} from './comparisons.mjs'
 
 const severity=['P0','P1','P2','P3']
+
+// Match the half-point rounding of the PowerPoint writer. Titles can include
+// mixed runs. Preserve the displayed order, without logging any of the text.
+function titlePoints(title){
+  if(!title)return []
+  const sizes=title.runs?.flat().filter(v=>v.text?.trim()).map(v=>v.fs??title.fs)??[]
+  return [...new Set((sizes.length?sizes:[title.fs]).map(v=>Math.round(v*1.5)/2))]
+}
 
 const brief=x=>String(x).replace(/\s+/g,' ').trim().slice(0,170)
 function manual(items,n){
@@ -82,6 +91,29 @@ export function critique(input,firstLook=[],spec=undefined){
     const title=boxes.find(v=>v.name==='Title')
     const b=boxes.filter(v=>v.name!=='Title'&&v.type==='text'&&/\d/.test(v.raw))
     const equations=boxes.filter(v=>v.type==='equation').length
+    const focus=boxes.find(v=>v.type==='table')
+    if(focus){
+      const cells=(s.comparisons||[]).filter(c=>c.target==='title'&&[c.from,c.to].every(id=>id.startsWith('cell.')))
+      if(cells.length===1){
+        const [from,to]=[cells[0].from,cells[0].to].map(ref=>ref.split('.').slice(1).map(Number))
+        const [row,col]=[focus.emphasisRow,focus.emphasis]
+        const hits=([r,c])=>row===r||col===c
+        const broad=(from[0]===to[0]&&row!==from[0]&&s.rows.length>=4)||(from[1]===to[1]&&col!==from[1]&&s.rows[0].length>=4)
+        if(broad&&!(hits(from)&&hits(to)))report('P3','comparison-focus','表格重点',
+          '标题的对照来自 '+cells[0].from+' 和 '+cells[0].to+'，两端未同时落在所标的行或列。',
+          '听众可能需要遍查其他指标才能复算标题。','先试突出两数共用的行或列。已有清楚的直接标注时，可保留。')
+      }
+    }
+    // Only external labels can be located from layout geometry. Text baked
+    // into a figure needs comparison with the underlying source at full size.
+    const tight=boxes.find(t=>t.type==='text'&&t.name==='Annotation'&&t.raw.length<=64&&boxes.some(v=>{
+      if(v.type!=='picture'||v.zoom)return false
+      const dx=Math.max(t.x-v.x-v.w,v.x-t.x-t.w),dy=Math.max(t.y-v.y-v.h,v.y-t.y-t.h)
+      return Math.min(dx,dy)<-5&&Math.max(dx,dy)>=0&&Math.max(dx,dy)<Math.min(10,t.fs*.31)
+    }))
+    if(tight)report('P3','figure-caption','图像与短标注',
+      '图旁短标注紧贴图像边界。','图内文字可能已经说明同一对象，也可能看不出标注究竟指向哪里。',
+      '先遮住标注试读。删去复述，必要标注移到对象旁并留出间隔，复看图内的坐标、符号和说明。')
     const targets=boxes.filter(v=>v.locate).map(v=>v.locate)
     const zooms=boxes.filter(v=>v.zoom).map(v=>{
       const z=v.zoom
@@ -91,11 +123,19 @@ export function critique(input,firstLook=[],spec=undefined){
       if(z.scale<1.25-1e-9)report('P2','zoom-gain','局部图 '+z.of,'相对于总览只放大了约 '+z.scale.toFixed(2)+' 倍。','并排重复了一块几乎同样大的内容。','试试只放一张大图，或收紧范围，保留单位和参照物。')
       return {of:z.of,area:z.area,scale:z.scale,pixelsPerUnit:z.pixelsPerUnit}
     })
-    const prose=boxes.filter(n=>n.type==='text'&&['Annotation','Subtitle','Body'].includes(n.name)&&n.w>=300&&n.lines.length>=2&&
-      !n.fill&&!n.bold&&n.align==='left'&&n.role==='text'&&/[A-Za-z]{4}/.test(n.raw)&&!/[\u3400-\u9fff]/u.test(n.raw))
+    const prose=boxes.filter(n=>runningText(n)&&(n.w>=300||n.nativeWrap)&&n.lines.length>=2&&
+      !n.fill&&!n.bold&&n.align==='left'&&n.role==='text'&&/(?:[A-Za-z]{4}|[\u3400-\u9fff]{3})/u.test(n.raw))
       .map(readingBox)
-    metrics.push({page:i+1,...(targets.length?{targets}:{}),...(zooms.length?{zooms}:{}),...(prose.length?{prose}:{}),titleSize:title?.fs??null,largestNumericText:b.length?Math.max(...b.map(v=>v.fs)):null,...(equations?{equations}:{}),
-      charts:boxes.filter(v=>['interval','chart'].includes(v.type)).length,images:boxes.filter(v=>v.type==='picture').length,
+    const opening=i===0&&['cover','spread'].includes(s.kind)?coverPair(plan.nodes):undefined
+    const figure=figureBox(s,plan.nodes)
+    // Review short, dominant headings against their supporting text. Do not
+    // automatically shrink a type-led cover or apply a universal font cap.
+    if(opening&&units(s.title)<12&&(
+      (title.fs>98&&title.fs>opening.lead*2.35)||
+      (title.lines.length===2&&title.h>720*.3&&title.h>opening.lead*4.5)))
+      report('P3','cover-scale','封面短题','短题名占据的高度明显超过下方说明。','标题可能挤走主图或抢过副标题。','比较原稿与略小一档的题名，保留原有字形和断行。标题本身就是主视觉时可保留。')
+    metrics.push({page:i+1,...(opening?{opening}:{}),...(targets.length?{targets}:{}),...(zooms.length?{zooms}:{}),...(prose.length?{prose}:{}),titleSize:title?.fs??null,titlePoints:titlePoints(title),largestNumericText:b.length?Math.max(...b.map(v=>v.fs)):null,...(equations?{equations}:{}),
+      charts:boxes.filter(v=>['interval','chart'].includes(v.type)).length,images:boxes.filter(v=>v.type==='picture').length,...(figure?{figure}:{}),
       ...(s.rows?.slice(1).some(r=>r.some(v=>/\d/u.test(v)))?{numericTable:true}:{}),checks:s.comparisons?.length||0})
     for(const msg of inspectPage(plan)){
       if(msg.includes('数字字号')&&findings.some(f=>f.page===i+1&&f.code==='type-scale'))continue
@@ -104,7 +144,7 @@ export function critique(input,firstLook=[],spec=undefined){
   }
   const sequence=sequenceReview(d.slides,rendered)
   const {brief:artBrief,items}=reviewBrief(spec,d,rendered)
-  findings.push(...sequence.findings,...items,...reviewTurns(d,rendered))
+  findings.push(...sequence.findings,...items,...reviewTurns(d,rendered,artBrief?.closing))
   for(const note of editorialReview(d.slides)){
     const page=Number(note.match(/\d+/)?.[0])
     if(!page||/数字大于|标题与结论重复|参考带表示/.test(note))continue
@@ -153,8 +193,8 @@ function localProof(slide,code){
   if(code==='band-range')return slide.chart.bandLabel
   return ''
 }
-export function polish(input,scope=null,preserve=[]){
-  const d=normalize(input),start=critique(d),applied=[],skipped=[]
+export function polish(input,scope=null,preserve=[],spec=undefined){
+  const d=normalize(input),start=critique(d,[],spec),applied=[],skipped=[]
   const t=colors(d)
   for(const f of start.findings){
     if(scope&&!scope.includes(f.page)||!f.auto)continue
@@ -178,7 +218,7 @@ export function polish(input,scope=null,preserve=[]){
       applied.push({...f,before:localProof(s,f.code),after:localProof(clean,f.code)})
     }catch(e){skipped.push({...f,reason:brief(e.message)})}
   }
-  return {doc:d,applied,skipped,after:critique(d)}
+  return {doc:d,applied,skipped,after:critique(d,[],spec)}
 }
 export function critiqueText(report){
   const list=['# ppt-breeze 审阅记录','',report.title+' · '+report.pages+' 页','',

@@ -1,4 +1,6 @@
 import {latticeSVG} from './lattice.mjs'
+import {relationsSVG} from './relations.mjs'
+import {guidesSVG} from './figure-labels.mjs'
 import {backgroundSVG} from './surface.mjs'
 import {interfaceText} from './voices.mjs'
 import {layerPass,issuesFor,requireLayers} from './layers.mjs'
@@ -13,6 +15,7 @@ import {comparisonProblems} from './comparisons.mjs'
 import {sequenceReview} from './sequence.mjs'
 import {editorialReview} from './editor.mjs'
 import {plans,inspectPage} from './layout.mjs'
+import {asParagraph} from './prose.mjs'
 const fmt=n=>+n.toFixed(2)
 export function cssFont(face){
   if(face==='STXingkai')return 'STXingkai,华文行楷,STKaiti,KaiTi,Kaiti SC,serif'
@@ -78,10 +81,12 @@ function table(node,t){
 // An inline background moves with the glyphs even for a centered mixed run.
 function markedText(v){
   const {x,y,w,h,fs,align,lead,font}=v
-  const rows=v.runs.map(line=>{
+  const rows=(v.runs||v.lines.map(text=>[{text,bold:v.bold,color:v.color}])).map(line=>{
     const fragments=line.map(r=>'<span style="color:#'+r.color+';font-weight:'+(r.bold?'700':'400')+';'+(r.font?'font-family:'+cssFont(r.font)+';font-style:'+(r.italic?'italic':'normal')+';':'')+(r.fs!==undefined?'font-size:'+fmt(r.fs)+'px;':'')+(r.highlight?'background-color:#'+r.highlight+';':'')+'">'+esc(r.text)+'</span>').join('')
+    if(v.nativeWrap)return '<div style="width:100%;line-height:'+fmt(lead)+'px;white-space:pre-wrap;text-wrap:wrap;word-break:normal;margin:0;padding:0">'+fragments+'</div>'
     return '<div style="height:'+fmt(lead)+'px;line-height:'+fmt(lead)+'px;white-space:pre;margin:0;padding:0">'+fragments+'</div>'
   }).join('')
+  if(v.nativeWrap)return '<foreignObject x="'+fmt(x)+'" y="'+fmt(y)+'" width="'+fmt(w)+'" height="'+fmt(h)+'" overflow="visible"><div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:'+(v.valign==='top'?'flex-start':v.valign==='bottom'?'flex-end':'center')+';height:100%;width:100%;font-family:'+cssFont(font)+';font-size:'+fmt(fs)+'px;text-align:left">'+rows+'</div></foreignObject>'
   const top=y+(h-v.runs.length*lead)/2
   return '<foreignObject x="'+fmt(x)+'" y="'+fmt(top)+'" width="'+fmt(w)+'" height="'+fmt(lead*v.runs.length)+'" overflow="visible"><div xmlns="http://www.w3.org/1999/xhtml" style="margin:0;padding:0;font-family:'+cssFont(font)+';font-style:'+(v.italic?'italic':'normal')+';font-size:'+fmt(fs)+'px;text-align:'+align+';letter-spacing:normal">'+rows+'</div></foreignObject>'
 }
@@ -110,6 +115,8 @@ export function previewPage(plan,t,title='幻灯片',prefix='pg',decorate=null,i
     }
     if(v.type==='sketch')s+=sketchSVG(v)
     if(v.type==='lattice')s+=latticeSVG(v)
+    if(v.type==='relations')s+=relationsSVG(v)
+    if(v.type==='legend')s+=guidesSVG(v)
     if(v.type==='equation')s+=equationSVG(v)
     if(v.type==='picture'){
       const frame=' x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"'
@@ -131,8 +138,10 @@ export function previewPage(plan,t,title='幻灯片',prefix='pg',decorate=null,i
         s+='<circle cx="'+(m.x+m.w/2)+'" cy="'+(m.y+m.h/2)+'" r="'+m.w/2+'" fill="none" stroke="#'+m.color+'" stroke-width="'+m.stroke+'" style="filter:'+glow+' '+glow+'"/>'
       }
     }
+    if(v.guideGroup)s+=guidesSVG(v.guideGroup)
     if(v.type==='text'){
       if(v.fill)s+=rect(x,y,w,h,v.fill)
+      if(v.nativeWrap)return s+markedText(asParagraph(v))
       if(v.runs)return s+markedText(v)
       const anchor=v.align==='center'?'middle':v.align==='right'?'end':'start'
       v.lines.forEach((st,j)=>{s+=text(x+(anchor==='middle'?w/2:anchor==='end'?w:0),y+(h-v.lines.length*v.lead)/2+(j+.5)*v.lead+v.fs*.347,st,v.fs,v.color,anchor,v.bold,v.font,v.italic)})

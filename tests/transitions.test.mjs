@@ -130,3 +130,20 @@ test('A hard split before a reading needs evidence from the actual rendered line
  assert.equal(compareInk([null]).candidates.length,0)
  assert(!JSON.stringify(box('Latency fell by\n4.5 ms on average.')).includes('Latency'))
 })
+
+test('Cover spacing is measured from the rendered letters, independently of the text frame',()=>{
+  const pair={title:{x:72,y:88,w:480,h:136},note:{x:72,y:250,w:480,h:142},lead:40,room:206}
+  function real(top){
+    const data=image((x,y)=>x>20&&x<107&&x%5!==0&&(
+      (y>=30&&y<46)||(y>=top&&y<top+7)||(y>=top+10&&y<top+17)
+    )?[15,24,45]:[255,255,255])
+    return inspectInk(data,[],pair)
+  }
+  const close=real(63),spaced=real(67)
+  assert.equal(close.opening.lines,2)
+  assert.equal(spaced.opening.gap-close.opening.gap,16)
+  assert.ok(compareInk([close]).candidates.some(c=>c.code==='cover-spacing'))
+  assert.ok(!compareInk([spaced]).candidates.some(c=>c.code==='cover-spacing'))
+  assert.ok(!inspectInk(image(()=>[30,30,30]),[],pair).opening)
+  assert.ok(!inspectInk(image(()=>white),[],pair).opening)
+})

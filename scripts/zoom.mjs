@@ -62,6 +62,14 @@ export function drawZoom(p,s,t,{picture,nodes,rule}){
   const color=t[p.tone||'accent']
   const frame={x:x-m,y:y-m,w:w+2*m,h:h+2*m}
   const segments=bridges(area,frame,view,p.guide)
+  if(view.labels?.length){
+    const {x:a,y:b,w:c,h:d}=area
+    const paths=[[a,b,a+c,b],[a,b+d,a+c,b+d],[a,b,a,b+d],[a+c,b,a+c,b+d],...segments]
+    for(const label of view.labels){
+      const pad={x:label.x-1.1,y:label.y-1.1,w:label.w+2.2,h:label.h+2.2}
+      check(!paths.some(([x,y,x2,y2])=>crosses({x,y,x2,y2},pad)),'框或引线穿过图内标注 “'+label.text+'”，请调整标注位置或取景')
+    }
+  }
   const serial=nodes.filter(n=>n.type==='picture').length
   const outline=(rect,label,stroke)=>({...rect,name:'Figure '+serial+' '+label,shape:'rect',stroke,color})
   detail.marks=[outline(area,'region',2.1),outline(frame,'detail',1.5)]

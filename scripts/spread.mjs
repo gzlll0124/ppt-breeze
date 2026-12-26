@@ -1,4 +1,6 @@
 import {safeLattice,safeKey,resolveKeys,planLattice} from './lattice.mjs'
+import {safeRelations,planRelations} from './relations.mjs'
+import {safeLabels,safeLegend,planLegend} from './figure-labels.mjs'
 // Content-specific, authored page plans. All coordinates in 1280 x 720 design
 // units. Only whitelisted primitives and local media can become drawing nodes.
 import {safeSketch,planSketch} from './sketch.mjs'
@@ -42,20 +44,25 @@ export function safeParts(raw,slide,str,safeImage){
   let panels=0,elements=raw.length,sketches=0
   const parts=raw.map((p,i)=>{
     const k=p?.type
-    if(!['title','text','body','image','zoom','line','table','chart','deltas','sketch','equation','lattice','key'].includes(k))fail('未知排版元素 '+(i+1))
+    if(!['title','text','body','image','zoom','line','table','chart','deltas','sketch','equation','lattice','key','relations','legend'].includes(k))fail('未知排版元素 '+(i+1))
+    if(k!=='image'&&p.labels!=null)fail('labels 只能用于图片元素')
     if(Object.hasOwn(p,'imageSlot'))fail('请用 compose 和 --image 提供 imageSlot 对应的本地图片')
     if(k!=='image'&&(p.media!=null||p.crop!=null||p.marks!=null||p.locate!=null))fail('仅图片元素可指定图源、裁切区域、观察位置和圈点')
     if(!Array.isArray(p.rect)||p.rect.length!==4)fail('位置需要四个坐标值')
     const [x,y,w,h]=p.rect.map(q=>number(q,0,1280,'页面坐标'))
     if(p.advance!==undefined&&k!=='text'&&k!=='body')fail('advance 只用于已实测的英文正文')
+    if(p.wrap!==undefined){
+      if(!['text','body'].includes(k)||!['auto','fixed'].includes(p.wrap))fail('wrap 只适用于正文，取 auto 或 fixed')
+    }
     if(k==='line'?w>1280||y>720||h>720:x+w>1280||y+h>720||w<1||h<1)fail('元素超出版心 '+(i+1))
     const el={type:k,rect:[x,y,w,h]}
+    if(p.wrap!==undefined)el.wrap=p.wrap
     if(p.id!=null){
       if(typeof p.id!=='string'||!/^[\p{L}][\p{L}\p{N}_.-]{0,47}$/u.test(p.id))fail('元素 id 应以字母或汉字开头，长度不超过 48')
       el.id=p.id
     }
     if(p.subject!=null){
-      if(!['image','sketch','lattice'].includes(k)||typeof p.subject!=='string'||!p.subject.trim()||p.subject.length>64||/[\u0000-\u001f]/.test(p.subject))fail('同一案例的 subject 仅用于图片、手绘或点阵图，需 1 至 64 个字符')
+      if(!['image','sketch','lattice','relations'].includes(k)||typeof p.subject!=='string'||!p.subject.trim()||p.subject.length>64||/[\u0000-\u001f]/.test(p.subject))fail('同一案例的 subject 仅用于图片、手绘、关系图或点阵图，需 1 至 64 个字符')
       el.subject=p.subject.trim()
     }
     if(p.tone&&!palette.includes(p.tone))fail('此强调色不存在')
@@ -67,6 +74,8 @@ export function safeParts(raw,slide,str,safeImage){
       if(elements>120)fail('自由排版页含标注最多放置 120 个元素')
       return zoom
     }
+    if(k==='relations')return {...el,...safeRelations(p)}
+    if(k==='legend')return {...el,...safeLegend(p)}
     if(k==='lattice')return {...el,...safeLattice(p)}
     if(k==='key')return {...el,...safeKey(p)}
     if(k==='equation'){
@@ -124,6 +133,11 @@ export function safeParts(raw,slide,str,safeImage){
         if(typeof p.alt!=='string'||!(el.alt=str(p.alt,3200)))fail('请为每张独立图片提供非空替代文字 alt')
       }
       if(p.crop!=null)el.crop=safeCrop(p.crop,el.media||slide.image)
+      if(p.labels!=null){
+        el.labels=safeLabels(p.labels,el.media||slide.image,el.crop)
+        elements+=2*el.labels.length
+        if(elements>120)fail('自由排版页含引线和标签最多放置 120 个元素')
+      }
       if(p.locate!==undefined)el.locate=safeLocate(p.locate,el.media||slide.image,el.crop)
       if(p.marks!=null){
         if(!Array.isArray(p.marks))fail('请用 marks 数组指定图片圈点')
@@ -178,6 +192,10 @@ export function safeParts(raw,slide,str,safeImage){
     if(!tab||tab.rect[1]!==bars.rect[1]||tab.rect[3]!==bars.rect[3])fail('差值条的起点和高度必须与数据表相同')
   }
   resolveKeys(parts)
+  for(const p of parts.filter(p=>p.type==='legend')){
+    if(!parts.some(v=>v.id===p.of&&v.type==='image'))fail('图例的 of 应指向同页原图 id')
+  }
+  if(parts.filter(p=>p.type==='relations').length>4)fail('同页最多 4 幅关系图')
   return parts
 }
 export function arrange(s,t,{txt,picture,table,plot,rule,nodes}){
@@ -186,6 +204,8 @@ export function arrange(s,t,{txt,picture,table,plot,rule,nodes}){
     try{
     const [x,y,w,h]=p.rect,k=p.type
     const color=t[p.tone]||t.ink
+    if(k==='relations'){nodes.push(planRelations(p,t,index));continue}
+    if(k==='legend'){nodes.push(planLegend(p,t,index));continue}
     if(k==='lattice'||k==='key'){nodes.push(planLattice(p,t,s.parts,index));continue}
     if(k==='equation'){nodes.push(planEquation(p,color,index));continue}
     if(k==='sketch'){nodes.push(planSketch(p,t,nodes.filter(v=>v.type==='sketch').length+1));continue}

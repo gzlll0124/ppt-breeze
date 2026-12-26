@@ -1,6 +1,6 @@
 # ppt-breeze JSON v1 与命令
 
-全稿设 `language` 为 `en` 或 `zh`，以便生成相应语言的图表和预览标签。翻译正文与讲解仍由作者完成。需要试排本机字形时用 [faces](style.md#在本机试排)，需要调整背景时用 [surface](turns.md)。两行题名可试 [titleFocus](style.md#用-titlefocus-试排)。工作稿把它和 `title` 放在同一级，故事稿放在 `evidence` 中。新写的英文页标题优先用 [Title Case](style.md#英文标题与断行)。同节说明了可选的实测英文行宽 `advance`。`keep` 请写完整读数和单位。常见量值 `95 ms` 和 `95ms` 等价。不能用 `95` 代替 `95 ms` 或截取更长读数。图片需要审稿时核对局部，可用 [locate](turns.md#先找再解释)。
+全稿设 `language` 为 `en` 或 `zh`，以便生成相应语言的图表和预览标签。翻译正文与讲解仍由作者完成。需要试排本机字形时用 [faces](style.md#在本机试排)，需要调整背景时用 [surface](turns.md)。单行局部斜体或两行题名可试 [titleFocus](style.md#用-titlefocus-试排)。工作稿把它和 `title` 放在同一级，故事稿放在 `evidence` 中。新写的英文页标题优先用 [Title Case](style.md#英文标题与断行)。同节说明了可选的实测英文行宽 `advance`。`keep` 请写完整读数和单位。常见量值 `95 ms` 和 `95ms` 等价。不能用 `95` 代替 `95 ms` 或截取更长读数。图中实物需要对照名称时，用[原图引线和图例](figure-labels.md)。只需说明谁与谁相连时，用[关系图](relations.md)。图片需要审稿时核对局部，可用 [locate](turns.md#先找再解释)。
 
 有两种输入。作者写 `story.json` 时用 `pages`，命令 `compose` 编译后得到可重建的 `deck.json`，顶层是 `slides`。修改工作稿直接使用 `build`。所有文字为 UTF-8，建议 Node.js 18 或以上。输出目录必须是新路径。
 
@@ -43,8 +43,8 @@ node scripts/ppt-breeze.mjs embed sketch.jpg image.json
 
 | kind | 适用材料与字段 |
 | --- | --- |
-| cover | 可用 byline 署名，例如 `"byline":"汇报人：________"`。用实际姓名需用户明确提供。自由排版的封面在 parts 内放独立 text，调好位置再导出。文字、image 插图、matrix 三种表达择一。只有低秩分解才使用 matrix，m、n 为行列数且不超过 12，r 为小于二者的正整数。 |
-| essay、closing | body 用于正文或收束观点。按需用侧栏。 |
+| cover | 短题沿用常规题名尺度，长说明与题名的间距会略微增大。需要单独控制位置时改用 spread。可用 byline 署名，例如 `"byline":"汇报人：________"`。用实际姓名需用户明确提供。自由排版的封面在 parts 内放独立 text，调好位置再导出。文字、image 插图、matrix 三种表达择一。只有低秩分解才使用 matrix，m、n 为行列数且不超过 12，r 为小于二者的正整数。 |
+| essay、closing | body 用于正文或收束观点。简短的 closing 会将题名与说明作为一组试排，沿用封面字形。带分栏、标签、分段或补充判断时按内容排版。需自行布图时用 spread。 |
 | ledger | body 用换行分出 1 至 5 项，单项可写“短题｜解释”。 |
 | compare | compare 为两组文本，每组依次是对象、短语或算式，按需增加解释、小结。每组 2 至 4 段。两组都省略的部分不占位。 |
 | figure | 使用 image 和 alt。分图可加 2 至 4 个 labels，按各分图实际宽度指定 labelWeights，如 [41,59]。 |
@@ -102,6 +102,14 @@ python -X utf8 scripts/extract_figures.py input.docx indexed
 - `size` 是字号或线宽。文字可指定 min、lh、strong、align、tone、fill 和 role。默认只按显式换行分段。要让程序自动折行，给 `maxLines` 指定 1 至 18 的上限，并留出容纳多行的高度。无填充文字可指定 `valign` 为 top、middle 或 bottom。文字角色有 title、text、display、number、mono、math、book、classic、humanist、subhead。普通算式建议 number。短中文主标题可单独用 `role: "xingkai"` 或 `role: "kai"`，默认不再加粗。配色角色有 ink、muted、line、faint、paper、neutral、accent。默认不设 fill。手动断行时必须先读一遍，确保断在短语间。
 - 原生表格可指定 emphasis 或 row。紧随表格的 `deltas` 可选 from、to、caption、digits 和 lowerBetter。两列从 0 开始，差值为结果减对照，支持同量纲数值。百分数差表头须注明“百分点”。两区域 y 和高度相同，推荐分开约 40 至 60 个单位。负向条与前一列保留距离。差值条由工作稿生成，在 PowerPoint 内直接编辑表格不会自动重算图形。
 
+## 正文怎样换行
+
+正文用连续的句子，给足行高。在 `spread` 中，`text` 与 `body` 预计排两行就写 `"maxLines": 2`。排版时先估算字号和所需高度。多行、左对齐、无底色、非整段加粗的普通正文，框宽达到字号的八倍后，PowerPoint 按字体自行换行，浏览器预览独立排字。实际行数可能与预估不同。放映时复查末行、空白和溢出。
+
+- 标题、公式、标签式文字、显式换行、实测 `advance`、单行和精确定位的短框按原布局保留。指定 `"wrap": "fixed"` 可让自由排版的正文也保留估算断点。`"auto"` 等同省略，尊重手动分行。
+- 自然段中常见的短单位与读数，以及 `63 ± 17 μs` 这类估计值与误差，尽量用不换行空格保持在一起。源稿不改字，数字字体、局部强调和备注仍独立。复杂公式放入原生公式框。浏览器与放映端可能在不同位置换行，最终以目标设备为准。
+- 审稿时让观众找出文字对应的图。若两栏分属不同证据，分别把解释贴回各自的图表，别为填右下角把段落硬拉长。
+
 ## 在同一页放多幅独立图片
 
 每幅图分别写在 `evidence.parts` 内，用 `imageSlot` 选择 `--image` 的输入顺序，从 1 开始。最多 5 幅独立图，另可使用 1 幅页级主图。主图用 `evidence.imageSlot` 绑定，并放一个不指定 imageSlot 的 image 元素。下例没有主图。两幅输入图均需至少为 1000 × 600 像素。示例圈点只演示格式，实际坐标按每幅图单独确认。
@@ -124,6 +132,7 @@ node scripts/ppt-breeze.mjs compose story.json output --image sample-a.png --ima
 ```
 
 - 导出后的 `deck.json` 把图片记为 `media:{src,w,h}`。每张独立图都要有非空 alt。重新使用同一源图时可以继续填写相同的 `imageSlot`。
+- 直接写工作稿的 `image` 或 `media` 时，省略 `w` 和 `h` 即按 PNG 或 JPEG 文件头读取原图尺寸。若填写，两者须同原图等比。使用裁切、圈点、观察位置或局部放大时要求与真实像素完全一致。物理裁切后按新文件重读尺寸，不能继续用旧图的宽高。
 - `crop:[左,上,宽,高]` 使用原图整数像素。剩下区域保持比例，在指定区域内居中。`marks:[{x,y,r}]` 也按原图像素给出圆心和半径。圆必须完整留在可见区域内。可选 `tone` 沿用主题色。单页内容元素与圈点合计不超过 120。
 - 调整工作稿中的尺寸、裁切再生成时，圈点跟着图形变换。PPTX 里圈点是独立对象，手动移动时多选图片和标注。替换图片后，重新核对裁切、圈点和图注。
 - **裁切外的原图仍保存在 PPTX、JSON 和 HTML 中**。它既能用于继续编辑，也可能泄露被遮掉的内容。公开前检查原图和元数据。不要把裁切或遮盖当作删除。

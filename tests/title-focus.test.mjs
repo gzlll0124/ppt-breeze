@@ -149,3 +149,69 @@ test('未指定时，历史样稿的布局、题名与注释不增加新字段',
    assert(!d.slides.some(s=>'titleFocus' in s));assert(plans(d).pages.length>1)
  }
 })
+
+const inline=text=>({mode:'inline',text})
+test('单行题名在一段内保留两端空格、等大字、原文和讲稿，预览与放映稿一致',async()=>{
+  const claim='The Shape of Water',focus={...inline('Shape'),italic:true}
+  const d=compileStory({...eng,pages:[{kind:'cover',claim,evidence:{titleFocus:focus},context:demo.body,narration:demo.notes}]})
+  assert.deepEqual(normalize(normalize(d)),normalize(d))
+  assert.equal(d.slides[0].notes,demo.notes)
+  const v=title(plans(d).pages[0])
+  assert.deepEqual(v.lines,[claim])
+  assert.deepEqual(v.runs[0].map(r=>r.text),['The ','Shape',' of Water'])
+  assert(v.runs[0].every(r=>r.fs===v.fs&&r.font===face&&!r.bold))
+  assert.deepEqual(v.runs[0].map(r=>r.italic),[false,true,false])
+  const [a,b,c]=v.runs[0]
+  assert.equal(a.color,c.color);assert.notEqual(a.color,b.color)
+  const file=await pack(d),slide=await (await JSZip.loadAsync(file)).file('ppt/slides/slide1.xml').async('string')
+  const shape=slide.match(/<p:sp>[\s\S]*?name="Title"[\s\S]*?<\/p:sp>/)[0]
+  assert.equal((shape.match(/<a:p>/g)||[]).length,1)
+  assert.equal((shape.match(/ i="1"/g)||[]).length,1)
+  assert.equal([...shape.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(m=>m[1]).join(''),claim)
+  assert(JSON.stringify(await readOffice(file,'pptx',JSZip)).includes(claim))
+  const html=previewDocument(d)
+  assert.match(html,/>The <\/span><span [^>]*font-style:italic[^>]*>Shape<\/span><span [^>]*> of Water<\/span>/)
+})
+test('首尾可以采用不同的题名结构，单行强调不改变自由页手定的阅读顺序',async()=>{
+  const spread={kind:'spread',title:'One Point, Many Masks',titleFocus:inline('Many Masks'),
+    parts:[{type:'title',id:'result',rect:[58,31,1164,106],size:66,role:'display',align:'center',maxLines:1}]}
+  const close={kind:'closing',title:'Long-Term Effects Remain',titleFocus:{...inline('Long-Term Effects'),italic:false}}
+  const d={...eng,slides:[demo,spread,close]}
+  const pages=plans(d).pages
+  assert.deepEqual(pages.map(p=>title(p).lines.length),[2,1,1])
+  const middle=title(pages[1])
+  assert.equal(middle.align,'center');assert.equal(middle.partId,'result')
+  assert.equal(middle.fs,66)
+  assert.equal(middle.runs[0][1].italic,true)
+  const [left,right]=title(pages[2]).runs[0]
+  assert(!left.italic&&!right.italic&&left.color!==right.color)
+  for(const p of pages)assert.deepEqual(inspectPage(p),[])
+  await pack(d)
+})
+test('完整的读数、中文和技术代号在行内不强加斜体，数字短题和说明不对调',async()=>{
+  for(const [word,phrase] of [['24.8%','At 24.8% Accuracy'],['24%','24% gain'],['GPT-4','Results on GPT-4'],['LoRA','Using LoRA'],['一个逻辑比特','五个猫比特守住一个逻辑比特']]){
+    const s={...demo,title:phrase,titleFocus:inline(word)}
+    const p=page(s),v=title(p),runs=v.runs.flat()
+    assert.equal(v.raw,phrase)
+    assert(p.nodes.some(n=>n.raw===demo.body))
+    assert.equal(runs.map(r=>r.text).join(''),phrase)
+    assert(runs.every(r=>!r.italic&&r.fs===v.fs))
+    assert.equal(runs.filter(r=>r.color!==v.color).map(r=>r.text).join(''),word)
+    for(const r of runs)if(/\d/.test(r.text))assert.equal(r.font,'Segoe UI')
+    assert.throws(()=>page({...s,titleFocus:{...s.titleFocus,italic:true}}),/titleFocus/)
+    await pack(deck(s))
+  }
+})
+test('行内不猜重复位置，不拆单词、数字或字符，不把放不下的单行强制拆开',()=>{
+  const s={...demo,title:'One Point, Many Masks',titleFocus:inline('Many Masks')}
+  for(const [line,fragment] of [['Two\nWords','Two'],['Old Claim','New'],['One Word','One Word'],['Echo, Echo','Echo'],['Echoes','Echo'],['Long-Term Plan','Term'],["Earth’s Orbit",'Earth'],['−1.5% Error','1.5%'],['1.5% Error','1.5'],['A 20.5 ms Test','5 ms'],['Cafe\u0301 Focus','Cafe'],['A \ud83d\udd2c Study','A \ud83d'],['A B',' A'],['A B',''],['A, B',',']]){
+    assert.throws(()=>page({...s,title:line,titleFocus:inline(fragment)}),/titleFocus/,line)
+  }
+  for(const changed of [{scale:1.01},{mode:'auto'},{mode:null},{mode:false},{italic:'yes'},{occurrence:1}]){
+    assert.throws(()=>page({...s,titleFocus:{...s.titleFocus,...changed}}),/titleFocus/)
+  }
+  assert.throws(()=>page({...s,emphasis:[{target:'title',role:'bold',text:'Point'}]}),/titleFocus/)
+  for(const rect of [[64,130,235,400],[64,130,1130,25]]){
+    assert.throws(()=>page({...s,kind:'spread',body:'',parts:[{type:'title',rect,size:64,min:60}]}),/titleFocus/)
+  }
+})

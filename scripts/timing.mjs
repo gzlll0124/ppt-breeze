@@ -16,9 +16,10 @@ function shapeMap(xml,plan){
   let j=0
   for(const n of plan.nodes){
     const items=[]
-    for(let k=0;k<1+(n.marks?.length||0);k++){
+    const marks=n.marks?.length||0
+    for(let k=0;k<1+marks+(n.guideGroup?1:0);k++){
       const obj=shapes[j++],id=obj?.[0].match(/<p:cNvPr\b[^>]*\bid="(\d+)"/)?.[1]
-      const kind=k?'sp':n.type==='picture'?'pic':['sketch','lattice'].includes(n.type)?'grpSp':['table','interval','chart'].includes(n.type)?'graphicFrame':'sp'
+      const kind=k?(k>marks?'grpSp':'sp'):n.type==='picture'?'pic':['sketch','lattice','relations','legend'].includes(n.type)?'grpSp':['table','interval','chart'].includes(n.type)?'graphicFrame':'sp'
       if(!id||(obj[1]!==kind&&!(n.type==='rule'&&obj[1]==='cxnSp')))throw Error('无法将节拍绑定到已有对象 '+(n.partId||n.name||n.type))
       items.push({id,paragraph:n.type==='text'})
     }

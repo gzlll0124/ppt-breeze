@@ -127,8 +127,12 @@ test('拒绝同名同尺寸文件中的另一幅插图',async()=>{
   const d={slides:[{kind:'figure',title:'演示图片',image:img,notes:'解释输入和输出。'}]}
   const bytes=await makePptx(d,PptxGenJS,JSZip)
   await verify(bytes,d,JSZip)
-  img.src='data:image/jpeg;base64,'+readFileSync(new URL('./fixtures/adapters.jpg',import.meta.url)).toString('base64')
+  // Both test photographs are 2172 × 724. Changing content without changing
+  // aspect ratio must be caught by the actual package-image comparison.
+  img.src='data:image/jpeg;base64,'+readFileSync(new URL('./fixtures/low-rank.jpg',import.meta.url)).toString('base64')
   await assert.rejects(verify(bytes,d,JSZip),/插图/)
+  img.src='data:image/jpeg;base64,'+readFileSync(new URL('./fixtures/adapters.jpg',import.meta.url)).toString('base64')
+  await assert.rejects(verify(bytes,d,JSZip),/宽高比/)
 })
 test('报告保留修改前后的实际值，单页打磨不把其余问题报成解决',async()=>{
   const result=await preparePolish(drift(),{pages:'1'})

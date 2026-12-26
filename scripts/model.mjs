@@ -86,10 +86,27 @@ export function imageSize(data){
   }
   throw Error('支持标准 PNG 或 JPEG，请先移除照片中不宜公开的定位等元数据。')
 }
+function encodedSize(src){
+  const start=src.indexOf(',')+1
+  // PNG dimensions are in the first 24 bytes. JPEG's SOF may follow a
+  // variable number of APP segments. Read the full payload only if needed.
+  const png=src.startsWith('data:image/png;'),limit=png?48:8192
+  try{
+    const head=src.slice(start,start+limit)
+    try{return imageSize(atob(head))}catch{
+      if(!png&&start+limit<src.length)return imageSize(atob(src.slice(start)))
+    }
+  }catch{}
+  throw Error('无法读取原图像素尺寸，请使用标准 PNG 或 JPEG')
+}
 function safeImage(raw){
-  const {src,w,h}=raw||{}
+  const {src}=raw||{}
   assert(typeof src==='string'&&src.length<12000000&&imagePattern.test(src)&&/^data:image\/(?:png;base64,iVBORw0KGgo|jpeg;base64,\/9j\/)/.test(src),'图片须使用有效 PNG 或 JPEG，禁止外链')
-  assert([w,h].every(v=>Number.isInteger(v)&&v>=1&&v<20000)&&w*h<=40000000,'请提供合理的图片尺寸')
+  const native=encodedSize(src)
+  const {w,h}=raw.w===undefined&&raw.h===undefined?native:raw
+  assert([w,h,native.w,native.h].every(v=>Number.isInteger(v)&&v>=1&&v<20000)&&
+    w*h<=40000000&&native.w*native.h<=40000000,'请提供合理的图片尺寸')
+  assert(w*native.h===h*native.w,'图片宽高比与原图像素不一致。请核对换图后的尺寸，或省略 w 和 h 自动读取 '+native.w+' × '+native.h+'。')
   return {src,w,h}
 }
 function checkPixelSource({src,w,h},linked=false){
@@ -100,8 +117,7 @@ function checkPixelSource({src,w,h},linked=false){
     assert(size[0]===w&&size[1]===h,'放大图所用的图片尺寸必须与原图像素一致')
     return
   }
-  let info
-  try{info=imageSize(atob(src.slice(src.indexOf(',')+1)))}catch{throw Error('无法读取裁切或圈点所需的原图像素尺寸')}
+  const info=encodedSize(src)
   assert(info.w===w&&info.h===h,'裁切或圈点所用的图片尺寸必须与原图像素一致')
 }
 export function normalizeSlide(raw) {
@@ -220,7 +236,7 @@ export function normalizeSlide(raw) {
     s.parts=safeParts(raw.parts,s,str,safeImage)
     // Legacy uncropped images may use proportionally reduced dimensions.
     const origins=new Set(s.parts.filter(p=>p.type==='zoom').map(p=>p.of))
-    for(const p of s.parts)if(p.crop||p.marks||p.locate||origins.has(p.id))checkPixelSource(p.media||s.image,origins.has(p.id))
+    for(const p of s.parts)if(p.crop||p.marks||p.locate||p.labels||origins.has(p.id))checkPixelSource(p.media||s.image,origins.has(p.id))
   }else if(raw.parts!=null)throw Error('内容元素仅适用于自由排版页')
   if(raw.comparisons!=null)s.comparisons=normalizeComparisons(raw.comparisons)
   for(const q of s.comparisons||[]){
@@ -293,6 +309,11 @@ const quantity=number+String.raw`[ \t\u00a0\u202f]+`+unitText
 // Compare whole measured quantities only; do not strip arbitrary spaces.
 const gap=new RegExp('(\\d)[ \\t\\u00a0\\u202f\\u3000]+(?='+unitText+')','gu')
 export const compactMeasures=t=>t.replace(gap,'$1')
+// Keep the uncertainty with its estimate. Do not tie two independent
+// observations together, and never conceal an explicit line break.
+const estimate=/(?<!\d)\d+(?:[.,]\d+)*[%％]?[ \u00a0\u202f]*±[ \u00a0\u202f]*\d+(?:[.,]\d+)*[%％]?/gu
+const glue=s=>s.replace(/ /g,'\u00a0')
+export const joinMeasures=t=>t.replace(gap,glue).replace(estimate,glue)
 export const startsWithUnit=new RegExp('^(?:'+unitText+'|(?:M|K)(?![A-Za-z]))','u')
 const word=String.raw`[a-zA-Z0-9Α-ω]+(?:[.,'’/%+−–-][a-zA-Z0-9Α-ω]+)*[%²³]?`
 const chunk=new RegExp('[([{“‘]?(?:'+quantity+'|'+word+')'+String.raw`[)\]}”’％,.!?%:]*|.`,'gu')

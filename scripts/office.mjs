@@ -1,4 +1,6 @@
 import {installLattices} from './lattice.mjs'
+import {installRelations} from './relations.mjs'
+import {installGuides} from './figure-labels.mjs'
 import {setBackground} from './surface.mjs'
 import {interfaceText} from './voices.mjs'
 import {tableFont,figureParts} from './type.mjs'
@@ -230,7 +232,8 @@ async function postprocess(zip,d,JSZip,pages,t){
       const corrected=markDrawingML(page,pages[i]).replace(/<p:sp>[\s\S]*?<\/p:sp>/g,sp=>sp.includes('name="Page number"')?sp.replace('<a:r>','<a:fld id="{A191CC20-E9CC-4455-977D-'+String(num).padStart(12,'0')+'}" type="slidenum">').replace('</a:r>','</a:fld>'):sp)
       // Each drawable has a unique drawing ID, including table frames.
       let id=0
-      const objects=installEquations(installSketches(installLattices(groupCells(mathFallback(corrected)),pages[i]),pages[i]),pages[i])
+      const figures=installRelations(installLattices(groupCells(mathFallback(corrected)),pages[i]),pages[i])
+      const objects=installEquations(installSketches(installGuides(figures,pages[i]),pages[i]),pages[i])
       zip.file(key,objects.replace(/<p:cNvPr\b[^>]*>/g,tag=>tag.replace(/\bid="\d+"/,'id="'+(++id)+'"')))
     }
     if(!s.chart)continue
@@ -277,7 +280,9 @@ export async function makePptx(doc,PptxGenJS,JSZip){
 }
 // Internal renderer for already compiled frames. Compute geometry only once,
 // so a presenter click never moves a label or rescales the remaining evidence.
+import {asParagraph} from './prose.mjs'
 export async function writePlans({d,t,pages},PptxGenJS,JSZip){
+  pages=pages.map(p=>({...p,nodes:p.nodes.map(asParagraph)}))
   const pptx=new PptxGenJS()
   pptx.layout='LAYOUT_WIDE';pptx.title=d.title;pptx.author='ppt-breeze';pptx.company='';pptx.subject=d.title
   pptx.theme={headFontFace:t.head,bodyFontFace:t.faces?.[d.language==='en'?'latin':'cjk']?.body||fontCN,lang:interfaceText(t).lang}
@@ -288,8 +293,8 @@ export async function writePlans({d,t,pages},PptxGenJS,JSZip){
     let pictureNumber=0
     for(const v of plan.nodes){
       if(v.type==='text'){
-        const options={...box(v),objectName:v.name,fontFace:v.font,fontSize:pt(v.fs),align:v.align,valign:'middle',lang:interfaceText(t).lang,
-          color:v.color,bold:v.bold,...(v.italic?{italic:true}:{}),margin:0,paraSpaceAfter:0,paraSpaceBefore:0,lineSpacing:pt(v.lead),wrap:false,
+        const options={...box(v),objectName:v.name,fontFace:v.font,fontSize:pt(v.fs),align:v.align,valign:v.nativeWrap&&v.valign||'middle',lang:interfaceText(t).lang,
+          color:v.color,bold:v.bold,...(v.italic?{italic:true}:{}),margin:0,paraSpaceAfter:0,paraSpaceBefore:0,lineSpacing:pt(v.lead),wrap:!!v.nativeWrap,
           transparency:0,indent:0,breakLine:false,rtlMode:false}
         if(v.fill)options.fill={color:v.fill}
         sl.addText(v.lines.join('\n'),options)
@@ -306,10 +311,11 @@ export async function writePlans({d,t,pages},PptxGenJS,JSZip){
         sl.addShape(pptx.ShapeType.line,opt)
       }
       if(v.type==='cell'||v.type==='bar')sl.addShape(pptx.ShapeType.rect,{...box(v),objectName:v.name,fill:{color:v.color},line:{transparency:100}})
-      if(v.type==='lattice'||v.type==='sketch'||v.type==='equation')sl.addShape(pptx.ShapeType.rect,{...box(v),objectName:v.name})
+      if(['lattice','relations','legend','sketch','equation'].includes(v.type))sl.addShape(pptx.ShapeType.rect,{...box(v),objectName:v.name})
       if(v.type==='picture'){
         sl.addImage({...box(v),data:v.image,altText:v.alt,objectName:++pictureNumber===1?'Figure':'Figure '+pictureNumber})
         for(const m of v.marks||[])sl.addShape(m.shape==='rect'?pptx.ShapeType.rect:pptx.ShapeType.ellipse,{...box(m),objectName:m.name,line:{color:m.color,width:m.stroke*.75}})
+        if(v.guideGroup)sl.addShape(pptx.ShapeType.rect,{...box(v),objectName:v.guideGroup.name})
       }
       if(v.type==='table')addTable(sl,v,t)
       if(v.type==='interval')intervals.addInterval(sl,v,t,pptx)

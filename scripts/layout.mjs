@@ -1,7 +1,9 @@
 import {fitTitleFocus,styleTitleFocus} from './title-focus.mjs'
 import {getSurface} from './surface.mjs'
+import {flows} from './prose.mjs'
 import {arrange} from './spread.mjs'
 import {projectPixels,crosses} from './zoom.mjs'
+import {planLabels} from './figure-labels.mjs'
 import {colors,contrast} from './colors.mjs'
 import {applyType,alignFigures} from './type.mjs'
 import {markText} from './emphasis.mjs'
@@ -80,11 +82,48 @@ export function layoutSlide(s,i,t,theme='journal'){
     const height=fit.lines.length*fit.lead
     const top=y+(style.valign==='top'?0:style.valign==='bottom'?h-height:(h-height)/2)
     nodes.push({type:'text',name,raw,x,y:style.fill?y:top,w,h:style.fill?h:height,fill:style.fill,role,font:fontFor(role,t,raw),color:style.color||ink,align:style.align||'left',bold:style.bold??false,...fit})
+    if(style.valign==='top'||style.valign==='bottom')nodes.at(-1).valign=style.valign
     return height
   }
   function rule(x,y,x2,y2,color=t.line,thickness=1.3,arrow=false){nodes.push({type:'rule',x,y,x2,y2,color,thickness,arrow})}
+  function pageFoot(){
+    txt('Source',s.cite,margin,673,span-78,38,14.67,{min:13.33,maxRow:1,lh:1.21,color:muted})
+    txt('Page number',String(i+1),end-60,675,60,32,15.3,{min:13.33,align:'right',color:muted})
+  }
+  // Only a short, unadorned close can use the whole page as one reading group.
+  // Keep any supplied panels, notes, citations and authored geometry intact.
+  function shortClosing(){
+    if(s.kind!=='closing'||s.label||s.take||s.readouts||s.sideTitle||s.detail||s.focus||
+        s.body?.includes('\n')||s.title.split('\n').length>2||!/[\p{L}]{2,}/u.test(s.title)||
+        units(s.title)>34||units(s.body||'')>76)return false
+    const x=margin+32,w=span-64,lines=s.title.split('\n')
+    const size=Math.min(s.body?84:96,Math.max(66,(w-10)/Math.max(1,...lines.map(units))))
+    const hStyle={role:'display',min:52,lh:1.18,maxRow:lines.length,bold:!t.serif,valign:'top'}
+    const bStyle={role:'text',min:27,lh:1.32,maxRow:3,valign:'top'}
+    let heading,copy,bodySize
+    try{
+      if(s.titleFocus)heading=fitTitleFocus(s,t,w,255,size,hStyle.min,hStyle.lh,units)
+      else{
+        // Try the authored line count first. A longer phrase may wrap naturally.
+        try{heading=fitText(s.title,w,255,size,hStyle.min,hStyle.lh,hStyle.maxRow)}
+        catch{
+          if(lines.length>1)return false
+          hStyle.maxRow=2
+          heading=fitText(s.title,w,255,size,hStyle.min,hStyle.lh,2)
+        }
+      }
+      bodySize=Math.min(37,heading.fs*.55)
+      if(s.body)copy=fitText(s.body,w,159,bodySize,bStyle.min,bStyle.lh,bStyle.maxRow)
+    }catch{return false}
+    const hh=heading.lead*heading.lines.length,bh=copy?copy.lead*copy.lines.length:0
+    const gap=copy?Math.max(20,heading.fs*.36):0
+    const top=(s.cite?325:338)-(hh+gap+bh)/2
+    txt('Title',s.title,x,top,w,255,size,hStyle)
+    if(copy)txt('Body',s.body,x,top+hh+gap,w,159,bodySize,bStyle)
+    return true
+  }
   let pictureNumber=0
-  function picture(x,y,w,h,{media=s.image,alt=s.alt,crop,marks,locate}={}){
+  function picture(x,y,w,h,{media=s.image,alt=s.alt,crop,marks,locate,labels}={}){
     const sw=crop?.[2]??media.w,sh=crop?.[3]??media.h
     const ratio=Math.min(w/sw,h/sh)
     const pw=ratio*sw,ph=ratio*sh
@@ -102,6 +141,7 @@ export function layoutSlide(s,i,t,theme='journal'){
       return {name:'Figure '+pictureNumber+' mark '+(i+1),x:cx-radius,y:cy-radius,w:2*radius,h:2*radius,
         color,halo,stroke:Math.min(3,radius*.5),glow:Math.min(2,radius*.3)}
     })
+    if(labels)planLabels(pic,labels,crop,ratio,t,pictureNumber)
     nodes.push(pic)
   }
   function grid(x,y,cell,r,c,color,label){
@@ -284,8 +324,10 @@ export function layoutSlide(s,i,t,theme='journal'){
     const top=theme==='print'?146:160
     const short=units(s.title)<5.8&&!s.title.includes('\n')
     const isValue=/^[±+−≈-]?\d[\d.,，%％/: ×]*[A-Za-z\u4e00-\u9fff]{0,5}$/.test(s.title)
-    const valueFirst=isValue&&!!s.body
-    const titleSize=isValue?42:short?149:graphic?89:flipped?94:88
+    const valueFirst=isValue&&!!s.body&&s.titleFocus?.mode!=='inline'
+    // A short name uses the same title scale as the rest of the cover.
+    // Leave the selected typeface and an explicitly laid out spread alone.
+    const titleSize=isValue?42:graphic?89:flipped?94:88
     const intendedLines=s.title.split('\n').length
     let coverLines=3
     const coverMeasure=s.image&&letters.test(s.title) ? .92 : 1
@@ -300,8 +342,19 @@ export function layoutSlide(s,i,t,theme='journal'){
       txt('Cover value',s.title,x,top+277,tw,108,35.3,{role:'number',min:25,lh:1.3,color:a,bold:true,maxRow:1,valign:'top'})
     }else txt('Title',s.title,x,top,tw,short?243:278,titleSize,{role:isValue?'number':'display',min:isValue?30:46,lh:1.19,bold:!isValue&&!(s.image&&t.serif),maxRow:coverLines,measure:coverMeasure,valign:'bottom'})
     if(!graphic&&theme==='print')rule(x,127,x+tw,127,a,2)
-    if(!valueFirst)txt('Subtitle',s.body,x,top+(short?264:299),tw,116,short?46:28,{min:19,lh:1.33,bold:short,maxRow:short?2:3,valign:'top'})
+    if(!valueFirst&&s.body){
+      const dense=s.body.includes('\n')||units(s.body)>Math.min(18,tw/32)
+      const subtitleSize=short?32:28
+      const titleBottom=top+(short?243:278)
+      // A full sentence needs a little more air than a name or short label.
+      // Respect the byline and avoid pushing the supporting line down on its own.
+      const room=(s.byline?610:650)-titleBottom-116
+      const gap=Math.min(room,21+(dense?Math.round(subtitleSize*.45):0))
+      txt('Subtitle',s.body,x,titleBottom+gap,tw,116,subtitleSize,{min:19,lh:1.33,maxRow:3,valign:'top'})
+    }
     txt('Byline',s.byline,x,619,tw,55,22,{bold:true,min:16})
+  }else if(shortClosing()){
+    pageFoot()
   }else{
     const hasBody=!!s.body&&!['essay','closing','ledger'].includes(s.kind)
     const hasSide=!!(s.detail||s.sideTitle||s.focus||s.readouts)
@@ -486,10 +539,10 @@ export function layoutSlide(s,i,t,theme='journal'){
         break}
     }
     if(cap)txt('Finding',s.take,margin,tail+23,span,capH-23,24.7,{color:a,min:19.33,lh:1.38,maxRow:2,valign:'top'})
-    txt('Source',s.cite,margin,673,span-78,38,14.67,{min:13.33,maxRow:1,lh:1.21,color:muted})
-    txt('Page number',String(i+1),end-60,675,60,32,15.3,{min:13.33,align:'right',color:muted})
+    pageFoot()
   }
   applyType(s,nodes,t,i)
+  for(const n of nodes)if(flows(n,s.parts?.[n.partIndex]))n.nativeWrap=true
   markText(s,nodes,t)
   const surface=getSurface(s.surface??t.baseSurface,paper,theme==='mono')
   if(s.titleFocus)styleTitleFocus(s,t,nodes,surface)

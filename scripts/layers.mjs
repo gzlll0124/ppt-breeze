@@ -12,6 +12,8 @@ export function visible(s){
   for(const [i,p] of arr(s.parts).entries()){
     add('part.'+i,p.text);add('caption.'+i,p.caption)
     arr(p.items).forEach((k,j)=>add('drawing.'+i+'.'+j,k.text))
+    if(p.type==='image')arr(p.labels).forEach((k,j)=>add('label.'+i+'.'+j,k?.text))
+    if(p.type==='relations')arr(p.vertices).forEach((k,j)=>add('vertex.'+i+'.'+j,k?.label))
   }
   function strings(obj,prefix){
     if(typeof obj==='string')return add(prefix,obj)

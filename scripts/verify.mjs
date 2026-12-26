@@ -1,4 +1,6 @@
 import {verifyLattices} from './lattice.mjs'
+import {verifyRelations} from './relations.mjs'
+import {verifyGuides} from './figure-labels.mjs'
 import {checkBackground} from './surface.mjs'
 /* Verify the XML actually serialized by ppt-breeze. The supported subset is the
    generated package, not arbitrary third-party PowerPoint documents. */
@@ -199,7 +201,7 @@ function verifyMark(shape,mark,label){
 async function verifyPictures(z,rels,tree,plan,msg){
   const pics=children(tree,'p:pic')
   const intended=plan.nodes.filter(v=>v.type==='picture')
-  const marks=new Set()
+  const marks=new Set(),overlays=[]
   check(pics.length===intended.length&&descendants(tree,'p:pic').length===pics.length,msg+'图片数量不一致')
   for(const [i,v] of intended.entries()){
     const pic=pics[i],label=msg+'第 '+(i+1)+' 幅插图'
@@ -212,6 +214,11 @@ async function verifyPictures(z,rels,tree,plan,msg){
       const shape=tree.children[index+1+j]
       verifyMark(shape,mark,label+'第 '+(j+1)+(mark.shape==='rect'?' 个放大框':' 个圈点'))
       marks.add(shape)
+    }
+    if(v.guideGroup){
+      const g=tree.children[index+1+(v.marks?.length||0)]
+      check(g?.tag==='p:grpSp'&&descendants(g,'p:cNvPr')[0]?.a.name===v.guideGroup.name,label+'引线标注没有跟随对应图片')
+      overlays.push(g)
     }
     check(child(child(pic,'p:nvPicPr'),'p:cNvPr')?.a.descr===v.alt,label+'替代文字不一致')
     const fill=child(pic,'p:blipFill'),blip=child(fill,'a:blip')
@@ -231,9 +238,12 @@ async function verifyPictures(z,rels,tree,plan,msg){
   }
   const rings=descendants(tree,'p:sp').filter(sp=>child(child(sp,'p:spPr'),'a:prstGeom')?.a.prst==='ellipse')
   const dots=plan.nodes.filter(n=>n.type==='lattice').reduce((m,n)=>m+n.dots.filter(v=>v.shape==='dot').length,0)
+  const circles=plan.nodes.filter(n=>n.type==='relations').flatMap(n=>n.vertices)
+    .reduce((a,v)=>a+(v.shape==='circle'?(v.marker?2:1):0),0)
   const frames=intended.reduce((sum,v)=>sum+(v.zoom?2:0),0)
-  check(rings.length===marks.size-frames+dots,msg+'圈点数量不一致')
-  return {count:pics.length,marks}
+  const keys=plan.nodes.filter(v=>v.type==='legend'&&v.labels[0].circle).length
+  check(rings.length===marks.size-frames+dots+circles+keys,msg+'圈点数量不一致')
+  return {count:pics.length,marks,exempt:new Set([...marks,...overlays])}
 }
 function fontCheck(r,face,italic,msg){
   const props=child(r,'a:rPr')
@@ -274,8 +284,29 @@ function readRun(r,fail){
 }
 // A cleared selection must also clear its formatting in the exported file.
 // Compare all text, merging adjacent runs split only for font fallback.
-function verifyTextStyle(body,v,msg){
-  const paragraphs=children(body,'a:p')
+import {asParagraph} from './prose.mjs'
+function verifyTextStyle(shape,v,msg){
+  const body=child(shape,'p:txBody'),pr=child(body,'a:bodyPr')
+  const paragraphs=children(body,'a:p'),mode=pr?.a.wrap
+  verifyFrame(shape,v,msg+v.name)
+  const reason=msg+'正文的自动换行被更改'
+  check(children(shape,'p:txBody').length===1&&children(body,'a:bodyPr').length===1&&
+    !descendants(body,'a:br').length,reason)
+  // A legacy fixed build must retain its exact authored or calculated row
+  // boundaries. A current single paragraph must really wrap in PowerPoint.
+  if(v.nativeWrap&&mode==='square'){
+    check(pr.a.anchor===({top:'t',bottom:'b'}[v.valign]||'ctr'),msg+'正文的垂直对齐不符')
+    v=asParagraph(v)
+  }else check(mode==='none'&&(!v.nativeWrap||paragraphs.length===v.lines.length),reason)
+  if(v.nativeWrap){
+    const pts=n=>String(Math.round(n*1.5)*50)
+    for(const par of paragraphs){
+      const ln=descendants(par,'a:lnSpc')
+      check(ln.length===1&&ln[0].children.length===1&&child(ln[0],'a:spcPts')?.a.val===pts(v.lead),
+        msg+'正文行距与原稿不一致')
+      check(children(par,'a:r').every(r=>child(r,'a:rPr')?.a.sz===pts(v.fs)),msg+'正文字号与原稿不一致')
+    }
+  }
   const fail=msg+'局部强调与原稿不一致 '+v.name
   if(!v.runs)check(!descendants(body,'a:highlight').length,msg+'出现了未指定的局部底色')
   const expected=v.runs||v.lines.map(text=>[{text,color:v.color,bold:v.bold}])
@@ -524,9 +555,11 @@ export async function verify(input,doc,JSZip){
     const tree=child(child(xml,'p:cSld'),'p:spTree')
     check(tree,msg+'缺少幻灯片内容')
     check(!inspectPage(pages[i]).length,msg+'有相交元素或越界')
-    checkBackground(await z.file(path).async('string'),pages[i],msg)
-    const sketches=verifySketches(await z.file(path).async('string'),pages[i],msg)
-    for(const name of verifyLattices(await z.file(path).async('string'),pages[i],msg))sketches.add(name)
+    const markup=await z.file(path).async('string')
+    checkBackground(markup,pages[i],msg)
+    const sketches=verifySketches(markup,pages[i],msg)
+    for(const verifyGroups of [verifyLattices,verifyRelations,verifyGuides])
+      for(const name of verifyGroups(markup,pages[i],msg))sketches.add(name)
     const expectedCells=pages[i].nodes.filter(v=>v.type==='cell')
     if(expectedCells.length){
       const cells=descendants(tree,'p:grpSp').filter(g=>!sketches.has(descendants(g,'p:cNvPr')[0]?.a.name)).flatMap(g=>children(g,'p:sp'))
@@ -543,11 +576,11 @@ export async function verify(input,doc,JSZip){
     pictures+=result.count
     drawings+=result.marks.size
     verifyRules(tree,pages[i],msg)
-    verifyBounds(tree,width,height,msg,result.marks,sketches,pages[i])
+    verifyBounds(tree,width,height,msg,result.exempt,sketches,pages[i])
     const math=verifyEquations(tree,pages[i],msg)
     equations+=math.size
-    const shapes=children(tree,'p:sp').filter(node=>!math.has(node)).map(node=>child(node,'p:txBody')).filter(Boolean)
-    const visible=shapes.map(n=>compact(textOf(n)))
+    const shapes=children(tree,'p:sp').filter(node=>!math.has(node)&&child(node,'p:txBody'))
+    const visible=shapes.map(n=>compact(textOf(child(n,'p:txBody'))))
     const intended=pages[i].nodes.filter(v=>v.type==='text')
     check(visible.length===intended.length,msg+'文字框数量不一致')
     for(const [j,v] of intended.entries()){
@@ -561,6 +594,11 @@ export async function verify(input,doc,JSZip){
         texts+=labels;drawings+=v.layers.length-labels
       }
       if(v.type==='lattice')drawings+=v.dots.length+v.edges.length
+      if(v.type==='legend'||v.guideGroup){texts+=v.labels.length;drawings+=v.labels.length}
+      if(v.type==='relations'){
+        texts+=v.vertices.length
+        drawings+=v.vertices.length+v.vertices.filter(n=>n.marker).length+v.edges.length
+      }
       if(['cell','rule','bar'].includes(v.type))drawings++
     }
     if(s.rows){verifyTable(tree,s.rows,msg,pages[i].nodes.find(n=>n.type==='table'),t);tables++}
