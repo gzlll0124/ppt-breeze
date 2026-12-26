@@ -60,7 +60,7 @@ export function critique(input,firstLook=[],spec=undefined){
       if(s.parts.some(v=>v.type==='text'&&/\d/.test(v.text)&&v.size>=title.size))
         report('P1','type-scale','数字层级','数字字号达到或超过标题。','数值先于比较条件进入视野。','仅缩小过大的数字，保留原文字和单位。',true)
     }
-    if(s.label&&/[A-Z]{4,}/.test(s.label)&&d.slides.filter(v=>v.label).length===1&&d.slides.length>1)
+    if(s.label&&!/^(?:overview|key insights?|key takeaways?|highlights?)[:.]?$/i.test(s.label.trim())&&/[A-Z]{4,}/.test(s.label)&&d.slides.filter(v=>v.label).length===1&&d.slides.length>1)
       report('P3','label','小节标识','只有本页出现全大写英文标识。','可能没有承担导航作用。','保留会议信息，考虑将装饰眉标移入出处。')
     let plan
     try{plan=layoutSlide(s,i,t,d.theme)}

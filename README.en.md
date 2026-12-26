@@ -60,6 +60,8 @@ Prefer Title Case for new English slide titles. Keep the spelling of names, quot
 
 ## What to look for
 
+Read the titles alone. The findings should carry a research talk from its opening problem to an answer. Keep a genuine question when the audience needs to make a choice. Remove redundant banners and labels, then check the shape and spacing of equations at presentation size. Set `"paper":"warm"` or `"paper":"gray"` at the top of a story to try a subtle tint. White remains the default.
+
 ![The opening slides of the Willow talk and the Chinese theater training exercise.](assets/two-talks.png)
 
 ![A keyed device diagram, a hand-drawn decoding protocol, a native grouped bar chart, and a lifetime plot with individual error bars.](assets/pages.png)
@@ -113,6 +115,8 @@ In the contact sheet, select `并排看首尾` to see just the opening and closi
 Check for captions that repeat what the viewer can already see and labels that interrupt a thought. Keep each unit beside its axis. If several paragraphs stop short in the same column, inspect the rendered text before widening anything. An illustrated page can use [a short gradient](references/turns.md#让纸色沿一边平缓变化) to bring the paper tone up to the edge of the artwork.
 
 ## Scope and verification
+
+[Data and privacy](PRIVACY.md)
 
 The agent reads and edits the material. Scripts handle export, selected arithmetic checks, geometric checks and comparison of the generated package with its source. They cannot decide what the paper proves. Slides allow one native chart each. Column and line charts support two to four series on shared axes. Numeric XY plots and horizontal uncertainty plots use a single series. Office Math covers common fractions, scripts and operators. Changes made in PowerPoint do not write back to source JSON.
 

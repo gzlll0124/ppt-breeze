@@ -142,5 +142,5 @@ export function compileStory(input){
     if((['chart','table','metric'].includes(s.kind)||s.rows||s.chart)&&!(s.cite||s.link))throw Error('第 '+(i+1)+' 页必须给出数字出处或注明模拟算例。')
     return s
   })
-  return normalize({version:1,title:input.title,theme:input.theme||'journal',color:input.color,typography:input.typography??(input.theme==='study'?'folio':undefined),palette:input.palette,surface:input.surface,faces:input.faces,language:input.language,slides})
+  return normalize({version:1,title:input.title,theme:input.theme||'journal',color:input.color,typography:input.typography??(input.theme==='study'?'folio':undefined),palette:input.palette,paper:input.paper,surface:input.surface,faces:input.faces,language:input.language,slides})
 }

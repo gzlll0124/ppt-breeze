@@ -250,9 +250,11 @@ export function normalize(doc){
   const color=doc.color?str(doc.color,7).replace(/^#/,'').toUpperCase():''
   if(color&&!/^[A-F0-9]{6}$/.test(color))throw Error('配色请用六位十六进制色值，例如 #83B7F4')
   const palette=normalizePalette(doc.palette)
+  const {paper}=doc
+  if(paper!==undefined)assert(['white','warm','gray'].includes(paper),'paper 应选 white、warm 或 gray')
   const faces=pickVoices(doc.faces),language=languageTag(doc.language)
   const typography=selectType(doc.typography)??(faces?'folio':undefined)
-  return {version:1,title,theme,...(doc.surface!==undefined?{surface:parseSurface(doc.surface)}:{}),...(language?{language}:{}),...(faces?{faces}:{}),...(typography?{typography}:{}),...(color?{color}:{}),...(Object.keys(palette).length?{palette}:{}),slides:doc.slides.map((v,i)=>{
+  return {version:1,title,theme,...(paper?{paper}:{}),...(doc.surface!==undefined?{surface:parseSurface(doc.surface)}:{}),...(language?{language}:{}),...(faces?{faces}:{}),...(typography?{typography}:{}),...(color?{color}:{}),...(Object.keys(palette).length?{palette}:{}),slides:doc.slides.map((v,i)=>{
     try{
       const s=normalizeSlide(v)
       if(s.chart?.groupColors)resolveGroups(palette.groups,s.chart,theme)

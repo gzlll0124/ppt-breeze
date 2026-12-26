@@ -144,6 +144,24 @@ export function planEquation(p,color,index){
   return {type:'equation',name:'Equation '+(index+1),tree,raw:linearEquation(tree),x,y,w,h,fs,align:p.align,color}
 }
 
+// The estimated ink can occupy much less of a wide Office frame. Only flag
+// close neighbours at the ink edge. A real baseline still needs a render.
+export function equationSpace(v,words){
+  const box=extent(v.tree),w=box.w*v.fs,h=box.h*v.fs
+  const x=v.x+(v.w-w)*({left:0,center:.5,right:1}[v.align]),y=v.y+(v.h-h)/2
+  for(const t of words){
+    if(t.type!=='text'||t.name==='Title'||!['Annotation','Subtitle','Body'].includes(t.name))continue
+    const gap=Math.min(t.fs,v.fs)*.4
+    const dx=Math.max(t.x-x-w,x-t.x-t.w),dy=Math.max(t.y-y-h,y-t.y-t.h)
+    // Side by side, only the touching text alignment is informative. A
+    // paragraph box often extends far beyond its last word.
+    const facing=t.x>=x+w?t.align==='left':t.align==='right'
+    if((dy<0&&facing&&dx>=0&&dx<gap)||(dx<0&&dy>=0&&dy<gap&&t.w<=2*w)){
+      return {part:t.partIndex,side:dx>=0?'水平':'上下',gap:Math.round(Math.max(dx,dy))}
+    }
+  }
+}
+
 function mathML(n){
   const render=mathML
   switch(n.kind){

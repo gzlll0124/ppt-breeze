@@ -34,7 +34,14 @@ function baseColors(d){
 // theme is unchanged, with no automatic recoloring based on digit patterns.
 export function colors(d){
   const extra={...(d.surface?{baseSurface:d.surface}:{}),...(d.language?{language:d.language}:{}),...(d.faces?{faces:d.faces}:{})}
+  const paper={white:'FFFFFF',warm:'FCFAF5',gray:'F6F7F8'}[d.paper]
   const base={...baseColors(d),typography:d.typography,...extra}
+  if(paper){
+    base.paper=paper
+    base.accent=foreground(base.accent,[paper])
+    base.muted=foreground(base.muted,[paper])
+    if(base.semantic)base.second=base.accent
+  }
   const selected=(k,def)=>{
     const x=d.palette?.[k]
     return typeof x==='string'&&/^#?[a-f0-9]{6}$/i.test(x)?x.replace(/^#/,'').toUpperCase():def
@@ -44,7 +51,8 @@ export function colors(d){
     return x
   }
   if(d.theme==='mono'){
-    const gray=themes.mono
+    // Preserve neutral handouts when the author requests a warm paper.
+    const gray={...themes.mono,paper:{warm:'FAFAFA',gray:'F7F7F7'}[d.paper]||'FFFFFF'}
     return {...gray,...extra,typography:d.typography,number:gray.ink,highlight:'E4E4E4',table:gray.accent,groups:d.palette?.groups,
       first:'CCCCCC',second:gray.accent,division:'DDDDDD',neutral:'D7D7D7',mono:true}
   }

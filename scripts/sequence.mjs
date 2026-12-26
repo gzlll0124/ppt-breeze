@@ -2,6 +2,7 @@
 // style score. Measurements use laid-out objects, not names of page presets.
 import {titleTrial} from './title-case.mjs'
 import {units} from './model.mjs'
+import {equationSpace} from './equations.mjs'
 import {subjectIndex,reuseNotes} from './subjects.mjs'
 
 const trim=t=>String(t||'').normalize('NFC').replace(/\s+/gu,' ').trim()
@@ -62,6 +63,39 @@ function summarize(slide,plan,index,imageId){
   small:body<12&&!visual.length&&!items.some(v=>['cell','bar','rule'].includes(v.type)),
   key:JSON.stringify([read,items.filter(v=>v.type==='picture').map(q=>[imageId(q.image),q.crop,q.marks]),items.filter(v=>v.type==='rule'&&(v.arrow||(v.x!==v.x2&&v.y!==v.y2))).map(v=>[v.x,v.y,v.x2,v.y2,v.arrow]),slide.flow,slide.waffle,slide.matrix,items.filter(v=>v.type==='table').map(v=>[v.emphasisRow,v.emphasis]),slide.parts?.filter(p=>p.type==='sketch'),slide.chart,slide.emphasis,slide.emphasisRow,slide.emphasisColumn])}
 }
+// Flag structure, never rewrite the speaker's claim. A real audience
+// question, quotation or legend may be the entire purpose of this page.
+const generic=/^(?:研究背景|实验结果|研究方法|数据分析|核心发现|关键洞察|总结|overview|key insights?|takeaways?|results?|findings|analysis|method(?:s|ology)?|summary)$/iu
+const sticker=/^(?:(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)(?:\p{Emoji_Modifier}|\uFE0F|\u200D)?\s*){1,5}$/u
+const badge=/^(?:overview|key insights?|key takeaways?|highlights?|核心观点|重点提示|关键洞察|本页小结)$/iu
+const labelText=t=>trim(t).replace(/[：:。.!！]$/u,'').trim()
+function editorialCues(s,p,plan,report){
+  if(!plan)return
+  const data=['chart','table','metric','compare'].includes(s.kind)||plan.nodes.some(v=>['chart','interval','table'].includes(v.type))
+  const text=plan.nodes.filter(v=>v.type==='text'&&!['Source','Page number'].includes(v.name))
+  const title=labelText(p.title)
+  if(s.kind!=='cover'&&data&&(/[?？]$/u.test(title)||generic.test(title))){
+    report(p,p,'title-claim','标题与结果','「'+p.title.slice(0,60)+'」下方已有对照数据。','只读标题时可能漏掉结果。','研究或决策页写清谁和谁相比、结果如何。原题、引语和需要现场作答的练习可以保留。')
+  }
+  const token=text.find(v=>v.name!=='Title'&&(badge.test(labelText(v.raw))||sticker.test(trim(v.raw))))
+  if(token)report(p,p,'ornament','短标签','有独立的「'+trim(token.raw).slice(0,28)+'」。','额外的视觉落点可能争夺注意力。','遮住后仍能理解就删去。保留有用途的导航、图例和被讨论的符号。','P3')
+  // Keep punctuation inside a statement: 1.2 and 12, or 1–2 and 12,
+  // cannot be treated as the same result. A short name may be a series key.
+  const phrase=/\p{L}+\s+\p{L}+/u.test(title)||(title.match(/\p{Script=Han}/gu)||[]).length>=5
+  const echo=phrase&&text.find(v=>['Subtitle','Annotation','Body'].includes(v.name)&&labelText(heading(v.raw))===title)
+  if(echo)report(p,p,'title-echo','重复文案','有一处说明与页题相同。','同一结论出现两遍，挤占了证据空间。','若没有对读或演示用途，去掉复述，重新安排图文距离。','P3')
+  const equations=plan.nodes.filter(v=>v.type==='equation')
+  if(!equations.length)return
+  const head=text.find(v=>v.name==='Title')
+  if(head&&equations.some(v=>v.fs>head.fs*1.15)&&text.some(v=>v.name!=='Title'))
+    report(p,p,'equation-scale','公式字号','公式字号明显大于有配文的页题。','可能盖过解释和条件。','先试与邻文接近的字号，分式单独留足高度。如果本页重点就是推导，可保持大式子。','P3')
+  for(const v of equations){
+    const near=equationSpace(v,text)
+    if(!near)continue
+    report(p,p,'equation-gap','公式与说明',v.name+' 和相邻说明的'+near.side+'间距估计只有 '+near.gap+' 像素。','公式和说明可能粘连。','复看放映图。拉开公式与说明的距离，行内式对正文基线，分式对数学中轴。','P3')
+    break
+  }
+}
 function streak(rows,compare,min,act){
  for(let i=0;i<rows.length;){
    let j=i+1
@@ -89,6 +123,7 @@ export function sequenceReview(slides,plans){
  })
  streak(pages,(a,b)=>a.recite&&b.recite,2,(a,b)=>report(a,b,'recite','讲稿与画面','讲稿与一段或整页可见文字相同。','现场说明可能没有补充信息。','若不是朗读训练或逐字引述，补一个原因、演示动作、停顿或连接下一页的问法。'))
  for(const [k,p] of pages.entries()){
+   editorialCues(slides[k],p,plans[k],report)
    if(p.view==='封面'||p.view==='未排出')continue
    if(p.cramped)report(p,p,'small-copy','投影可读性','有 '+p.cramped+' 处多行正文小于 19 设计像素。','投影时可能先失去解释文字。','先缩短长句、放大主要证据或拆页，再考虑减字号。','P3')
    if(p.tail?.length)report(p,p,'orphan','行尾','自动换行留下「'+p.tail[0].slice(0,16)+'」单独一行。','行尾可能过碎。','略调行宽或改短前一句，复看实机。','P3')
@@ -109,7 +144,7 @@ export function titleList(pages){
 }
 export function readingMap(seq){
  const escape=s=>String(s).replace(/([\\|*_<>$`[\]])/g,'\\$1')
- const rows=['# 整稿连读','','沿标题读一遍，检查每页新增的意思和结尾是否回答了开场。再对照放映图，按口头顺序讲一次。','','| 页 | 标题 | 主要构图 |','| --- | --- | --- |']
+ const rows=['# 整稿连读','','先遮住画面，只读页题。能否复述问题、证据和结论？结果页若仍需读图才知道谁高谁低，先改标题。现场练习可保留提问。','','| 页 | 标题 | 主要构图 |','| --- | --- | --- |']
  for(const p of seq.pages)rows.push('| '+p.page+' | '+escape(p.title)+' | '+p.view+' |')
  if(seq.pages.some(p=>p.titleTrial))rows.push('',...titleList(seq.pages))
  if(seq.subjects?.length){

@@ -56,7 +56,7 @@ ppt-breeze 是一款制作演示文稿的 Codex 技能。你可以用它把论�
 ## 一套演示怎样做出来
 
 1. **读材料。** 先确定听众要做的判断，分开记录事实、计算、假设和建议。
-2. **连读标题。** 每页只推进一个问题，结论旁边放最能说明它的证据。结尾用同一问题下的证据作答。新写的英文题名优先用 Title Case，专名与单位保留原样。
+2. **连读标题。** 研究和决策页把发现写进标题，读完各页题目就能复述论证。练习可保留真正需要作答的问题。结尾用同一问题下的证据作答。新写的英文题名优先用 Title Case，专名与单位保留原样。
 3. **精简正文。** 页面保留结论、关键数字和必要条件。来源最多一行，推导、技术约定和误差来源放在备注。需要长篇解释才能成立的对照，换成条件一致的比较。
 4. **用真材料试排。** 先看封面、最难的内页和结尾。先让听众找到图中要看的位置，再解释含义。比较字形、行长、纸色与图文距离，按需要安排停顿。
 5. **逐页设计。** 按内容决定构图。流程图标出关键步骤，数据图尽量保留工作簿。先做完整静态页，再给确实需要分步讲解的地方安排点击。
@@ -86,6 +86,8 @@ node scripts/ppt-breeze.mjs compose assets/coach.story.json seat-demo
 读到 `Can We Sit`，视线移向座位图。再读 *Together?*，要找的就从空座变成了连座。这个停顿用了 [titleFocus](references/style.md#用-titlefocus-试排)。两行仍在同一个可编辑的标题框里。遇到适合一口气说完的题名，就保留单行。
 
 ## 为什么这样排
+
+**让画面有主次。** 没有定位作用的小标签、重复标题的横幅和装饰图标可以省掉。公式按字形和邻文试排，保留图片比例。可在故事稿顶层写 `"paper":"warm"` 试微暖米白，或用 `"paper":"gray"` 试浅灰白。也可保留默认白底。见[纸色与字体](references/style.md#先定纸色)。
 
 ![组会稿第 3、4、6、7 页。图例、手绘流程、原生分组柱图和逐点误差棒。](assets/pages.png)
 
@@ -159,6 +161,8 @@ node scripts/ppt-breeze.mjs check revised/deck.json revised/slides.pptx
 本地出稿已用 Node.js 18.0.0 试跑。两份样稿在同一台 Windows 电脑上用 PowerPoint 16 和 WPS 12 导出复核。换电脑时应检查字体替换和动画播放。安装包不含开发测试。含 `tests/` 的源码目录可用较新的 Node.js 运行 `node --test`，另用 `python -B -X utf8 tests/test_extract_figures.py` 测试提图。
 
 ## 参考与依赖
+
+[数据与隐私说明](PRIVACY.md)
 
 感谢 [PPT Master](https://github.com/hugohe3/ppt-master) 的分阶段交付与[关系规划](https://github.com/hugohe3/ppt-master/blob/v7.4.0/skills/ppt-master/references/plan-core.md)、[Taste Skill](https://github.com/Leonxlnx/taste-skill) 的视觉取舍、[Hallmark](https://github.com/Nutlope/hallmark) 对字形与留白的重视、[Frontend Slides](https://github.com/zarazhangrui/frontend-slides) 的试排思路和 [Impeccable](https://github.com/pbakaus/impeccable) 的独立审稿与打磨思路。ppt-breeze 独立实现稿件、排版和核验流程，可单独使用。
 

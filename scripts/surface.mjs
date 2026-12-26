@@ -59,5 +59,9 @@ export function checkBackground(xml,page,msg){
   const s=xml.match(/<p:bg>[\s\S]*?<\/p:bg>/g)||[]
   if(page.surface){
     if(s.length!==1||s[0]!==surfaceXml(page.surface))throw Error(msg+' 背景色、渐变范围或方向不一致')
-  }else if(s.some(t=>t.includes('<a:gradFill')))throw Error(msg+' 出现未指定渐变')
+  }else{
+    if(s.some(t=>t.includes('<a:gradFill')))throw Error(msg+' 出现未指定渐变')
+    const fill=s[0]?.match(/<a:solidFill>\s*<a:srgbClr val="([0-9A-Fa-f]{6})"\s*\/>\s*<\/a:solidFill>/)
+    if(s.length!==1||fill?.[1].toUpperCase()!==page.paper)throw Error(msg+' 纸色与工作稿不一致')
+  }
 }

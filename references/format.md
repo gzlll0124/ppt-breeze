@@ -32,7 +32,7 @@ node scripts/ppt-breeze.mjs embed sketch.jpg image.json
 ]}
 ```
 
-顶层支持 1 至 120 页。`theme` 选 study、journal、index、print、mono。`color` 为可选六位十六进制强调色。默认使用白底，可用 `surface` 调整页面底色。改色后复核文字与背景的对比度。原始手稿的像素颜色不变。脚本默认主题 journal，技术稿请显式设 study。
+顶层支持 1 至 120 页。`theme` 选 study、journal、index、print、mono。`color` 为可选六位十六进制强调色。顶层 `paper` 可选 `white`（默认）、`warm` 或 `gray`，详见[纸色](style.md#先定纸色)。用 `surface` 从纸色向指定方向渐变。改色后复核文字与背景的对比度。原始手稿的像素颜色不变。脚本默认主题 journal，技术稿请显式设 study。
 
 页级必填 `kind`、`title`。`body` 写正文或副题，`label` 为可选小节名，`notes` 写讲稿，`cite` 写简短来源，`link` 写完整 http(s) 链接。正文标题宜短。换行用 JSON 的 `\n`。`variant` 为 0 或 1，在布局有可替换的结构时换边。
 

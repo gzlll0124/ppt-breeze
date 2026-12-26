@@ -1,6 +1,6 @@
 // Observations are author judgments. No aesthetic score and no inference
 // of meaning from keyword similarity, bounding-box area or subject names.
-const designCodes=new Set(['optical-balance','rhythm','orphan','pace','small-copy','type-scale','gutter','label','emphasis-density','reuse','route','placement'])
+const designCodes=new Set(['optical-balance','rhythm','orphan','pace','small-copy','type-scale','gutter','label','emphasis-density','reuse','route','placement','ornament','equation-gap','equation-scale'])
 export function trackFor(f){
   if(f.track==='art'||f.track==='logic')return f.track
   return designCodes.has(f.code)?'art':'logic'

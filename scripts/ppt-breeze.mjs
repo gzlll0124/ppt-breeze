@@ -17,7 +17,7 @@ const [cmd,src,...tail]=process.argv.slice(2)
 const out=cmd==='demo'?undefined:tail[0]
 const flags=cmd==='demo'?tail:tail.slice(1)
 const {PptxGenJS,JSZip}=lib
-const help='node scripts/ppt-breeze.mjs demo <new-folder> | compose <story.json> <new-folder> [--image <file.jpg|png>]... | extract <file.docx|file.pptx> <out.md> | build <deck.json|notes.md|notes.txt> <new-folder> | layers <story.json|deck.json> | check <deck.json> [file.pptx] | embed <file.jpg|png> <image.json> | present <deck.json> <beats.json> <new-folder> | check-present <deck.json> <beats.json> <folder> | critique <deck.json> <new-folder> [--pptx <slides.pptx>] [--observations <notes.json>] [--brief <brief.json>] [--renders <dir>] [--beats <beats.json>] | polish <deck.json> <new-folder> [--review <critique.json>] [--pages 1,4-6]\n  demo / compose / build: [--theme study|journal|index|print|mono] [--color 72B5FF] [--typography folio|journal|lecture]'
+const help='node scripts/ppt-breeze.mjs demo <new-folder> | compose <story.json> <new-folder> [--image <file.jpg|png>]... | extract <file.docx|file.pptx> <out.md> | build <deck.json|notes.md|notes.txt> <new-folder> | layers <story.json|deck.json> | check <deck.json> [file.pptx] | embed <file.jpg|png> <image.json> | present <deck.json> <beats.json> <new-folder> | check-present <deck.json> <beats.json> <folder> | critique <deck.json> <new-folder> [--pptx <slides.pptx>] [--observations <notes.json>] [--brief <brief.json>] [--renders <dir>] [--beats <beats.json>] | polish <deck.json> <new-folder> [--review <critique.json>] [--pages 1,4-6]\n  demo / compose / build: [--theme study|journal|index|print|mono] [--color 72B5FF] [--paper white|warm|gray] [--typography folio|journal|lecture]'
 async function save(file,data){
   await fs.mkdir(path.dirname(file),{recursive:true})
   await fs.writeFile(file,data,{flag:'wx'})
@@ -106,7 +106,7 @@ async function run(){
       continue
     }
     if(k==='--image'&&cmd==='compose')pictures.push(v)
-    else if(k==='--theme'||k==='--color'||k==='--typography')selected[k.slice(2)]=v
+    else if(k==='--theme'||k==='--color'||k==='--paper'||k==='--typography')selected[k.slice(2)]=v
     else throw Error(help)
   }
   let d,extras={}
