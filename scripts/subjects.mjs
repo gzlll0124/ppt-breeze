@@ -21,7 +21,7 @@ export function subjectIndex(slides,plans){
     const slide=slides[i]
     for(const n of plans[i]?.nodes||[]){
       if(!Object.hasOwn(kinds,n.type))continue
-      const p=slide.parts?.[n.partIndex],name=p?.subject
+      const p=slide.parts?.[n.partIndex],name=p?.subject??(n.zoom?slide.parts.find(q=>q.id===n.zoom.of)?.subject:undefined)
       let id,state,caption
       if(n.type==='picture'){
         id=serial(n.image)

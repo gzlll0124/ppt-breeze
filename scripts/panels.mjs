@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto'
 import {lstat,mkdir,readFile,realpath,stat,writeFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
 import path from 'node:path'
+import {checkXmp,orientationError,inspectPng,inspectJpeg} from './image-header.mjs'
 
 const require=createRequire(import.meta.url)
 const usage='node scripts/panels.mjs manifest.json <新目录>'
@@ -12,87 +13,10 @@ const check=(ok,msg)=>{if(!ok)throw Error(msg)}
 const hash=data=>createHash('sha256').update(data).digest('hex')
 const list=a=>Array.isArray(a)&&a.length>0
 const vector=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isSafeInteger)
-const pngMagic=Buffer.from('89504e470d0a1a0a','hex')
-const orientationError='图像含旋转、镜像或无效的方向元数据。请先将副本转正并清除方向标记，再按副本量取裁框。'
-
 function fields(obj,keys,where){
   check(obj&&typeof obj==='object'&&!Array.isArray(obj)&&
     Object.keys(obj).length===keys.length&&keys.every(k=>Object.hasOwn(obj,k)),
     where+' 需要且仅接受 '+keys.join('、'))
-}
-
-// JPEG APP1 Exif and PNG eXIf both carry a TIFF IFD0. Do not use display-oriented
-// coordinates as raw coordinates, even when a mirror leaves the size unchanged.
-function checkExif(t){
-  const order=t.toString('latin1',0,2)
-  check(t.length>=8&&['II','MM'].includes(order),orientationError)
-  const u16=i=>order==='II'?t.readUInt16LE(i):t.readUInt16BE(i)
-  const u32=i=>order==='II'?t.readUInt32LE(i):t.readUInt32BE(i)
-  const offset=u32(4)
-  check(u16(2)===42&&offset>=8&&offset+2<=t.length,orientationError)
-  const count=u16(offset)
-  check(offset+2+12*count+4<=t.length,orientationError)
-  for(let k=0;k<count;k++){
-    const i=offset+2+12*k
-    if(u16(i)===0x112)check(u16(i+2)===3&&u32(i+4)===1&&u16(i+8)===1,orientationError)
-  }
-}
-function checkXmp(data){
-  // A second orientation hint in an XMP packet would be ambiguous after stripping.
-  const xml=data.toString('utf8')
-  check(!/\bOrientation\s*(?:=|>)/i.test(xml),orientationError)
-}
-function inspectPng(b){
-  check(b.length>=33&&b.subarray(0,8).equals(pngMagic)&&b.readUInt32BE(8)===13&&
-    b.toString('ascii',12,16)==='IHDR','扩展名与内容不符或 PNG 头损坏')
-  for(let i=8;i+12<=b.length;){
-    const n=b.readUInt32BE(i),type=b.toString('ascii',i+4,i+8)
-    check(i+12+n<=b.length,'PNG 数据不完整')
-    const data=b.subarray(i+8,i+8+n)
-    if(type==='eXIf')checkExif(data)
-    if(type==='iTXt'||type==='tEXt')checkXmp(data)
-    check(type!=='acTL','仅支持静态 PNG')
-    if(type==='IEND')return {size:[b.readUInt32BE(16),b.readUInt32BE(20)]}
-    i+=n+12
-  }
-  throw Error('PNG 缺少 IEND')
-}
-
-function inspectJpeg(b){
-  check(b.length>=4&&b.readUInt16BE(0)===0xffd8,'扩展名与内容不符或 JPEG 头损坏')
-  let frame
-  for(let i=2;i<b.length;){
-    check(b[i]===255,'JPEG 标记损坏')
-    while(b[i]===255)i++
-    const marker=b[i++]
-    if(marker===0xda&&frame)return frame
-    check(i+2<=b.length,'JPEG 头不完整')
-    const n=b.readUInt16BE(i)
-    check(n>=2&&i+n<=b.length,'JPEG 标记长度错误')
-    const data=b.subarray(i+2,i+n)
-    i+=n
-    if(marker===0xe1){
-      if(data.toString('latin1',0,4)==='Exif'){
-        check(data.length>=6&&data.readUInt16BE(4)===0,orientationError)
-        checkExif(data.subarray(6))
-      }else checkXmp(data)
-    }
-    if(marker<0xc0||marker>0xc2)continue
-    const count=data[5]
-    check(!frame&&data[0]===8&&count>0&&data.length===6+3*count,'JPEG 帧头或位深不支持')
-    const size=[data.readUInt16BE(3),data.readUInt16BE(1)]
-    const mcu=[8,8]
-    for(let k=0;k<count;k++){
-      const hv=data[7+3*k],h=hv>>4,v=hv&15
-      check(h>=1&&h<=4&&v>=1&&v<=4,'JPEG 采样因子错误')
-      if(count>1){
-        mcu[0]=Math.max(mcu[0],8*h)
-        mcu[1]=Math.max(mcu[1],8*v)
-      }
-    }
-    frame={size,mcu}
-  }
-  throw Error('缺少支持的 JPEG 帧或扫描数据')
 }
 
 async function crop(bytes,{size:[w,h],mcu},[left,top,width,height]){

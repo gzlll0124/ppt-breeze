@@ -92,10 +92,11 @@ function related(rels,id,type,folder,msg){
   return 'ppt/'+target
 }
 function verifyRules(tree,plan,msg){
-  const rules=children(tree,'p:sp').map(s=>child(s,'p:spPr')).filter(s=>child(s,'a:prstGeom')?.a.prst==='line')
+  const rules=children(tree,'p:sp').filter(s=>child(child(s,'p:spPr'),'a:prstGeom')?.a.prst==='line')
   const expected=plan.nodes.filter(n=>n.type==='rule')
   check(rules.length===expected.length,msg+'连线数量不一致')
-  for(const [i,p] of rules.entries()){
+  for(const [i,shape] of rules.entries()){
+    const p=child(shape,'p:spPr')
     const n=expected[i],label=msg+'连线 '+(n.partId||i+1)
     const tr=child(p,'a:xfrm'),o=child(tr,'a:off')?.a,b=child(tr,'a:ext')?.a
     check(o&&b&&Number(tr.a.rot||0)===0,label+' 缺失或旋转')
@@ -110,10 +111,17 @@ function verifyRules(tree,plan,msg){
     const none=k=>!k||k==='none'
     check(n.arrow?((forward&&none(first)&&last==='triangle')||(reverse&&first==='triangle'&&none(last))):none(first)&&none(last),label+' 箭头方向不符')
     check(child(child(ln,'a:solidFill'),'a:srgbClr')?.a.val?.toUpperCase()===n.color.toUpperCase(),label+' 着色不符')
+    if(n.zoomGuide){
+      const nv=child(child(shape,'p:nvSpPr'),'p:cNvPr'),ink=child(child(ln,'a:solidFill'),'a:srgbClr')
+      check(nv&&!nv.a.hidden&&ln.a.w===String(Math.round(n.thickness*.75*12700))&&
+        !child(ln,'a:noFill')&&!ink.children.length&&child(ln,'a:prstDash')?.a.val==='solid',label+' 放大引线隐藏、透明或线型不符')
+    }
   }
 }
-function verifyBounds(tree,width,height,msg,marks=new Set(),sketches=new Set()){
+function verifyBounds(tree,width,height,msg,marks=new Set(),sketches=new Set(),plan){
   const boxes=[]
+  const pictures=plan?.nodes.filter(n=>n.type==='picture')||[]
+  let picIndex=0
   for(const obj of tree.children){
     if(['p:nvGrpSpPr','p:grpSpPr'].includes(obj.tag))continue
     const name=descendants(obj,'p:cNvPr')[0]?.a.name||obj.tag
@@ -139,8 +147,12 @@ function verifyBounds(tree,width,height,msg,marks=new Set(),sketches=new Set()){
     check((rule?w+h>0:w>0&&h>0)&&x+w<=width&&y+h<=height,msg+'元素越界 '+name)
     // Only marks already matched to their owning image in verifyPictures()
     // are exempt. A shape name alone cannot bypass collision checks.
-    if(!rule&&!marks.has(obj))boxes.push({name,x:x/9525,y:y/9525,w:w/9525,h:h/9525})
+    if(!rule&&!marks.has(obj)){
+      const pic=obj.tag==='p:pic'?pictures[picIndex++]:null
+      boxes.push({name,x:x/9525,y:y/9525,w:w/9525,h:h/9525,...(pic?{partId:pic.partId,partIndex:pic.partIndex,zoom:pic.zoom,marks:pic.marks}:{})})
+    }
   }
+  if(plan)boxes.push(...plan.nodes.filter(n=>n.zoomGuide))
   const issues=inspectPage({nodes:boxes})
   check(!issues.length,msg+'导出后'+issues[0])
 }
@@ -173,11 +185,13 @@ function verifyMark(shape,mark,label){
   const nv=child(child(shape,'p:nvSpPr'),'p:cNvPr')
   check(shape?.tag==='p:sp'&&nv?.a.name===mark.name&&!nv.a.hidden,label+'缺失、隐藏或层级不正确')
   const pr=verifyFrame(shape,mark,label)
-  check(child(pr,'a:prstGeom')?.a.prst==='ellipse'&&child(pr,'a:noFill')&&
-    !pr.children.some(c=>['a:solidFill','a:gradFill','a:blipFill','a:pattFill','a:grpFill'].includes(c.tag)),label+'须为空心圆')
+  const frame=mark.shape==='rect'
+  check(child(pr,'a:prstGeom')?.a.prst===(frame?'rect':'ellipse')&&child(pr,'a:noFill')&&
+    !pr.children.some(c=>['a:solidFill','a:gradFill','a:blipFill','a:pattFill','a:grpFill'].includes(c.tag)),label+(frame?'须为空心矩形':'须为空心圆'))
   const line=child(pr,'a:ln'),ink=child(child(line,'a:solidFill'),'a:srgbClr')
   check(line?.a.w===String(Math.round(mark.stroke*.75*12700))&&ink?.a.val===mark.color&&!ink.children.length&&
     !child(line,'a:noFill')&&child(line,'a:prstDash')?.a.val==='solid',label+'描边不一致')
+  if(frame)return
   const glow=child(child(pr,'a:effectLst'),'a:glow'),halo=child(glow,'a:srgbClr')
   check(glow?.a.rad===String(Math.round(mark.glow*9525))&&halo?.a.val===mark.halo&&
     child(halo,'a:alpha')?.a.val==='100000',label+'边缘对比色不一致')
@@ -189,11 +203,14 @@ async function verifyPictures(z,rels,tree,plan,msg){
   check(pics.length===intended.length&&descendants(tree,'p:pic').length===pics.length,msg+'图片数量不一致')
   for(const [i,v] of intended.entries()){
     const pic=pics[i],label=msg+'第 '+(i+1)+' 幅插图'
-    verifyFrame(pic,v,label)
+    const picturePr=verifyFrame(pic,v,label)
+    const meta=child(child(pic,'p:nvPicPr'),'p:cNvPr')
+    check(meta&&!meta.a.hidden&&children(picturePr,'a:prstGeom').length===1&&
+      child(picturePr,'a:prstGeom').a.prst==='rect'&&!child(picturePr,'a:custGeom'),label+'隐藏或轮廓不正确')
     const index=tree.children.indexOf(pic)
     for(const [j,mark] of (v.marks||[]).entries()){
       const shape=tree.children[index+1+j]
-      verifyMark(shape,mark,label+'第 '+(j+1)+' 个圈点')
+      verifyMark(shape,mark,label+'第 '+(j+1)+(mark.shape==='rect'?' 个放大框':' 个圈点'))
       marks.add(shape)
     }
     check(child(child(pic,'p:nvPicPr'),'p:cNvPr')?.a.descr===v.alt,label+'替代文字不一致')
@@ -214,7 +231,8 @@ async function verifyPictures(z,rels,tree,plan,msg){
   }
   const rings=descendants(tree,'p:sp').filter(sp=>child(child(sp,'p:spPr'),'a:prstGeom')?.a.prst==='ellipse')
   const dots=plan.nodes.filter(n=>n.type==='lattice').reduce((m,n)=>m+n.dots.filter(v=>v.shape==='dot').length,0)
-  check(rings.length===marks.size+dots,msg+'圈点数量不一致')
+  const frames=intended.reduce((sum,v)=>sum+(v.zoom?2:0),0)
+  check(rings.length===marks.size-frames+dots,msg+'圈点数量不一致')
   return {count:pics.length,marks}
 }
 function fontCheck(r,face,italic,msg){
@@ -524,8 +542,8 @@ export async function verify(input,doc,JSZip){
     const result=await verifyPictures(z,rels,tree,pages[i],msg)
     pictures+=result.count
     drawings+=result.marks.size
-    verifyBounds(tree,width,height,msg,result.marks,sketches)
     verifyRules(tree,pages[i],msg)
+    verifyBounds(tree,width,height,msg,result.marks,sketches,pages[i])
     const math=verifyEquations(tree,pages[i],msg)
     equations+=math.size
     const shapes=children(tree,'p:sp').filter(node=>!math.has(node)).map(node=>child(node,'p:txBody')).filter(Boolean)

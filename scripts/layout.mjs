@@ -1,6 +1,7 @@
 import {fitTitleFocus,styleTitleFocus} from './title-focus.mjs'
 import {getSurface} from './surface.mjs'
 import {arrange} from './spread.mjs'
+import {projectPixels,crosses} from './zoom.mjs'
 import {colors,contrast} from './colors.mjs'
 import {applyType,alignFigures} from './type.mjs'
 import {markText} from './emphasis.mjs'
@@ -89,10 +90,7 @@ export function layoutSlide(s,i,t,theme='journal'){
     const pw=ratio*sw,ph=ratio*sh
     const pic={type:'picture',image:media.src,alt:alt||s.title,x:x+(w-pw)/2,y:y+(h-ph)/2,w:pw,h:ph,
       ...(crop?{crop,imageWidth:media.w,imageHeight:media.h}:{})}
-    if(locate){
-      const [u,v,width,height]=locate.rect
-      pic.locate={cue:locate.cue,x:pic.x+(u-(crop?.[0]??0))*ratio,y:pic.y+(v-(crop?.[1]??0))*ratio,w:width*ratio,h:height*ratio}
-    }
+    if(locate)pic.locate={cue:locate.cue,...projectPixels(pic,crop,ratio,locate.rect)}
     pictureNumber++
     // Only these contained annotations may overlap the picture. Their source
     // coordinates survive changes to the crop, scale and centering margins.
@@ -510,7 +508,15 @@ export function inspectPage(plan){
   const title=plan.nodes.find(v=>v.name==='Title')
   for(const v of plan.nodes)if(title&&v.type==='text'&&v.name!=='Title'&&/\d/.test(v.raw)&&v.fs>=title.fs)
     issues.push('数字字号应小于页标题 '+v.name)
-  const boxes=plan.nodes.filter(v=>v.type!=='rule')
+  const boxes=plan.nodes.filter(v=>v.type!=='rule').map(v=>{
+    if(!v.zoom)return v
+    const {x,y,w,h}=v.marks[1]
+    return {...v,x,y,w,h}
+  })
+  for(const r of plan.nodes.filter(n=>n.zoomGuide)){
+    for(const b of boxes)if(b.partIndex!==r.partIndex&&b.partId!==r.zoomGuide&&crosses(r,b))
+      issues.push('局部放大引线经过其他内容 '+describe(b)+'，请换位或关闭 guide')
+  }
   for(const [i,v] of boxes.entries()){
     if(![v.x,v.y,v.w,v.h].every(Number.isFinite)||v.w<=0||v.h<=0||v.x<-.1||v.x+v.w>W+.1||v.y<-.1||v.y+v.h>H+.1)issues.push('有元素超出画布 '+describe(v))
     for(const z of boxes.slice(0,i)){

@@ -129,6 +129,8 @@ node scripts/ppt-breeze.mjs compose story.json output --image sample-a.png --ima
 - **裁切外的原图仍保存在 PPTX、JSON 和 HTML 中**。它既能用于继续编辑，也可能泄露被遮掉的内容。公开前检查原图和元数据。不要把裁切或遮盖当作删除。
 - 常见扩展数学括号会单独使用 Cambria Math 字体，保留普通段落的中文字体。按最终机器检查数学字符、基线与讲稿。常用分式可用 [equation](equations.md)。复杂矩阵、多行对齐和未支持的表达式仍需专门的公式排版工具。
 
+需要把同一幅图中的细节单独呈现时，使用 [zoom](zoom.md)。`of` 指向此前的 `image.id`，`area` 为原图像素，`rect` 为页面位置，`alt` 说明局部能看出什么。局部计入独立图片上限，无需重复传入源图。只想研究旧稿的图文布局，可用 [study-layout](layout-study.md)，输出不会自动套进工作稿。
+
 ## 防止标题和数据脱节
 
 `comparisons` 在故事稿的 evidence 中填写，在可编辑稿中是页级字段。它将声明的对照绑定到一个可见字段。所有内部坐标从 0 开始。下例比较表格第 1 个数据行的第 2、3 列。

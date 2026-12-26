@@ -1,7 +1,7 @@
 import {prepareBeats} from './beats.mjs'
 import {timedSlide,progressiveSlide} from './timing.mjs'
 import {writePlans} from './office.mjs'
-import {previewPage} from './preview.mjs'
+import {previewPage,sharedZooms} from './preview.mjs'
 import {verify} from './verify.mjs'
 import {esc} from './model.mjs'
 
@@ -9,6 +9,7 @@ function rehearsal(pack){
   // Local, script-free storyboard. A fragment anchor changes a whole state.
   // Printing shows exactly one complete, static page per logical slide.
   const {frames,base,report}=pack
+  const images=sharedZooms(base.pages)
   const en=base.d.language==='en',back=en?'Previous':'上一步'
   const rows=report.guide.map((g,i)=>{
     const last=i===report.guide.length-1
@@ -22,13 +23,13 @@ function rehearsal(pack){
       const cls=a.action==='wipe'?(node.x===node.x2?(node.y2>node.y?'down':'up'):(node.x2>node.x?'right':'left')):a.color?'focus':'new'
       return '<g class="'+cls+'">'+content+'</g>'
     }
-    const img=previewPage(frames.pages[i],frames.t,frames.d.slides[i].title,'s'+(i+1),decorate)
+    const img=previewPage(frames.pages[i],frames.t,frames.d.slides[i].title,'s'+(i+1),decorate,images)
     const caption=g.cue||''
     return '<section id="s'+(i+1)+'" style="--d:'+(g.duration_ms||0)+'ms"><a class="step" href="'+target+'">'+img+'</a><nav>'+prev+'<span>'+g.page+' / '+report.logical+'　'+esc(caption)+'</span>'+next+'</nav></section>'
   })
-  const prints=base.pages.map((pg,i)=>'<article>'+previewPage(pg,base.t,base.d.slides[i].title,'print'+(i+1))+'</article>').join('')
+  const prints=base.pages.map((pg,i)=>'<article>'+previewPage(pg,base.t,base.d.slides[i].title,'print'+(i+1),null,images)+'</article>').join('')
   const styles='*{box-sizing:border-box}body{margin:0;background:#eaeaea;color:#232323;font:17px/1.5 system-ui}section,article{display:none}section:target,main:not(:has(:target)) section:first-child{display:block;width:min(100%,1450px,calc((100dvh - 95px)*16/9));margin:2vh auto}svg{width:100%;height:auto;display:block}a{color:#254990}nav{display:grid;grid-template-columns:max-content auto max-content;gap:1em;padding:14px 1em;text-align:center;align-items:center;background:white}nav span:first-child{color:#777}@media (prefers-reduced-motion:no-preference){.new,.focus,.right,.left,.down,.up{animation:show var(--d) ease-out;transform-box:stroke-box}.focus{animation-name:refocus}.right{animation-name:east}.left{animation-name:west}.down{animation-name:south}.up{animation-name:north}@keyframes show{from{opacity:0}}@keyframes refocus{from{opacity:.65}}@keyframes east{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}@keyframes west{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}@keyframes south{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}@keyframes north{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0)}}}@page{size:13.33333in 7.5in;margin:0}@media print{body{background:white}main{display:none}article{display:block;break-after:page}article:last-child{break-after:auto}}'
-  return '<!doctype html><html lang="'+(en?'en-US':'zh-CN')+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'"><title>'+esc(base.d.title)+' · '+(en?'Rehearsal':'节拍预演')+'</title><style>'+styles+'</style><main>'+rows.join('')+'</main>'+prints+'</html>'
+  return '<!doctype html><html lang="'+(en?'en-US':'zh-CN')+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'"><title>'+esc(base.d.title)+' · '+(en?'Rehearsal':'节拍预演')+'</title><style>'+styles+'</style>'+images.defs+'<main>'+rows.join('')+'</main>'+prints+'</html>'
 }
 
 // Compare the actual saved parts, not just the counters in report.json. This

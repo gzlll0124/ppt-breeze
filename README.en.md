@@ -57,6 +57,12 @@ Open a new conversation and choose PPT Breeze in the skills list. The plugin’s
 - **Speaker notes and an offline preview**. Open `preview.html` to read the talk alongside the slides. Edit `deck.json` to rebuild the deck.
 - **Optional staged presentation** with click-driven reveals, a complete static deck and a version that expands each step onto a separate slide.
 
+## Three decisions in a research talk
+
+- **Does the chart support the headline?** [Bind a comparison](references/format.md) to the two readings on screen. Check units, direction, relative changes and rounding. Verify fitted estimates against the paper.
+- **Will the audience see the detail?** [Enlarge a region](references/zoom.md) beside its overview at the original aspect ratio. The pictures, outlines and guides stay editable. PowerPoint crops retain the full source image.
+- **What makes a reference slide work?** [Study its composition](references/layout-study.md) to identify what draws the eye and what needs a shared baseline. Try the same relationship on your evidence and compare it with an independent layout.
+
 ## Requirements
 
 Use **Node.js 18 or later**, preferably a supported LTS version. The export tools include their dependencies. Building a prepared manuscript locally works offline without `npm install`, a separate account or an API key. Reading and writing with Codex requires access to Codex.
