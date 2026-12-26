@@ -30,7 +30,8 @@ function operand(s,reference,unit,metric){
     const v=s.chart?.values?.[a]
     assert(Number.isFinite(v),'所比较的图表数据点已移除')
     assert(s.chart.unit===(percentUnit(unit)?'%':unit)||(!s.chart.unit&&!percentUnit(unit)),'比较项单位与图表不符')
-    return s.chart.errors?seriesNumber(v,s.chart.digits):v.toFixed(s.chart.digits)
+    const fixed=s.chart.type==='xy'||(s.chart.type==='interval'&&!s.chart.errors)
+    return fixed?v.toFixed(s.chart.digits):seriesNumber(v,s.chart.digits)
   }
   const text=kind==='cell'?s.rows?.[a]?.[b]:s.parts?.[a]?.text
   assert(typeof text==='string','所比较的表格或标注已移除')
@@ -74,14 +75,33 @@ export function bandStatus(c){
 const fold=t=>String(t||'').replace(/\s+/g,'')
 // Parse only the digits shown on the slide. Scaling both endpoints to the
 // same integer unit lets us round once, including exact decimal ties.
-function measure(q,a,b){
-  assert(q.metric==='ratio'||q.metric==='relative','未知比较指标')
+function scaledPair(a,b){
   assert([a,b].every(t=>/^[+-]?\d+(?:\.\d+)?$/.test(t)&&Number.isFinite(Number(t))),'请提供有限的十进制数值')
   const dp=Math.max(...[a,b].map(t=>t.split('.')[1]?.length||0))
   const [base,end]=[a,b].map(t=>{
     const [whole,fraction='']=t.split('.')
     return BigInt(whole+fraction.padEnd(dp,'0'))
   })
+  return {base,end,denominator:10n**BigInt(dp)}
+}
+function decimals(n,digits){
+  const text=String(n).padStart(digits+1,'0')
+  return digits?text.slice(0,-digits)+'.'+text.slice(-digits):text
+}
+// Work from the decimal strings, not binary subtraction. The comparison
+// and its adjacent difference plot must agree even at a rounding boundary.
+export function difference(a,b,digits){
+  const {base,end,denominator}=scaledPair(a,b)
+  const magnitude=base>end?base-end:end-base
+  const rounded=(magnitude*10n**BigInt(digits)+denominator/2n)/denominator
+  assert(!magnitude||rounded>0n,'非零差值会显示为零，请增加小数位或换用更小的单位')
+  const sign=end>base?1:end<base?-1:0
+  const text=decimals(rounded,digits)
+  return {sign,text,value:sign*Number(text)}
+}
+function measure(q,a,b){
+  assert(q.metric==='ratio'||q.metric==='relative','未知比较指标')
+  const {base,end}=scaledPair(a,b)
   assert(base>0n&&end>=0n,'计算倍数或相对变化时，起点必须为正数，终点不能为负数')
   const direction=base===end?'equal':end>base?'up':'down'
   assert(q.change===direction,'两端为 '+a+' 和 '+b+'，请核对增减方向')
@@ -92,9 +112,7 @@ function measure(q,a,b){
   const falseEquality=ratio&&base!==end&&rounded===scale
   const falseTotalLoss=!ratio&&base>end&&end>0n&&rounded===100n*scale
   assert(!falseZero&&!falseEquality&&!falseTotalLoss,'四舍五入会掩盖实际变化，请增加小数位')
-  const text=String(rounded).padStart(q.digits+1,'0')
-  const value=q.digits?text.slice(0,-q.digits)+'.'+text.slice(-q.digits):text
-  return value+(ratio?'倍':'%')
+  return decimals(rounded,q.digits)+(ratio?'倍':'%')
 }
 // Validate the absolute multiplier. Relative increases ("N times more")
 // have a different reading. Preserve word boundaries in the original string.
@@ -115,16 +133,33 @@ function englishMultiplier(line,q,wanted){
   }
   return false
 }
+// English word boundaries carry meaning: 'by 48% after tuning' is a change,
+// 'to 48%' is a level. Do not collapse the sentence into a single word.
+function englishChange(lead,tail,change){
+  const qualifier=/(?:\b(?:approximately|about|roughly|nearly|almost|around|approx\.?)|[~≈])\s*$/i
+  const before=lead.replace(qualifier,'').trimEnd()
+  const baseline=/^of\s+(?:(?:the|its|their|our)\s+)?(?:baseline|(?:original|previous|initial|starting)\s+(?:value|level|rate|time|amount|baseline|latency|score))\b/i
+  assert(!/\b(?:to|from|reached|reaches|at)$/i.test(before)&&(!baseline.test(tail)||/\bby$/i.test(before)),'请区分变化幅度与终值，英文变化量可以用 by')
+  const verb=before.replace(/\b(?:by|of)$/i,'').trimEnd().replace(qualifier,'').trimEnd()
+  // "Improved" may mean a reduction in latency, error rate or loss.
+  const left=/\b(?:increas(?:e[ds]?|ing)|grew|grow(?:s|th)?|ris(?:e[sn]?|ing)|rose|climb(?:s|ed)?|gain(?:ed|s)?|higher|up|doubled)$/i.test(verb)?'up':
+    /\b(?:decreas(?:e[ds]?|ing)|reduc(?:e[ds]?|tion)|fell|falls?|fallen|declin(?:e[ds]?|ing)|drop(?:ped|s)?|cut(?:s)?|shrank|lost|shorter|lower|down)$/i.test(verb)?'down':null
+  const right=/^(?:higher|more|larger|longer|increase|gain|rise|growth)\b/i.test(tail)?'up':
+    /^(?:lower|less|smaller|shorter|decrease|reduction|drop|decline|fall)\b/i.test(tail)?'down':null
+  assert((!left||left===change)&&(!right||right===change),'英文比较的增减方向与数据不符')
+}
 function checkMeasureText(s,q,a,b){
-  const value=measure(q,a,b),hay=fold(s[q.target]).replace(/％/g,'%'),prefix=fold(q.prefix)
+  const value=measure(q,a,b),original=String(s[q.target]||'').replace(/％/g,'%'),prefix=fold(q.prefix)
   if(q.metric==='ratio'&&englishMultiplier(s[q.target],q,value.slice(0,-1)))return
-  let pos=hay.indexOf(value)
-  while(pos>=0){
-    const lead=hay.slice(0,pos),tail=hay.slice(pos+value.length)
+  for(const m of original.matchAll(/\d+(?:\.\d+)?\s*(?:%|倍)/g)){
+    if(fold(m[0])!==value)continue
+    const rawLead=original.slice(0,m.index).trimEnd(),rawTail=original.slice(m.index+m[0].length)
+    const lead=fold(rawLead),tail=rawTail.trimStart()
     // A numeric prefix must not turn 148% into 48%. 倍数 is a noun and
     // a slash or another unit would change the meaning of the result.
     if(lead.endsWith(prefix)&&!/[+\-−–—－±\d.,/<>≤≥≠]$/.test(lead)&&
-      !/^(?:[\dA-Za-z%‰/／倍]|数|率|个百分点|[.,]\d)/.test(tail)){
+      !/^[A-Za-z]/.test(rawTail)&&!/^(?:[\d%‰/／倍]|数|率|个百分点|[.,]\d|pp\b|percentage\s+points?\b)/i.test(tail)){
+      if(q.metric==='relative')englishChange(rawLead,tail,q.change)
       const before=lead.replace(/(?:大约|约|大概|接近|将近|近|约为|约有|左右)$/u,'')
       const verb=before.replace(/(?:原来|原先|原值|此前|之前|基准值?|基线|对照组?)的?$/u,'').replace(/(?:了|至|到|为)$/u,'')
       const direction=/(?:提高|增加|上升|增长|提升|高出|多出|增幅|涨幅|扩大|延长|增|涨|升|高|多)$/.test(verb)?'up':
@@ -135,20 +170,29 @@ function checkMeasureText(s,q,a,b){
       else assert(!/(?:升|降|增|减|涨|跌|提高|降低|减少|增加)(?:至|到)$/.test(before),'相对变化请说明增减幅度，不能把变化率写成终值')
       return
     }
-    pos=hay.indexOf(value,pos+1)
   }
   assert(false,'从 '+a+' 到 '+b+'，请核对「'+(q.prefix||'')+value+'」')
 }
 function checkDifference(s,q,x,y){
-  const dp=q.digits,n=Math.abs(y-x),scale=10**dp,v=(Math.round((n+Number.EPSILON*Math.max(1,Math.abs(x),Math.abs(y)))*scale)/scale).toFixed(dp)
-  const expected=fold(q.prefix)+v+fold(q.unit),hay=fold(s[q.target])
-  const pos=hay.indexOf(expected)
-  assert((q.change==='up'&&y>x||q.change==='down'&&y<x||q.change==='equal'&&x===y)&&(q.change==='equal'||+v>0),'两端为 '+x+' 和 '+y+'，请重看增减方向和小数位')
-  assert(pos>=0&&(q.prefix||!pos||!/[+\-−±\d.,]/.test(hay[pos-1])),'从 '+x+' 到 '+y+'，请核对「'+q.prefix+v+' '+q.unit+'」')
-  const lead=hay.slice(Math.max(0,pos-18),pos+fold(q.prefix).length)
-  const direction=/(?:提高|增加|上升|多出|增长|高出|高|提升|多|涨|上升了|增加了|提高了|提升了|高了|[+]|gained|(?:rose|increased|gained|grew|climbed|higher)by)$/i.test(lead)?'up':
-    /(?:降低|减少|下降|少了|低了|低于|低|下降了|减少了|降低了|下跌|跌|[-−]|lost|(?:fell|decreased|lost|dropped|declined|lower)by)$/i.test(lead)?'down':null
-  assert(!direction||direction===q.change,'比较文字的增减方向与数据不符')
+  const {text:v,sign}=difference(x,y,q.digits)
+  assert(q.change===(sign>0?'up':sign<0?'down':'equal'),'两端为 '+x+' 和 '+y+'，请重看增减方向和小数位')
+  const original=String(s[q.target]||''),prefix=fold(q.prefix)
+  // Units have already been restricted to simple words. Keep pp distinct
+  // from ppm, and keep m distinct from ms or a compound unit such as m/s.
+  const unitPattern=new RegExp('^\\s*'+q.unit.replaceAll(' ','\\s+')+(/[a-zA-Z]$/.test(q.unit)?'(?![a-zA-Zμµ/·²³])':''))
+  for(const m of original.matchAll(/\d+(?:\.\d+)?/g)){
+    if(m[0]!==v)continue
+    const rawLead=original.slice(0,m.index).trimEnd(),lead=fold(rawLead)
+    if(!lead.endsWith(prefix)||(!prefix&&/[+\-−±\d.,]$/.test(lead)))continue
+    const rest=original.slice(m.index+m[0].length),unit=rest.match(unitPattern)
+    if(!unit)continue
+    englishChange(rawLead,rest.slice(unit[0].length).trimStart(),q.change)
+    const direction=/(?:提高|增加|上升|多出|增长|高出|高|提升|多|涨|上升了|增加了|提高了|提升了|高了|[+])$/u.test(lead)?'up':
+      /(?:降低|减少|下降|少了|低了|低于|低|下降了|减少了|降低了|下跌|跌|[-−])$/u.test(lead)?'down':null
+    assert(!direction||direction===q.change,'比较文字的增减方向与数据不符')
+    return
+  }
+  assert(false,'从 '+x+' 到 '+y+'，请核对「'+q.prefix+v+' '+q.unit+'」')
 }
 export function comparisonProblems(s){
   const out=[]
@@ -157,7 +201,7 @@ export function comparisonProblems(s){
       const a=operand(s,q.from,q.unit,q.metric),b=operand(s,q.to,q.unit,q.metric)
       const x=Number(a)
       if(q.metric)checkMeasureText(s,q,a,b)
-      else checkDifference(s,q,x,Number(b))
+      else checkDifference(s,q,a,b)
       if(q.anchor){
         const c=s.chart
         assert(c?.type==='interval'&&c.band&&q.from.startsWith('point.')&&q.to.startsWith('point.'),'此核对需要一张带参考区间的点图')

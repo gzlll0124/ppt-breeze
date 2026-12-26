@@ -3,6 +3,7 @@ import {safeLattice,safeKey,resolveKeys,planLattice} from './lattice.mjs'
 // units. Only whitelisted primitives and local media can become drawing nodes.
 import {safeSketch,planSketch} from './sketch.mjs'
 import {safeEquation,planEquation} from './equations.mjs'
+import {difference} from './comparisons.mjs'
 const fail=msg=>{throw Error(msg)}
 const palette=['ink','muted','accent','line','paper','faint','neutral']
 function number(v,min,max,label){
@@ -191,19 +192,20 @@ export function arrange(s,t,{txt,picture,table,plot,rule,nodes}){
       const tab=nodes.find(n=>n.type==='table')
       if(!tab||w<220)fail('请先放置数据表并为差值条留足宽度')
       const parse=v=>{
-        const a=String(v).replace(/[,\s]/g,'').replace(/−/g,'-').match(/^([+-]?\d+(?:\.\d+)?)(%|％)?$/u)
+        const a=String(v).trim().replace(/−/g,'-').match(/^([+-]?\s*(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?)\s*(%|％)?$/u)
         if(!a)fail('差值条只适合可比较的数值')
-        return [Number(a[1]),!!a[2]]
+        return [a[1].replace(/[,\s]/g,''),!!a[2]]
       }
       let percent
-      const values=s.rows.slice(1).map(row=>{
+      const readings=s.rows.slice(1).map(row=>{
         const [l,u]=parse(row[p.from]),[r,v]=parse(row[p.to])
         if(u!==v||percent!=null&&u!==percent)fail('同一组差值条里的单位不一致')
         percent=u
-        if(u&&!p.caption.includes('百分点')&&!/\bpp\b/i.test(p.caption))fail('百分数的差值请在表头注明百分点')
-        if(![l,r].every(a=>Number.isFinite(a)&&Math.abs(a)<=1e12))fail('数值超出可绘范围')
-        return +((r-l).toFixed(p.digits))
+        if(u&&!p.caption.includes('百分点')&&!/\b(?:pp|percentage points?)\b/i.test(p.caption))fail('百分数的差值请在表头注明百分点')
+        if(![l,r].every(a=>Math.abs(Number(a))<=1e12))fail('数值超出可绘范围')
+        return difference(l,r,p.digits)
       })
+      const values=readings.map(v=>v.value)
       const max=Math.max(.001,...values),min=Math.min(-.001,...values),valueW=Math.min(122,w*.32)
       const pad=Math.max(16,Math.min(56,64-(x-tab.x-tab.w)))
       const width=w-valueW-pad-20,factor=width/(max-min),zero=x+pad-min*factor
@@ -213,7 +215,7 @@ export function arrange(s,t,{txt,picture,table,plot,rule,nodes}){
       values.forEach((delta,i)=>{
         const start=tab.y+(i+1)*pitch,reach=Math.abs(delta)*factor,shade=(p.lowerBetter?delta<0:delta>0)?t.accent:t.muted
         if(reach>.01)nodes.push({type:'bar',name:'Difference '+(i+1),x:zero+(delta<0?-reach:0),y:start+pitch*.5-9,w:reach,h:18,color:shade})
-        const word=(delta>0?'+':delta<0?'−':'')+Math.abs(delta).toFixed(p.digits)
+        const word=(delta>0?'+':delta<0?'−':'')+readings[i].text
         txt('Difference',word,x+w-valueW,start,valueW-15,pitch,29.3,{min:19,role:'mono',align:'right',color:shade,bold:true,maxRow:1})
         rule(x,start+pitch,x+w,start+pitch,t.line,1.05)
       })

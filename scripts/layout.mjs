@@ -7,6 +7,7 @@ import {markText} from './emphasis.mjs'
 import {resolveGroups} from './groups.mjs'
 import {planXY} from './xy.mjs'
 import {planSeries} from './series-plan.mjs'
+import {seriesNumber,valueAxis} from './series.mjs'
 import {intervalReadings} from './interval.mjs'
 import {normalize,wrap,units,fallbackSplit} from './model.mjs'
 export const W=1280,H=720
@@ -149,12 +150,15 @@ export function layoutSlide(s,i,t,theme='journal'){
       return
     }
     txt('Panel heading',c.title,x,y,w,45,23.3,{bold:true,min:18,maxRow:1})
-    const slot=(w-103)/c.values.length
+    const axis=valueAxis(c),readings=c.values.map(v=>seriesNumber(v,c.digits)+c.unit)
+    const margin=Math.max(69,Math.ceil(Math.max(...axis.labels.map(units))*16)+18)
+    const slot=(w-margin-34)/c.values.length
     if(Math.max(...c.categories.map(units))*17>slot+(custom?0:13/c.values.length))throw Error('横轴标签过长，请缩短类目名或放宽图表')
-    if(custom&&Math.max(...c.values.map(a=>units(a.toFixed(c.digits)+c.unit)))*19.33+6>slot)
+    if(custom&&Math.max(...readings.map(units))*19.33+6>slot)
       throw Error('数据标签会挤在一起，请放宽图表或精简单位')
     const groupColors=resolveGroups(t.groups,c,theme)
-    nodes.push({type:'chart',name:c.title,x,y:y+53,w,h:h-54,chart:c,...(groupColors?{groupColors}:{})})
+    nodes.push({type:'chart',name:c.title,x,y:y+53,w,h:h-54,chart:c,axis,readings,margin,
+      visibleLabels:[c.title,...c.categories,...readings],...(groupColors?{groupColors}:{})})
   }
   // Determine the width and height of the interpretation from actual copy.
   // A number and its short unit form one phrase. No dedicated bottom banner.

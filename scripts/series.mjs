@@ -82,6 +82,23 @@ export function seriesNumber(value,digits){
   const result=new Intl.NumberFormat('en-US',{useGrouping:false,minimumFractionDigits:digits,maximumFractionDigits:digits}).format(value)
   return Number(result)===0?(0).toFixed(digits):result
 }
+export const valueFormat=(d,unit='')=>'0'+(d?'.'+'0'.repeat(d):'')+(unit?'"'+unit+'"':'')
+
+// One precision rule for category charts. Ticks are independent of the
+// point labels: three divisions of [0,1] need two decimal places, for example.
+export function valueAxis(c){
+  const step=(c.max-c.min)/c.steps
+  const ticks=Array.from({length:c.steps+1},(_,i)=>i===c.steps?c.max:c.min+step*i)
+  const suffix=c.unit==='%'?'%':''
+  for(let d=0;d<=6;d++){
+    const labels=ticks.map(v=>seriesNumber(v,d))
+    if(new Set(labels).size!==ticks.length)continue
+    if(ticks.every((v,i)=>Math.abs(v-Number(labels[i]))<=step*(d<2?1e-9:.015))){
+      return {step,ticks,labels:labels.map(s=>s+suffix),format:valueFormat(d,suffix)}
+    }
+  }
+  throw Error((c.series?'多系列图表':'图表')+'的刻度过密，请调整单位或区间数')
+}
 export function seriesPoint(chart,key){
   const [,j,i]=key.split('.')
   check(i!==undefined,'比较项 '+key+' 需要同时指定系列和类别，例如 point.1.0')

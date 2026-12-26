@@ -8,6 +8,7 @@ import {installEquations} from './equation-office.mjs'
 import * as intervals from './interval.mjs'
 import {styleXY} from './xy.mjs'
 import {styleSeries,writeSeriesSheet} from './series-office.mjs'
+import {valueFormat} from './series.mjs'
 import {numberChartParts} from './chart-parts.mjs'
 import {patchBarColors} from './groups.mjs'
 import {plans,inspectPage,sourceRect} from './layout.mjs'
@@ -28,7 +29,8 @@ function addChart(sl,v,t,lib){
       {...box(v),objectName:'XY chart',showTitle:false,showLegend:false,lineSmooth:false})
     return
   }
-  const fmt='0'+(c.digits?'.'+'0'.repeat(c.digits):'')+(c.unit?'"'+c.unit+'"':'')
+  const fmt=valueFormat(c.digits,c.unit)
+  const {axis}=v
   const opts={...box(v),objectName:'Chart',showTitle:false,showLegend:false,showValue:true,
     chartColors:[t.accent],chartArea:{fill:{color:t.paper,...(v.clearCanvas?{transparency:100}:{})}},plotArea:{fill:{color:t.paper,...(v.clearCanvas?{transparency:100}:{})}},
     catAxisLabelColor:t.muted,catAxisLabelFontFace:t.faces?.[t.language==='en'?'latin':'cjk']?.body||fontCN,catAxisLabelFontSize:12,
@@ -36,9 +38,9 @@ function addChart(sl,v,t,lib){
     catAxisMajorTickMark:'none',catAxisMinorTickMark:'none',catAxisLabelRotate:0,
     catAxisLineSize:1,catAxisOrientation:'minMax',catAxisTitleFontFace:fontCN,
     valAxisLabelColor:t.muted,valAxisLabelFontSize:12.5,valAxisLabelFontFace:t.faces?.data||'Segoe UI',
-    valAxisMinVal:c.min,valAxisMaxVal:c.max,valAxisMajorUnit:(c.max-c.min)/c.steps,
+    valAxisMinVal:c.min,valAxisMaxVal:c.max,valAxisMajorUnit:axis.step,
     valAxisLineShow:false,valAxisMajorTickMark:'none',valAxisMinorTickMark:'none',
-    valAxisLabelFormatCode:'General',valGridLine:{color:t.line,size:.7,style:'solid'},
+    valAxisLabelFormatCode:axis.format,valGridLine:{color:t.line,size:.7,style:'solid'},
     catAxisLabelFrequency:1,
     dataLabelPosition:line?'t':'outEnd',dataLabelColor:t.ink,dataLabelFormatCode:fmt,
     dataLabelFontSize:14.5,dataLabelFontFace:/[\u4e00-\u9fff]/.test(c.unit)?t.faces?.cjk?.body||fontCN:t.faces?.data||'Segoe UI Semibold',dataLabelFontBold:false,

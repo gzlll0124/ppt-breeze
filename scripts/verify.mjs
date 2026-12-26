@@ -8,6 +8,7 @@ import {equationShape} from './equation-office.mjs'
 import * as intervals from './interval.mjs'
 import {verifyBarColors} from './groups.mjs'
 import {verifySeries,verifySeriesSheet} from './series-check.mjs'
+import {valueAxis,valueFormat} from './series.mjs'
 import {plans,inspectPage,sourceRect} from './layout.mjs'
 import {safeLink,numericColumn} from './model.mjs'
 import {tableFont,figureParts} from './type.mjs'
@@ -437,6 +438,22 @@ function verifyXY(tree,chart,node,t,msg){
       descendants(entry,'a:latin')[0]?.a.typeface===g.font,fail)
   }
 }
+function verifyCategoryScale(chart,c,msg){
+  const expected=valueAxis(c)
+  const [axis,...extra]=descendants(chart,'c:valAx')
+  const scale=child(axis,'c:scaling'),format=child(axis,'c:numFmt')?.a
+  const matches=(node,tag,v)=>children(node,'c:'+tag).length===1&&child(node,'c:'+tag).a.val===String(v)
+  // Releases through 0.1.3 used General for the value axis in plain charts.
+  check(axis&&!extra.length&&matches(axis,'delete',0)&&matches(axis,'tickLblPos','low')&&
+    !child(scale,'c:logBase')&&matches(scale,'orientation','minMax')&&matches(scale,'min',c.min)&&
+    matches(scale,'max',c.max)&&matches(axis,'majorUnit',expected.step)&&format?.sourceLinked==='0'&&
+    [expected.format,'General'].includes(format.formatCode),msg+'纵轴范围、方向或刻度与原稿不一致')
+  const labels=descendants(chart,'c:dLbls')
+  check(labels.length>0&&labels.every(n=>{
+    const fmt=child(n,'c:numFmt')?.a
+    return matches(n,'showVal',1)&&fmt?.formatCode===valueFormat(c.digits,c.unit)&&fmt.sourceLinked==='0'
+  }),msg+'读数小数位或单位与原稿不一致')
+}
 async function verifyChart(z,tree,rels,s,JSZip,msg,seen,node,t){
   const refs=descendants(tree,'c:chart')
   check(refs.length===1,msg+'图表丢失或图表重复')
@@ -454,6 +471,7 @@ async function verifyChart(z,tree,rels,s,JSZip,msg,seen,node,t){
   else{
     const series=descendants(chart,'c:ser')
     check(series.length===1&&descendants(chart,'c:'+s.chart.type+'Chart').length===1,msg+'图表类型或系列数量不一致')
+    verifyCategoryScale(chart,s.chart,msg)
     const cat=child(series[0],'c:cat')?.children[0],val=child(child(series[0],'c:val'),'c:numRef')
     const end=s.chart.values.length+1
     check(child(cat,'c:f')?.text==='Sheet1!$A$2:$A$'+end&&child(val,'c:f')?.text==='Sheet1!$B$2:$B$'+end,msg+'图表数据区域不一致')

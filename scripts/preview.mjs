@@ -33,19 +33,20 @@ function chart(node,t){
   if(node.chart.series)return seriesSVG(node,t,{text,line,rect})
   const {chart:c,x,y,w,h}=node,n=c.values.length
   if(c.type==='xy')return xySVG(node,t,{text,line})
-  const lo=c.min,hi=c.max,bw=w-103,bh=h-81,x0=x+69,y0=y+33
+  const {axis,margin,readings}=node
+  const lo=c.min,hi=c.max,bw=w-margin-34,bh=h-81,x0=x+margin,y0=y+33
   const px=i=>x0+(i+.5)*bw/n,py=v=>y0+bh*(hi-v)/(hi-lo)
   let s=''
   for(let k=0;k<=c.steps;k++){
-    let v=lo+(hi-lo)*k/c.steps
+    const v=axis.ticks[k]
     s+=line(x0,py(v),x0+bw,py(v),t.line,1)
-    s+=text(x0-10,py(v)+6,String(+v.toFixed(2)),16,t.muted,'end',false,t.faces?.data||'Aptos')
+    s+=text(x0-10,py(v)+6,axis.labels[k],16,t.muted,'end',false,t.faces?.data||'Aptos')
   }
   if(c.type==='line')s+='<polyline fill="none" stroke="#'+t.accent+'" stroke-width="4" stroke-linejoin="round" points="'+c.values.map((v,i)=>fmt(px(i))+','+fmt(py(v))).join(' ')+'"/>'
   c.values.forEach((v,i)=>{
     if(c.type==='line')s+='<circle fill="#'+t.accent+'" stroke="white" stroke-width="2" cx="'+fmt(px(i))+'" cy="'+fmt(py(v))+'" r="7"/>'
     else s+=rect(px(i)-bw*.25/n,Math.min(py(0),py(v)),bw*.5/n,Math.abs(py(v)-py(0)),node.groupColors?.[i]||t.accent)
-    s+=text(px(i),py(v)+(v<0&&c.type==='bar'?24:-17),v.toFixed(c.digits)+c.unit,19.33,t.ink,'middle',false,t.faces?.data||'Segoe UI Semibold')
+    s+=text(px(i),py(v)+(v<0&&c.type==='bar'?24:-17),readings[i],19.33,t.ink,'middle',false,t.faces?.data||'Segoe UI Semibold')
     s+=text(px(i),y0+bh+30,c.categories[i],17,t.muted,'middle',false,t.faces?.[t.language==='en'?'latin':'cjk']?.body||'Aptos')
   })
   return s
