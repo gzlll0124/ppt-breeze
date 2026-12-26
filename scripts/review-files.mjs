@@ -3,6 +3,7 @@ import {readFile,stat} from 'node:fs/promises'
 import {critique,critiqueText,polish} from './quality.mjs'
 import {normalize} from './model.mjs'
 import {splitReview,trackFor} from './art-direction.mjs'
+const measuredText=new Set(['short-column','quantity-break'])
 export const fingerprint=doc=>createHash('sha256').update(JSON.stringify(normalize(doc))).digest('hex')
 async function input(file){
   if((await stat(file)).size>4*1024*1024)throw Error('审阅记录超过 4 MiB')
@@ -30,7 +31,7 @@ export async function readAssessment(d,flags,verifyFile){
     report.renders=renders
     report.renderCheck=renderCheck
     report.ink=ink
-    for(const item of ink.candidates)report.findings.push({id:'R'+(report.findings.length+1),priority:'P3',track:'art',source:item.code==='short-column'?'实机正文':'实机图相邻页',...item})
+    for(const item of ink.candidates)report.findings.push({id:'R'+(report.findings.length+1),priority:'P3',track:'art',source:measuredText.has(item.code)?'实机正文':'实机图相邻页',...item})
     extras['wall.html']=wall
   }
   if(flags.beats){
@@ -54,7 +55,7 @@ export async function preparePolish(d,flags){
   if(before?.preserve&&!Array.isArray(before.preserve))throw Error('请核对审稿报告的保留项')
   const result=polish(d,selected,before?.preserve??[])
   if(before&&(!Array.isArray(before.findings)||before.pages!==d.slides.length||before.version!==1))throw Error('审阅报告格式不符合当前版本，请重新审稿。')
-  const manual=before?.findings?.filter(f=>['human','file','route','page-transition','short-column','closing-axis','closing-anchor'].includes(f.code))||[]
+  const manual=before?.findings?.filter(f=>measuredText.has(f.code)||['human','file','route','page-transition','closing-axis','closing-anchor'].includes(f.code))||[]
   const data={input:fingerprint(d),output:fingerprint(result.doc),selected,applied:result.applied,skipped:result.skipped,
     remaining:[...manual,...result.after.findings],preserve:before?.preserve||[],brief:before?.brief,pages:d.slides.length}
   const list=['# ppt-breeze 打磨记录','',d.title+' · '+d.slides.length+' 页','',

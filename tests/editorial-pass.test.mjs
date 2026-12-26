@@ -8,7 +8,7 @@ import {normalize,wrap,units} from '../scripts/model.mjs'
 import {previewDocument} from '../scripts/preview.mjs'
 import {compileStory} from '../scripts/editor.mjs'
 import {plans,inspectPage} from '../scripts/layout.mjs'
-import {critique,critiqueText} from '../scripts/quality.mjs'
+import {critique,critiqueText,polish} from '../scripts/quality.mjs'
 import {preparePolish,fingerprint} from '../scripts/review-files.mjs'
 import {reviewColumns} from '../scripts/balance.mjs'
 import {reviewTurns} from '../scripts/page-turns.mjs'
@@ -24,6 +24,55 @@ function slide(parts,extra={}){return {kind:'spread',title:'Annual Report',parts
 const doc=s=>normalize({slides:[s],language:'en'})
 const pixel={w:8,h:4,src:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAAIElEQVR4nGP4r8IAQgdASGBnnMDOOPaMr+wZXxmoJwEAfTQraZ+v37MAAAAASUVORK5CYII='}
 const crop={type:'image',rect:[20,110,600,480],crop:[2,1,4,2],media:pixel,alt:'Two rows',locate:{rect:[3,1,1,2],cue:'look here only'}}
+
+
+const byTitle={type:'title',rect:[58,30,1156,78],size:48}
+const copy=(text,y,size=24,more={})=>({type:'text',rect:[57,y,453,55],text,size,min:size,align:'left',...more})
+const mathRow=(y,size=38,expr='y = ax + b',more={})=>({type:'equation',rect:[57,y,453,91],expr,size,align:'left',...more})
+const sample=(...parts)=>({title:'Model behavior',slides:[{kind:'spread',title:'A Linear Response',parts:[byTitle,...parts]}]})
+const art=(d,code)=>critique(d).findings.filter(f=>f.code===code)
+test('Check adjacent conditions and numbers without rewriting a spatial layout or changing any size',()=>{
+ for (const first of ['For dilute solutions','浓度较低时','室温']){
+  const d=sample(copy(first,150,24),mathRow(220,39),copy('The slope is positive.',370,27))
+  const orig=structuredClone(d)
+  const r=art(d,'explanation-scale')
+  assert.equal(r.length,1)
+  assert.equal(r[0].track,'art')
+  assert(!r[0].auto)
+  assert.ok(r[0].evidence.includes(first))
+  assert.deepEqual(orig,d)
+  assert.equal(polish(d).doc.slides[0].parts[1].size,24)
+  assert.equal(polish(d).doc.slides[0].parts[2].size,39)
+ }
+ const axis=sample(copy('Mean separation',160,22),copy('6.2 mm',225,38,{role:'number'}),copy('Same reference frame',365,27))
+ assert.equal(art(axis,'explanation-scale').length,1)
+})
+test('Exclude standalone derivations, isolated variables, remote columns and unrelated stacked labels',()=>{
+ const label=copy('For large samples',160),eq=mathRow(221,40),tail=copy('Compare both fits.',360,26)
+ for(const parts of [[label,eq],[copy('x',160),eq,tail],[copy('For large samples',160,33),eq,tail],
+  [label,mathRow(221,40,'x'),tail],[label,{...eq,rect:[680,221,454,86]},tail],
+  [copy('For large samples',150),mathRow(420,40),copy('Compare both fits.',543,26)],
+  [label,eq,copy('Additional note',580,21)],
+  [label,eq,{type:'line',rect:[58,215,498,215],tone:'line',size:1},tail],
+  [label,copy('Slope',217,24,{rect:[57,218,210,40]}),mathRow(277,40),tail]]){
+   assert.deepEqual(art(sample(...parts),'explanation-scale').map(f=>f.evidence),[])
+ }
+})
+test('Repeated condition and formula pairs get one review cue for the page',()=>{
+ const parts=[copy('For the first fit',151,25),mathRow(217,33),copy('For the second fit',347,25),mathRow(413,33,'y = bx + c')]
+ assert.equal(art(sample(...parts),'explanation-scale').length,1)
+ assert.equal(art(sample(...parts.slice(0,3)),'explanation-scale').length,0)
+})
+test('A calculation and its reading count as one stack, stable treatment does not trigger a warning',()=>{
+ const parts=[copy('Yield ratio',152,30),mathRow(226,33),copy('1.58',338,38,{role:'number',tone:'accent'}),copy('Equal yields give one.',410,24,{tone:'muted'})]
+ const d=sample(...parts),r=art(d,'column-rhythm')
+ assert.equal(r.length,1)
+ assert.equal(r[0].track,'art')
+ assert(!r[0].auto)
+ assert.equal(art(sample(...parts.slice(0,3)),'column-rhythm').length,0)
+ assert.equal(art(sample(...parts.map(n=>({...n,tone:'ink'}))),'column-rhythm').length,0)
+ assert.equal(art(sample(...parts.map(n=>n.type==='equation'?{...n,size:30}:{...n,size:30,min:30})),'column-rhythm').length,0)
+})
 
 test('Title Case reads phrases across lines and leaves proper spellings, units, code, symbols and quotes intact',()=>{
  for(const [raw,want] of [
@@ -159,8 +208,11 @@ test('Manual image review findings survive polish until a new render replaces th
  const d=doc({title:'First Trial',body:'Check the column.'})
  const dir=await mkdtemp(path.join(os.tmpdir(),'fold-ink-')),source=path.join(dir,'ink.json')
  try{
-   await writeFile(source,JSON.stringify({fingerprint:fingerprint(d),version:1,pages:1,findings:[{code:'short-column',page:1,track:'art'}]}))
+   await writeFile(source,JSON.stringify({fingerprint:fingerprint(d),version:1,pages:1,findings:['short-column','quantity-break'].map(code=>({code,evidence:code,fix:'Check',page:1,track:'art',priority:'P3'}))}))
    const v=await preparePolish(d,{review:source})
-   assert.ok(JSON.parse(v.files['polish.json']).remaining.some(f=>f.code==='short-column'))
+   for(const code of ['short-column','quantity-break']){
+     assert.equal(JSON.parse(v.files['polish.json']).remaining.filter(f=>f.code===code).length,1)
+     assert.ok(v.files['polish.md'].includes(code))
+   }
  }finally{await unlink(source);await rmdir(dir)}
 })

@@ -1,6 +1,7 @@
 // Slide neighbours matter more than swatch names. Measure real PNG frames only.
 // The observations below are for a human, never an instruction to desaturate or move.
 import {inflateSync} from 'node:zlib'
+import {units} from './model.mjs'
 const luma=([r,g,b])=>(54*r+183*g+19*b)/256
 const sat=c=>Math.max(...c)-Math.min(...c)
 const rnd=n=>Math.round(n*1000)/1000
@@ -75,6 +76,23 @@ function columns(px,paper){
   if(!a||!b||Math.max(a.mass,b.mass)>5*Math.min(a.mass,b.mass))return
   return {leftY:a.mid,rightY:b.mid,difference:b.mid-a.mid,gutter:(right-left-1)*4}
 }
+// Only check a forced break in ordinary English prose when a linking
+// word and its quantity straddle it. Keep words out of the image metrics.
+export function readingBox({x,y,w,h,lines,raw,partIndex,fs}){
+  const area={x,y,w,h,lines:lines.length,manual:raw.includes('\n'),part:partIndex}
+  if(!area.manual||raw.split('\n').length!==lines.length)return area
+  for(let i=0;i<lines.length-1;i++){
+    if(!/\b(?:by|of|to|from|at|was|were|is|are|than|reached|exceeded|below|above|over|under)$/iu.test(lines[i].trim()))continue
+    const m=/^([+−~-]?\d+(?:,\d{3})*(?:\.\d+)?[%×]?)(?=\s|$|[.,;!?](?:\s|$))/u.exec(lines[i+1].trim())
+    if(m){
+      // Space for the numeral alone is a reason to try another phrasing.
+      // It does not prove that its whole unit or interval will fit.
+      area.quantityBreak={line:i,need:(units(' '+m[1])*1.1*fs+4)/w}
+      break
+    }
+  }
+  return area
+}
 // Look at ink inside the actual body boxes, not estimated character counts.
 // A single intentionally short line or a caption is not a column-wide issue.
 function lineEnds(px,areas,paper){
@@ -95,7 +113,7 @@ function lineEnds(px,areas,paper){
       if(first>a.w*.09||weight<14)break
       ends.push(rnd(end/a.w))
     }
-    if(ends.length===a.lines)samples.push({x:Math.round(a.x),width:Math.round(a.w),part:a.part,manual:a.manual,ends})
+    if(ends.length===a.lines)samples.push({x:Math.round(a.x),width:Math.round(a.w),part:a.part,manual:a.manual,ends,...(a.quantityBreak?{quantityBreak:a.quantityBreak}:{})})
   }
   return samples
 }
@@ -149,14 +167,25 @@ export function compareInk(frames){
     if(peak)i++
   }
   for(const [i,m] of frames.entries()){
-    const short=m?.lines?.filter(a=>Math.max(...a.ends)<.79)||[]
+    const cut=m?.lines?.find(a=>{
+      const b=a.quantityBreak
+      return a.manual&&b&&a.ends[b.line]<.79&&a.ends[b.line]+b.need<.94
+    })
+    if(cut){
+      const line=cut.quantityBreak.line
+      candidates.push({page:i+1,where:'英文读数断行',code:'quantity-break',
+        evidence:'一段英文在第 '+(line+1)+' 行手动断开。该行用到文字框约 '+Math.round(cut.ends[line]*100)+'% 的宽度，读数落在下一行。',
+        impact:'比较关系可能被切断，右侧也可能留出无意的空白。',
+        fix:'试排更短的句子，或放开手动换行。数值、区间和单位尽量一起读，必要时保留原断行。按相同字体复看实际行宽。'})
+    }
+    const short=m?.lines?.filter(a=>a!==cut&&Math.max(...a.ends)<.79)||[]
     const group=short.map(a=>short.filter(b=>Math.abs(a.x-b.x)<24&&Math.abs(a.width-b.width)<48)).find(g=>g.length>=2)
     if(!group)continue
     const rates=group.map(a=>Math.round(Math.max(...a.ends)*100)+'%')
     candidates.push({page:i+1,where:'实机正文行长',code:'short-column',
       evidence:'同一栏里有 '+group.length+' 段英文，最长行约占文字框的 '+rates.join('、')+'。'+(group.some(a=>a.manual)?'其中有手动换行。':''),
       impact:'按字符估算的行宽可能比实际字体宽，导致提前断行。',
-      fix:'先放开过早的换行，再看短语能否读完整。按相同字体实测后再调整宽度估计。节奏性短句或为下一拍预留的空间可保留。'})
+      fix:'先看主图。密集证据旁的短注可以留。若图很简单、文字却零散，试放大正文、合并短句或放开过早的断行，再看实机图。保留刻意停顿。'})
   }
   return {frames,boundaries,candidates}
 }

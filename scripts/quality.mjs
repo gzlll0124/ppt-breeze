@@ -1,4 +1,5 @@
 import {reviewTurns} from './page-turns.mjs'
+import {readingBox} from './ink.mjs'
 // Review is read-only. Repair is intentionally narrow: no inferred data,
 // re-authored claims, replaced artwork, or deck-wide restyling.
 import {normalize,normalizeSlide} from './model.mjs'
@@ -84,7 +85,7 @@ export function critique(input,firstLook=[],spec=undefined){
     const targets=boxes.filter(v=>v.locate).map(v=>v.locate)
     const prose=boxes.filter(n=>n.type==='text'&&['Annotation','Subtitle','Body'].includes(n.name)&&n.w>=300&&n.lines.length>=2&&
       !n.fill&&!n.bold&&n.align==='left'&&n.role==='text'&&/[A-Za-z]{4}/.test(n.raw)&&!/[\u3400-\u9fff]/u.test(n.raw))
-      .map(({x,y,w,h,lines,raw,partIndex})=>({x,y,w,h,lines:lines.length,manual:raw.includes('\n'),part:partIndex}))
+      .map(readingBox)
     metrics.push({page:i+1,...(targets.length?{targets}:{}),...(prose.length?{prose}:{}),titleSize:title?.fs??null,largestNumericText:b.length?Math.max(...b.map(v=>v.fs)):null,...(equations?{equations}:{}),
       charts:boxes.filter(v=>['interval','chart'].includes(v.type)).length,images:boxes.filter(v=>v.type==='picture').length,checks:s.comparisons?.length||0})
     for(const msg of inspectPage(plan)){

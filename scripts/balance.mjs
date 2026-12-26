@@ -37,6 +37,54 @@ function includeHeading(v,labels){
     t.w<=v.w*1.1&&t.h<=52&&Math.abs(centre(t)-centre(v))<=v.w*.12)
   return head?{...v,y:head.y,h:bottom(v)-head.y}:v
 }
+// Match a condition to the displayed expression directly beneath it. A
+// deliberate display equation on its own, a variable key or an axis legend
+// should not inherit an unrelated text size.
+function reviewExplanations(nodes,labels,figures,report){
+  const parts=labels.filter(n=>n.name!=='Title'&&!n.fill&&n.w>=160)
+  const math=nodes.filter(n=>n.type==='equation'&&n.w>=120&&/[=≈≃≡∝<>≤≥]/u.test(n.raw))
+  const readings=parts.filter(n=>n.role==='number'&&/^\s*[+−±≈~<>=-]*\d/u.test(n.raw))
+  if(!math.length&&!readings.length)return
+  const anchor=n=>n.align==='center'?centre(n):n.align==='right'?right(n):n.x
+  const same=(a,b)=>a.align===b.align&&Math.abs(anchor(a)-anchor(b))<=22&&ratio(a.w,b.w)>.58
+  const divider=(t,e)=>nodes.some(n=>n.type==='rule'&&Math.abs(n.y2-n.y)<=2&&n.y>=bottom(t)&&n.y<=e.y&&
+    Math.min(right(t),Math.max(n.x,n.x2))-Math.max(t.x,Math.min(n.x,n.x2))>=Math.min(e.w,t.w)*.5)
+  const contextual=({t,e})=>figures.some(f=>(right(f)<=e.x+1||right(e)<=f.x+1)&&
+    middle(e)>=f.y&&middle(e)<=bottom(f))||parts.some(v=>v!==t&&v!==e&&same(v,e)&&
+    v.y>=bottom(e)-1&&v.y-bottom(e)<=Math.min(108,e.fs*2.75)&&!divider(e,v))
+  const pairs=[]
+  for(const e of [...math,...readings]){
+    if(e.fs<28)continue
+    const choice=parts.filter(t=>!['number','mono','math'].includes(t.role)&&t.lines?.length===1&&
+      (/\p{Script=Han}{2}/u.test(t.raw)||(t.raw.match(/\p{L}/gu)||[]).length>=3)&&same(t,e)&&e.y-bottom(t)>=-1&&e.y-bottom(t)<=Math.min(52,1.5*t.fs))
+      .sort((a,b)=>bottom(b)-bottom(a))
+    const t=choice[0]
+    if(!t||e.fs-t.fs<7||t.fs/e.fs>.78||divider(t,e))continue
+    if(nodes.some(v=>v!==t&&v!==e&&v.type!=='rule'&&middle(v)>bottom(t)&&middle(v)<e.y&&right(v)>t.x&&v.x<right(t)))continue
+    pairs.push({t,e})
+  }
+  // A lone dramatic contrast needs stronger evidence than a repeated pattern.
+  const hit=pairs.find(p=>p.t.fs/p.e.fs<=.67&&contextual(p))||
+    pairs.find(({t,e})=>pairs.some(p=>p.t!==t&&same(p.e,e)&&Math.abs(p.t.fs-t.fs)<=2))
+  if(hit){
+    const {t,e}=hit,kind=e.type==='equation'?'公式':'读数'
+    report('explanation-scale',kind+'与说明','「'+t.raw.slice(0,44)+'」约 '+Math.round(t.fs)+'，下方'+kind+'约 '+Math.round(e.fs)+' 设计像素。',
+      '如果这行说明界定了对象或条件，听众可能只读到结果。','把说明和结果一起缩小看。先试放大说明或收短措辞，再检查行长和分式间距。独立推导和刻意放大的读数可保留。')
+  }
+  // Count the equation in a mixed column. Ordinary two-level rows and
+  // several stable pairs of variable / definition are deliberately quiet.
+  for(const eq of math){
+    const stack=[...parts,...math].filter(v=>same(v,eq)&&Math.abs(middle(v)-middle(eq))<255)
+      .sort((a,b)=>middle(a)-middle(b))
+    if(stack.length<4||!stack.some(v=>readings.includes(v)))continue
+    if(stack.some((v,i)=>i&&(v.y<bottom(stack[i-1])-1||v.y-bottom(stack[i-1])>86||divider(stack[i-1],v))))continue
+    const sizes=stack.map(v=>Math.round(v.fs))
+    if(new Set(stack.map(v=>v.color)).size<3||new Set(sizes).size<3||Math.max(...sizes)-Math.min(...sizes)<10)continue
+    report('column-rhythm','公式所在栏的层级','把公式算在内，同一栏从上到下的字号约为 '+sizes.join('、')+'，用了至少三种文字颜色。',
+      '定义、结果和解释可能被看成互不相关的几条信息。','试把定义和结果连成一组。保留一个主要落点，移走重复解释。区分实验组的颜色和必要条件要保留。')
+    return new Set(stack)
+  }
+}
 // Read a column from top to bottom. Compare relationships, not total blank
 // area: a narrow seat map, for instance, needs its empty aisle.
 export function reviewColumns(slide,nodes,report){
@@ -46,6 +94,7 @@ export function reviewColumns(slide,nodes,report){
   const align=(a,b)=>Math.abs(a.x-b.x)<28&&Math.abs(middle(b)-middle(a))>8
   const figures=nodes.filter(v=>['chart','interval','picture','table','sketch'].includes(v.type)&&large(v))
   const members=labels.filter(v=>v.w>=220&&v.align==='left'&&!v.fill)
+  const mixedColumn=reviewExplanations(nodes,labels,figures,report)
   const seen=new Set()
   for(const first of members){
     if(seen.has(first))continue
@@ -53,7 +102,7 @@ export function reviewColumns(slide,nodes,report){
     col.forEach(v=>seen.add(v))
     const sizes=col.filter(v=>v.name!=='Title').map(v=>Math.round(v.fs))
     const changes=sizes.filter((n,j)=>j&&Math.abs(n-sizes[j-1])>=2).length
-    if(sizes.length>=5&&new Set(sizes).size>=4&&changes>=3&&Math.max(...sizes)-Math.min(...sizes)>=8)
+    if(sizes.length>=5&&!col.some(n=>mixedColumn?.has(n))&&new Set(sizes).size>=4&&changes>=3&&Math.max(...sizes)-Math.min(...sizes)>=8)
       report('column-rhythm','同栏的字号变化','从上往下约为 '+sizes.join('、')+' 设计像素。','连续切换字号可能让结果和说明争夺视线。','先删掉读了也不改变理解的小标签。再把相同任务的句子统一成一个字号，只留一个主要落点。')
     const bridge=col.find((v,j)=>j>0&&j<col.length-1&&v.lines.length===1&&v.fs<=26&&
       Math.min(col[j-1].fs,col[j+1].fs)>1.3*v.fs&&col[j+1].y-bottom(col[j-1])<175&&part(v)?.tone==='muted')

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {deflateSync} from 'node:zlib'
-import {inspectInk,compareInk,strip} from '../scripts/ink.mjs'
+import {inspectInk,compareInk,strip,readingBox} from '../scripts/ink.mjs'
 import {getSurface,colorAt,parseSurface,backgroundSVG} from '../scripts/surface.mjs'
 import {propose} from '../scripts/try-type.mjs'
 import {normalize} from '../scripts/model.mjs'
@@ -111,4 +111,22 @@ test('短表拉宽建议先试紧凑排列，明确指定表头字号不被静�
  const d=compileStory(data),n=plans(d).pages[0].nodes.find(n=>n.type==='table')
  assert.ok(n.w<320);assert.equal(n.headSize,26)
  assert.ok(!critique(d).findings.some(f=>f.code==='table-span'))
+})
+test('A hard split before a reading needs evidence from the actual rendered line',()=>{
+ const box=(raw,fs=25)=>readingBox({x:664,y:190,w:400,h:84,raw,fs,partIndex:2,lines:raw.includes('\n')?raw.split('\n'):[raw,'4.5 ms']})
+ const frame=(area,edge)=>inspectInk(image((x,y)=>x>=166&&x<edge&&[52,62].some(k=>Math.abs(y-k)<=2)?navy:white),[area])
+ const warnings=(raw,edge=234)=>compareInk([frame(box(raw),edge)]).candidates.filter(f=>f.code==='quantity-break')
+ assert.equal(warnings('Latency fell by\n4.5 ms on average.').length,1)
+ assert.equal(warnings('The average was\n125 Hz.').length,1)
+ assert.equal(warnings('Output rose by\n10.2%.').length,1)
+ assert.equal(warnings('Output rose by\n1.75×, respectively.').length,1)
+ assert.equal(warnings('Results from\n2020–2023 follow.').length,0)
+ assert.equal(warnings('The average was\n125 Hz.',256).length,0)
+ assert.equal(warnings('Results from trial one.\n2. Replicate the run.').length,0)
+ assert.equal(warnings('Latency fell by 4.5 ms on average.').length,0)
+ assert.equal(warnings('Latency fell by\none quarter.').length,0)
+ assert.equal(warnings('Delay fell by\n123456789123 ms.').length,0)
+ assert.equal(warnings('Latency fell by\n4.5 ms on average.',166).length,0)
+ assert.equal(compareInk([null]).candidates.length,0)
+ assert(!JSON.stringify(box('Latency fell by\n4.5 ms on average.')).includes('Latency'))
 })
