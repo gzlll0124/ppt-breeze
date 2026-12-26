@@ -85,10 +85,10 @@ export function critique(input,firstLook=[],spec=undefined){
     const targets=boxes.filter(v=>v.locate).map(v=>v.locate)
     const zooms=boxes.filter(v=>v.zoom).map(v=>{
       const z=v.zoom
-      if(z.pixelsPerUnit<1)report('P1','zoom-resolution','局部图 '+z.of,
+      if(z.pixelsPerUnit<1-1e-9)report('P1','zoom-resolution','局部图 '+z.of,
         '横向只有 '+z.area[2]+' 个原图像素，投影宽约 '+Math.round(v.w)+' 个设计单位。',
         '放大可能模糊刻度或把像素边界误读为结构。','复查实际放映尺寸。优先用原始分辨率图或从矢量原页重新导出，不补画实验细节。')
-      if(z.scale<1.25)report('P2','zoom-gain','局部图 '+z.of,'相对于总览仅放大 '+z.scale.toFixed(2)+' 倍。','并排重复了一块几乎同样大的内容。','试试只放一张大图，或收紧范围，保留单位和参照物。')
+      if(z.scale<1.25-1e-9)report('P2','zoom-gain','局部图 '+z.of,'相对于总览只放大了约 '+z.scale.toFixed(2)+' 倍。','并排重复了一块几乎同样大的内容。','试试只放一张大图，或收紧范围，保留单位和参照物。')
       return {of:z.of,area:z.area,scale:z.scale,pixelsPerUnit:z.pixelsPerUnit}
     })
     const prose=boxes.filter(n=>n.type==='text'&&['Annotation','Subtitle','Body'].includes(n.name)&&n.w>=300&&n.lines.length>=2&&

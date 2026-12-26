@@ -41,7 +41,7 @@ export function projectPixels(box,crop,scale,area){
 function bridges(a,b,overview,mode){
   const dx=Math.max(b.x-overview.x-overview.w,overview.x-b.x-b.w)
   const dy=Math.max(b.y-overview.y-overview.h,overview.y-b.y-b.h)
-  check(Math.max(dx,dy)>=4,'图和总览之间要留出框线间距，不能覆盖总览')
+  check(Math.max(dx,dy)>=4-1e-9,'图和总览之间要留出框线间距，不能覆盖总览')
   if(mode==='none')return []
   const horizontal=dx>=dy,positive=horizontal?b.x>overview.x:b.y>overview.y
   const edge=(r,far,f)=>horizontal?[r.x+(far?r.w:0),r.y+r.h*f]:[r.x+r.w*f,r.y+(far?r.h:0)]
@@ -58,7 +58,7 @@ export function drawZoom(p,s,t,{picture,nodes,rule}){
   const detail=nodes.at(-1)
   const {x,y,w,h}=detail,ratio=w/area.w
   check(ratio>1.000001,'后的实际尺寸没有变大，请缩小选择区或增大局部图的可用空间')
-  check(Math.min(area.w,area.h)>=4,'框过小，请先放大总览或重新取景')
+  check(Math.min(area.w,area.h)>=4-1e-9,'框过小，请先放大总览或重新取景')
   const color=t[p.tone||'accent']
   const frame={x:x-m,y:y-m,w:w+2*m,h:h+2*m}
   const segments=bridges(area,frame,view,p.guide)

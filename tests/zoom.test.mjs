@@ -50,6 +50,17 @@ test('局部跟随裁切、等比拟合和留白，沿用同一原图坐标系',
   assert.ok(report.findings.some(v=>v.code==='zoom-resolution'&&v.page===2))
   assert.equal(report.metrics[1].zooms[0].scale,2.5)
 })
+test('精确到达 4 个单位间隔或 1.25 倍增益时，浮点尾差不会误报',()=>{
+  const p=parts()
+  Object.assign(p[1],{rect:[60,120,448,510],crop:[400,100,525,400]})
+  Object.assign(p[2],{rect:[512,120,410,510],area:[400,100,120,100]})
+  assert.deepEqual(inspectPage(planned(deck(p))),[])
+  Object.assign(p[1],{rect:[60,120,340,510],crop:[400,100,500,400]})
+  Object.assign(p[2],{rect:[680,120,204,510],area:[400,100,240,100]})
+  assert.ok(!critique(deck(p)).findings.some(v=>v.code==='zoom-gain'))
+  p[2].rect[2]=202
+  assert.ok(critique(deck(p)).findings.some(v=>v.code==='zoom-gain'))
+})
 test('总览可用主图，有水平余量时先扣除偏移，标注与框选可共存',()=>{
   const p=parts()
   delete p[1].media
