@@ -2,17 +2,35 @@
 
 [中文说明](README.md) · [Download the skill](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip) · [Authoring guide](SKILL.md) · [Privacy](PRIVACY.md)
 
-**Turn papers, notes and data into editable PowerPoint presentations in English or Chinese.** PPT Breeze is a Codex skill that plans the argument, chooses a layout for each slide and puts the talk track in PowerPoint speaker notes.
+**Turn papers, notes and data into editable PowerPoint presentations in English or Chinese.** PPT Breeze is a Codex skill for research talks. It pairs each claim with evidence, lays out charts and equations, and puts derivations and supporting details in speaker notes. It also supports teaching, training and business presentations.
 
 ## Get started
 
-Send this request in Codex to install the skill from its repository.
+Copy this request into Codex.
 
-> Install the ppt-breeze skill from https://github.com/gzlll0124/ppt-breeze in my personal skills directory. Check my Node.js version and confirm that the skill is installed.
-
-For a manual installation, download [ppt-breeze.zip](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip). Extract the `ppt-breeze` folder into your [Codex skills directory](https://developers.openai.com/codex/skills). Check that `~/.agents/skills/ppt-breeze/SKILL.md` exists. Back up an earlier installation before updating and keep one active copy.
+```text
+Install ppt-breeze from the root of https://github.com/gzlll0124/ppt-breeze, check Node.js and verify PPTX export.
+```
 
 Start a new conversation, attach your material and type `$ppt-breeze`. Specify **the audience, duration, language and what listeners should remember or decide**. Include the presenter’s name, brand guidelines or color preferences if relevant. If the skill is missing, check the folder structure and restart Codex.
+
+<details>
+<summary>Installation details, offline ZIP and optional Codex plugin</summary>
+
+Choose one installation method. Back up an existing copy before updating and keep only one version active.
+
+- **From the repository.** The [SKILL.md](SKILL.md) entry point is at the repository root. With the GitHub installation script bundled with Codex, pass `--repo gzlll0124/ppt-breeze --path . --name ppt-breeze`.
+- **Manual installation.** Download [ppt-breeze.zip](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip). Extract the `ppt-breeze` folder into your [Codex skills directory](https://developers.openai.com/codex/skills). Check that `~/.agents/skills/ppt-breeze/SKILL.md` exists.
+- **Codex plugin.** If your CLI supports `codex plugin`, you can install from the [GitHub marketplace](https://github.com/gzlll0124/ppt-breeze/tree/marketplace) maintained in this repository. This source is independent of the official OpenAI directory.
+
+```sh
+codex plugin marketplace add gzlll0124/ppt-breeze --ref marketplace
+codex plugin add ppt-breeze@ppt-breeze-github
+```
+
+Open a new conversation and choose PPT Breeze in the skills list. The plugin’s skill may appear as `ppt-breeze:ppt-breeze`.
+
+</details>
 
 ## Workflow
 

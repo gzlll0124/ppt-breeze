@@ -2,17 +2,35 @@
 
 [English](README.en.md) · [下载安装包](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip) · [制作规范](SKILL.md) · [隐私说明](PRIVACY.md)
 
-**把论文、笔记和数据做成可编辑的中英文 PowerPoint。** PPT Breeze 是一款 Codex 技能。它先梳理整场演讲的逻辑，再按每页的内容安排文字、图表和讲解顺序。讲稿保存在 PowerPoint 的演讲者备注中。
+**把论文、笔记和数据做成可编辑的中英文 PowerPoint。** PPT Breeze 是面向学术报告的 Codex 技能。它先梳理每页的结论和证据，再安排图表、公式与讲解顺序。推导和补充说明留在演讲者备注中。也可用于教学、培训和业务汇报。
 
 ## 安装与使用
 
-在 Codex 中发送这句话即可指定仓库和安装位置。
+把这句话复制给 Codex。
 
-> 请从 https://github.com/gzlll0124/ppt-breeze 安装 ppt-breeze 技能到我的个人技能目录，检查 Node.js 版本，并确认安装成功。
+```text
+请从 https://github.com/gzlll0124/ppt-breeze 的仓库根目录安装 ppt-breeze，检查 Node.js 并验证 PPTX 导出。
+```
 
-也可以下载 [ppt-breeze.zip](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip)，将解压出的 `ppt-breeze` 文件夹放入 [Codex 个人技能目录](https://developers.openai.com/codex/skills)。确认路径为 `~/.agents/skills/ppt-breeze/SKILL.md`。更新时先备份旧版，只保留一份启用的副本。
+新开对话，附上材料，输入 `$ppt-breeze`，写明**听众、时长、语言和希望听众记住的结论或做出的决定**。如果有指定字体、配色或汇报人姓名，也可以一起提供。找不到技能时，检查目录层级并重启 Codex。
 
-新开对话，附上材料，输入 `$ppt-breeze`，写明**听众、时长、语言和希望听众记住的结论或做出的决定**。有品牌规范、指定配色或汇报人姓名时，一并提供。找不到技能时，检查目录层级并重启 Codex。
+<details>
+<summary>安装细节、离线包和可选的 Codex 插件</summary>
+
+选择一种方式即可。更新前先备份旧版，避免同时启用独立技能和插件。
+
+- **从仓库安装**　技能入口 [SKILL.md](SKILL.md) 位于根目录。使用 Codex 自带的 GitHub 技能安装脚本时，传入 `--repo gzlll0124/ppt-breeze --path . --name ppt-breeze`。
+- **手动安装**　下载 [ppt-breeze.zip](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip)，将解压出的 `ppt-breeze` 文件夹放入 [Codex 个人技能目录](https://developers.openai.com/codex/skills)。确认文件位置为 `~/.agents/skills/ppt-breeze/SKILL.md`。
+- **安装为插件**　如果你的 Codex CLI 支持 `codex plugin`，可以通过本仓库维护的 [GitHub 插件源](https://github.com/gzlll0124/ppt-breeze/tree/marketplace)安装。该来源独立于 OpenAI 官方插件目录。
+
+```sh
+codex plugin marketplace add gzlll0124/ppt-breeze --ref marketplace
+codex plugin add ppt-breeze@ppt-breeze-github
+```
+
+安装后新开对话，从技能列表选择 PPT Breeze。插件内的技能可能显示为 `ppt-breeze:ppt-breeze`。
+
+</details>
 
 ## 工作流程
 
