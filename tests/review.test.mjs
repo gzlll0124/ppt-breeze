@@ -5,7 +5,7 @@ import {fingerprint,preparePolish} from '../scripts/review-files.mjs'
 import {review} from '../scripts/preview.mjs'
 import {readFileSync} from 'node:fs'
 import {compileStory} from '../scripts/editor.mjs'
-const story=JSON.parse(readFileSync(new URL('../assets/lora.story.json',import.meta.url)))
+const story=JSON.parse(readFileSync(new URL('./fixtures/lora.story.json',import.meta.url)))
 const rows=structuredClone(story.pages[3])
 const graph=structuredClone(story.pages.find(v=>v.evidence?.chart))
 const doc=()=>compileStory({...story,pages:[rows,graph]})
@@ -122,12 +122,12 @@ test('讲稿与来源须从当前页备注正文逐段核实，否定词和地�
 })
 test('拒绝同名同尺寸文件中的另一幅插图',async()=>{
   const {JSZip,PptxGenJS}=lib
-  const art=readFileSync(new URL('../assets/attention.jpg',import.meta.url))
+  const art=readFileSync(new URL('./fixtures/attention.jpg',import.meta.url))
   const img={src:'data:image/jpeg;base64,'+art.toString('base64'),w:1200,h:400}
   const d={slides:[{kind:'figure',title:'演示图片',image:img,notes:'解释输入和输出。'}]}
   const bytes=await makePptx(d,PptxGenJS,JSZip)
   await verify(bytes,d,JSZip)
-  img.src='data:image/jpeg;base64,'+readFileSync(new URL('../assets/adapters.jpg',import.meta.url)).toString('base64')
+  img.src='data:image/jpeg;base64,'+readFileSync(new URL('./fixtures/adapters.jpg',import.meta.url)).toString('base64')
   await assert.rejects(verify(bytes,d,JSZip),/插图/)
 })
 test('报告保留修改前后的实际值，单页打磨不把其余问题报成解决',async()=>{

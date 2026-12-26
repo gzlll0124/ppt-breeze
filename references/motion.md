@@ -48,19 +48,19 @@
 
 禁止飞入、弹跳、旋转、闪烁、缩放弹出等效果。别为了多一种效果而混搭。颜色本身承载分组或风险时，优先保留原色。
 
-## 可运行的培训样稿
+## 生成并验收放映稿
+
+以下命令使用项目的 `story.json` 和 `beats.json`。请使用新的输出目录，或将文件名替换为相应路径。
 
 ```sh
-node scripts/ppt-breeze.mjs layers assets/bookshop.story.json
-node scripts/ppt-breeze.mjs compose assets/bookshop.story.json store
-node scripts/ppt-breeze.mjs check store/deck.json store/slides.pptx
-node scripts/ppt-breeze.mjs present store/deck.json assets/bookshop.beats.json show
-node scripts/ppt-breeze.mjs check-present store/deck.json assets/bookshop.beats.json show
+node scripts/ppt-breeze.mjs layers story.json
+node scripts/ppt-breeze.mjs compose story.json draft
+node scripts/ppt-breeze.mjs check draft/deck.json draft/slides.pptx
+node scripts/ppt-breeze.mjs present draft/deck.json beats.json show
+node scripts/ppt-breeze.mjs check-present draft/deck.json beats.json show
 ```
 
-[书店培训故事](../assets/bookshop.story.json)使用虚构图书和订单，手绘为原生对象。[节拍表](../assets/bookshop.beats.json)只在两页安排三次点击。六页静态稿保留所有内容。
-
-- `store/slides.pptx` 是完整静态母稿。看图、转 PDF、打印、对外分发以它为准。
+- `draft/slides.pptx` 是完整静态母稿。看图、转 PDF、打印、对外分发以它为准。
 - `show/present.pptx` 保持内容页数，使用可在 PowerPoint 动画窗格中改动的原生时间线，无宏、无需外部播放器。
 - `show/steps.pptx` 是兼容版，每一步多一张同坐标页面，切换使用淡化，画面上保留逻辑页码。播放器即使忽略淡化，也可按翻页推进。切勿用此文件打印成讲义。
 - `show/rehearsal.html` 是无外链依赖的逐拍预演。按“下一步”或点页面切换，打印只显示终稿。近似排版用于核对顺序，不代替实机放映。`report.json` 记录每拍元素 ID、点击顺序及分步页对应关系。

@@ -15,7 +15,7 @@ import {readOffice} from '../scripts/intake.mjs'
 
 const {PptxGenJS,JSZip}=lib
 const ratio='Λ = \\frac{ε_d}{ε_{d+2}}'
-const example=k=>JSON.parse(readFileSync(new URL('../assets/equations.'+k+'.json',import.meta.url)))
+const example=k=>JSON.parse(readFileSync(new URL('./fixtures/equations.'+k+'.json',import.meta.url)))
 const bytes=d=>makePptx(d,PptxGenJS,JSZip)
 const slide=(z,n=1)=>z.file('ppt/slides/slide'+n+'.xml').async('string')
 const fixture=(props={})=>({theme:'study',typography:'folio',slides:[{

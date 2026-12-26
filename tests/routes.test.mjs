@@ -12,7 +12,7 @@ import {makePptx} from '../scripts/office.mjs'
 import {verify} from '../scripts/verify.mjs'
 import {makePresentation,checkPresentation} from '../scripts/present.mjs'
 const {JSZip,PptxGenJS}=lib
-const sample=ext=>JSON.parse(readFileSync(new URL('../assets/routes.'+ext+'.json',import.meta.url)))
+const sample=ext=>JSON.parse(readFileSync(new URL('./fixtures/routes.'+ext+'.json',import.meta.url)))
 const title={type:'title',rect:[64,34,1120,80],size:48}
 const doc=(...parts)=>({theme:'study',slides:[{kind:'spread',title:'练习',notes:'讲稿',parts:[title,...parts]}]})
 const node=(id,x,y,extra={})=>({kind:'node',id,text:id,at:[x,y],width:142,height:68,...extra})

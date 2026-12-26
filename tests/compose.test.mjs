@@ -10,7 +10,7 @@ import {makePptx} from '../scripts/office.mjs'
 import {verify} from '../scripts/verify.mjs'
 import {authorPrompt} from '../scripts/draft.mjs'
 
-const material=name=>fs.readFileSync(new URL('../assets/'+name,import.meta.url))
+const material=name=>fs.readFileSync(new URL('./fixtures/'+name,import.meta.url))
 const input=JSON.parse(material('lora.story.json').toString())
 for(const page of input.pages){
   if(!page.evidence?.imageSlot)continue

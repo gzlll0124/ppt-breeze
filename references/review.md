@@ -75,26 +75,17 @@ node scripts/ppt-breeze.mjs check revision/deck.json revision/slides.pptx
 
 普通页面检查局部强调是否争抢注意力、有无仅靠颜色表达类别的问题。试读去色图和原始投影。换字体后查空格、上下标、括号、百分号、公式和斜体右端。检查正文是否仍有辩解式半句，页脚是否超过一行。见[分层检查](layers.md)。
 
-## 两页练习
+## 复核修改范围
 
-[练习稿](../assets/review-practice.json)取自 LoRA 样稿的表格页和点图页。刻意把图表的间距缩小，拿掉行名和参考带的两个端点，方便第一次使用时看清变化。全程使用演示数据，实际指标仍按论文表 4 和表 6。
-
-在技能目录下运行以下命令。每次使用未占用的目录名。把两个 PPTX 按相同尺寸打开，可以核对以下三处。
+对已有工作稿运行以下命令，输出放入新目录。需要限制自动调整的范围时，可在 `polish` 后加 `--pages` 和页码列表。
 
 ```sh
-node scripts/ppt-breeze.mjs build assets/review-practice.json practice
-node scripts/ppt-breeze.mjs critique practice/deck.json findings --pptx practice/slides.pptx
-node scripts/ppt-breeze.mjs polish practice/deck.json after --review findings/critique.json --pages 1,2
-node scripts/ppt-breeze.mjs check after/deck.json after/slides.pptx
+node scripts/ppt-breeze.mjs critique draft/deck.json review --pptx draft/slides.pptx
+node scripts/ppt-breeze.mjs polish draft/deck.json revised --review review/critique.json
+node scripts/ppt-breeze.mjs check revised/deck.json revised/slides.pptx
 ```
 
-| 位置 | 练习稿 | 预期变化 |
-| --- | --- | --- |
-| 第 1 页末列与差值图 | 16 像素 | 48 像素，数据行保持对齐 |
-| 第 2 页纵向的类别 | 缺行名 | 从类别文本恢复 r。正式稿另写成“秩 r” |
-| 第 2 页参考带 | 写了波动，未列端点 | 在原有说明前补 73.3% 至 74.3% |
-
-再试一次仅打磨第 1 页。第 2 页的两个问题应留在报告中，图表不应变动。已写的区间一旦和图中数值冲突，先核对原文，脚本不会将两个区间拼到一起。重复句只允许忽略普通句号。不能因为“建议量产？”和“建议量产。”词汇相同就删去观点。
+按同一尺寸对照修改前后的放映画面，确认表格行仍对齐，坐标和区间端点均清晰，未选页面没有变化。数值冲突先回查原文。判断重复句时，问句与陈述句需保留语气差异。
 
 ## 怎么收尾
 

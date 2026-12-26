@@ -13,7 +13,7 @@ import {critique} from '../scripts/quality.mjs'
 import {makePresentation,checkPresentation} from '../scripts/present.mjs'
 import {prepareBeats} from '../scripts/beats.mjs'
 const {JSZip,PptxGenJS}=lib
-const asset=async f=>JSON.parse(await readFile(new URL('../assets/'+f+'.json',import.meta.url),'utf8'))
+const asset=async f=>JSON.parse(await readFile(new URL('./fixtures/'+f+'.json',import.meta.url),'utf8'))
 const paper=async()=>compileStory(await asset('willow.story'))
 const pack=async d=>makePptx(d,PptxGenJS,JSZip)
 const zip=async bytes=>JSZip.loadAsync(bytes)

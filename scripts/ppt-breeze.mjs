@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import {fileURLToPath} from 'node:url'
 import lib from '../vendor/office.cjs'
 import {compileStory} from './editor.mjs'
 import {normalize,imageSize} from './model.mjs'
@@ -123,10 +122,14 @@ async function run(){
   if(cmd==='polish'){
     const result=await preparePolish(await load(src),inputs)
     d=result.doc;extras=result.files
-  }else if(demo||cmd==='compose'){
-    const asset=f=>fileURLToPath(new URL('../assets/'+f,import.meta.url))
-    const obj=JSON.parse((await limit(demo?asset('lora.story.json'):src,40)).toString('utf8').replace(/^\uFEFF/,''))
-    const files=demo?['low-rank.jpg','adapters.jpg','attention.jpg'].map(asset):pictures
+  }else if(demo){
+    // Keep the offline smoke check independent of source-only test fixtures.
+    d=normalize({version:1,title:'PPT Breeze',theme:'study',...selected,slides:[
+      {kind:'cover',title:'PPT Breeze',body:'导出检查 · Export Check',notes:'检查标题、中文和 English 是否正常显示，并确认这段文字出现在演讲者备注中。'}
+    ]})
+  }else if(cmd==='compose'){
+    const obj=JSON.parse((await limit(src,40)).toString('utf8').replace(/^\uFEFF/,''))
+    const files=pictures
     Object.assign(obj,selected)
     const cache=new Map()
     async function attach(target,key){

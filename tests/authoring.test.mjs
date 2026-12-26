@@ -14,7 +14,7 @@ import {previewDocument,review} from '../scripts/preview.mjs'
 import {makePptx} from '../scripts/office.mjs'
 import {verify} from '../scripts/verify.mjs'
 const {JSZip,PptxGenJS}=lib
-const story=()=>JSON.parse(readFileSync(new URL('../assets/cache.story.json',import.meta.url)))
+const story=()=>JSON.parse(readFileSync(new URL('./fixtures/cache.story.json',import.meta.url)))
 const deck=(...slides)=>({theme:'study',slides})
 const body=(text='三组同口径')=>({kind:'essay',title:'试验',body:text,notes:'原始说明'})
 const role=(text,role='number',target='body')=>({text,role,target})

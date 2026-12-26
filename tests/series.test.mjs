@@ -16,7 +16,7 @@ import {planSeries} from '../scripts/series-plan.mjs'
 import {seriesNumber} from '../scripts/series.mjs'
 
 const {PptxGenJS,JSZip}=lib
-const story=JSON.parse(await readFile(new URL('../assets/series.story.json',import.meta.url),'utf8'))
+const story=JSON.parse(await readFile(new URL('./fixtures/series.story.json',import.meta.url),'utf8'))
 const groups=()=>[{name:'West',values:[0,11,23]},{name:'East',values:[4,0,29]}]
 const chart=(patch={})=>({type:'bar',title:'Library pickups',unit:'books',categories:['Mon','Tue','Wed'],series:groups(),focusSeries:1,...patch})
 const slide=(patch={})=>({kind:'chart',title:'East closed Wednesday ahead',chart:chart(patch),cite:'Simulated log',notes:'First look at Wednesday.'})

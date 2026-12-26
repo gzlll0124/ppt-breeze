@@ -126,7 +126,7 @@ test('改动实际成品的焦点字号、斜体或颜色，核验均须失败',
 })
 test('点击版和拆步版保留封面的两行字与书写方式',async()=>{
  const {makePresentation,checkPresentation}=await import('../scripts/present.mjs')
- const asset=async k=>JSON.parse(await readFile(new URL('../assets/bookshop.'+k+'.json',import.meta.url),'utf8'))
+ const asset=async k=>JSON.parse(await readFile(new URL('./fixtures/bookshop.'+k+'.json',import.meta.url),'utf8'))
  const doc=compileStory(await asset('story')),score=await asset('beats')
  doc.slides[0]={...demo}
  const out=await makePresentation(doc,score,PptxGenJS,JSZip)
@@ -145,7 +145,7 @@ test('标题纸色与大小受检，颜色不会盲目跨越深色区域',()=>{
 })
 test('未指定时，历史样稿的布局、题名与注释不增加新字段',async()=>{
  for(const k of ['willow','theater','bookshop','cache']){
-   const d=compileStory(JSON.parse(await readFile(new URL('../assets/'+k+'.story.json',import.meta.url),'utf8')))
+   const d=compileStory(JSON.parse(await readFile(new URL('./fixtures/'+k+'.story.json',import.meta.url),'utf8')))
    assert(!d.slides.some(s=>'titleFocus' in s));assert(plans(d).pages.length>1)
  }
 })

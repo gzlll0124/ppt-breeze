@@ -56,14 +56,14 @@ description: 用 ppt-breeze 把论文、笔记、数据或旧稿编成可编辑�
 
 ## 六、生成初稿，检查导出
 
-1. 从故事稿运行 `node scripts/ppt-breeze.mjs compose story.json draft`。有图片按 `imageSlot` 次序追加 `--image 图一.jpg --image 图二.png`。已有工作稿则用 `node scripts/ppt-breeze.mjs build deck.json draft`。示例见[英文组会](assets/willow.story.json)、[中文培训](assets/theater.story.json)和[图文研究稿](assets/lora.story.json)。借用字段，重新设计页面。
+1. 从故事稿运行 `node scripts/ppt-breeze.mjs compose story.json draft`。有图片按 `imageSlot` 次序追加 `--image 图一.jpg --image 图二.png`。已有工作稿则用 `node scripts/ppt-breeze.mjs build deck.json draft`。输入字段见[命令与文件格式](references/format.md)，构图按实际内容决定。
 2. 先读 `draft/sequence.md` 的标题列，检查论证有无断点，再看 `draft/review.json`。英文题名候选要核对拼写和实机行宽。用 `node scripts/ppt-breeze.mjs check draft/deck.json draft/slides.pptx` 核对数据、备注、工作簿和文件结构。修复错误，结合原始材料判断提示。
 3. 需要试字时，运行 `node scripts/try-type.mjs draft/deck.json type-trials`。对照实际渲染的封面、最长标题、最密集的数据页。把选定的 `faces` 写回源稿再生成。脚本只列候选并生成试排稿。
 4. 通过 PowerPoint 或其他可用的本地工具把当前静态稿导成同尺寸的逐页图。Windows 可用 `scripts/render_powerpoint.ps1` 生成图片和校验记录。没有原生渲染环境时使用 `preview.html`，交付时说明哪些效果尚未核实。
 
 ## 七、独立审稿，再按问题打磨
 
-读[审稿与打磨](references/review.md)。完整制作先做 `critique`，再做 `polish`，不打综合分。独立审稿可用[两页练习](assets/review-practice.json)了解报告。
+读[审稿与打磨](references/review.md)。完整制作先做 `critique`，再做 `polish`，不打综合分。独立审稿时将核实过的问题和仍需确认的事项分开列出。
 
 - **先看画面。** 隐藏讲稿和程序意见，远看全套，再放大逐页看。找第一眼的落点、画面重心和图文距离。留白是否托住了主体、给下一拍留了位置，还是内容彼此离得过远？对读两组时按实际字形和数据行校正高低，保留有意的非对称。同栏连续变字号时合并同类文字。英文正文若连续几段提前断行，先去掉硬换行，再看实机行长。
 - **并排看首尾。** 同一组问题和证据能否贯穿两端？结尾若保留一句话，应该留哪句？换上另一种构图再比较。让对象、口吻或色彩呼应即可，不要求两页同版。

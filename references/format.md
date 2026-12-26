@@ -4,8 +4,9 @@
 
 有两种输入。作者写 `story.json` 时用 `pages`，命令 `compose` 编译后得到可重建的 `deck.json`，顶层是 `slides`。修改工作稿直接使用 `build`。所有文字为 UTF-8，建议 Node.js 18 或以上。输出目录必须是新路径。
 
+可先用 `node scripts/ppt-breeze.mjs demo check-out` 验证本机能否导出一页中英文文字和讲者备注。下列命令的输入文件均由项目提供，逐项按需运行。
+
 ```sh
-node scripts/ppt-breeze.mjs demo demo-out
 node scripts/ppt-breeze.mjs layers story.json
 node scripts/ppt-breeze.mjs compose story.json draft --image first.jpg --image second.png
 node scripts/ppt-breeze.mjs build draft/deck.json revised --color 225AD9 --theme study

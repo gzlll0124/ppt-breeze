@@ -30,7 +30,7 @@
 
 ## 可复验的工作记录
 
-记录是可选附件。简单任务直接看图取舍。复杂稿可按[训练示例](../assets/bookshop.brief.json)提供 `--brief`。`trials` 记录确实比较过的构图，`closing` 可省略。示例中的分数为虚构数据。
+记录是可选附件。简单任务直接看图取舍。复杂稿可用 `--brief brief.json` 传入设计记录。`trials` 只写确实比较过的构图，`closing` 可省略。下方的百分比为模拟数据。
 
 ```json
 {
@@ -50,17 +50,17 @@
 
 - `question` 填屏幕上的问题或收束句，`evidence` 逐条填能定位的屏幕片段。`compare` 另填 `measure`，并分别根据问题和证据复述 `asked`、`varied`。同一概念可统一术语，不要为了消除提醒把不同变量填成一样。`decision`、`exercise`、`return` 不填这三项。
 - 程序比对声明并在独立文本、单元格或手绘文字中定位片段。图片内部、图表内部和跨文本框文字需要人工确认。命中只意味着找到文字，不代表数据或因果成立。关键比较另用 [comparisons](format.md) 绑定实际端点。
-- 观察记录参考[示例](../assets/bookshop.look.json)，`track` 选 `art` 或 `logic`。修订项按[审稿与打磨](review.md)写明影响、位置、证据和改法。`action: "keep"` 另记刻意保留的地方，不计为问题。传入带保留项的报告后，`polish` 暂停同页同轨的自动调整，请人工判断。它不会豁免硬性导出错误。
+- 观察记录的 `track` 选 `art` 或 `logic`。修订项按[审稿与打磨](review.md)写明影响、位置、证据和改法。`action: "keep"` 另记刻意保留的地方，不计为问题。传入带保留项的报告后，`polish` 暂停同页同轨的自动调整，请人工判断。它不会豁免硬性导出错误。
 
 ## 从实际 PPTX 复看
 
-在 ppt-breeze 目录运行。每次选用新的输出目录。Windows 安装桌面 PowerPoint 时，可只读导出自己刚生成、可信的静态稿。
+将 `story.json` 换为项目里的故事稿路径，每次选用新的输出目录。Windows 安装桌面版 PowerPoint 时，可只读导出自己刚生成、可信的静态稿。若已准备设计记录、审阅意见或点击节拍，可按需为 `critique` 加上 `--brief`、`--observations` 或 `--beats` 和对应文件路径。
 
 ```powershell
-node scripts/ppt-breeze.mjs compose assets/bookshop.story.json book
-& .\scripts\render_powerpoint.ps1 -Source book/slides.pptx -OutDir book-images
-node scripts/ppt-breeze.mjs critique book/deck.json review-book --pptx book/slides.pptx --renders book-images --brief assets/bookshop.brief.json --observations assets/bookshop.look.json --beats assets/bookshop.beats.json
-node scripts/ppt-breeze.mjs polish book/deck.json polished-book --review review-book/critique.json
+node scripts/ppt-breeze.mjs compose story.json draft
+& .\scripts\render_powerpoint.ps1 -Source draft/slides.pptx -OutDir renders
+node scripts/ppt-breeze.mjs critique draft/deck.json review --pptx draft/slides.pptx --renders renders
+node scripts/ppt-breeze.mjs polish draft/deck.json revised --review review/critique.json
 ```
 
 其他环境可以把静态稿导出成等大 16∶9 PNG 或 JPEG，按 `page-01.png` 起顺序命名，使用同一个 `--renders`。总览 `wall.html` 内嵌本地图片，包含原文内容，切勿当成公开素材自动分发。`render.json` 存在时核对图像清单、尺寸与逐页指纹，配合 `--pptx` 还会核对原文件指纹。没有清单时记录为待确认。指纹防止混用版本，无法证实人工修改后的清单或替代看图。审放映稿请另跑 `check-present`。

@@ -64,7 +64,7 @@ test('辨析原话可以展示被讨论的用语，不放过实际辩解或不�
   for(const t of ['这次结果仅供参考','原话中的“仅供参考”也仅供参考','原句所谓“无法单独归因于”仍有争议'])assert.ok(check(t).some(f=>f.block))
 })
 test('真实培训示例能校验画在封面的字，按节拍重建原生手绘，错字不能从备注借',async()=>{
-  const input=async n=>JSON.parse(await readFile(new URL('../assets/bookshop.'+n+'.json',import.meta.url),'utf8'))
+  const input=async n=>JSON.parse(await readFile(new URL('./fixtures/bookshop.'+n+'.json',import.meta.url),'utf8'))
   const d=await input('story'),doc=compileStory(d)
   assert.ok(d.pages[0].keep.includes('初版'))
   const out=await makePresentation(doc,await input('beats'),PptxGenJS,JSZip)

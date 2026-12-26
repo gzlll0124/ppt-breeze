@@ -13,7 +13,7 @@ import {critique,polish} from '../scripts/quality.mjs'
 import {makePresentation,checkPresentation} from '../scripts/present.mjs'
 
 const {PptxGenJS,JSZip}=lib
-const story=JSON.parse(await readFile(new URL('../assets/errors.story.json',import.meta.url),'utf8'))
+const story=JSON.parse(await readFile(new URL('./fixtures/errors.story.json',import.meta.url),'utf8'))
 const example=()=>compileStory(structuredClone(story))
 const slide=patch=>{
   const d=structuredClone(story.pages[0].evidence.chart)

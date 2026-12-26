@@ -18,7 +18,7 @@ import {verify} from '../scripts/verify.mjs'
 import lib from '../vendor/office.cjs'
 const {JSZip,PptxGenJS}=lib
 const pack=async d=>{const b=await makePptx(d,PptxGenJS,JSZip);await verify(b,d,JSZip);return JSZip.loadAsync(b)}
-const asset=async name=>compileStory(JSON.parse(await readFile(new URL('../assets/'+name+'.story.json',import.meta.url),'utf8')))
+const asset=async name=>compileStory(JSON.parse(await readFile(new URL('./fixtures/'+name+'.story.json',import.meta.url),'utf8')))
 const title={type:'title',rect:[22,15,900,88],size:40}
 function slide(parts,extra={}){return {kind:'spread',title:'Annual Report',parts:[title,...parts],...extra}}
 const doc=s=>normalize({slides:[s],language:'en'})

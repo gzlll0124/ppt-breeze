@@ -39,21 +39,19 @@
 - 上下标用 `^` 和 `_`。单个变量或数字可直接跟随，`x^10` 的上标是整个 10。多项用花括号，负指数写 `x^{-1}`。一项最多各有一个上标和下标。分式写 `\frac{a}{b}`，前一个参数是分子，后一个是分母。两个参数均须有花括号，斜线 `/` 保持行内显示。
 - 每式最多 256 个字符，括号或参数分组嵌套最多 8 层。不能粘贴 XML、HTML、完整 LaTeX 文档、美元定界符或多行内容。暂不支持根号、矩阵、求和、积分、自定义命令和内嵌文字。遇到不支持的结构会报错。复杂公式可在 PowerPoint 中另行编排，并保留原始公式稿。
 
-## 运行样例与复核
+## 导出与复核
 
-在 ppt-breeze 技能目录运行，输出目录使用新路径。配套文件为[两页故事稿](../assets/equations.story.json)和[分步讲解](../assets/equations.beats.json)。
+将 `story.json` 换为自己的故事稿，输出使用新目录。若有分步讲解，另用 [点击节拍](motion.md) 检查公式在每一步的位置。
 
 ```sh
-node scripts/ppt-breeze.mjs layers assets/equations.story.json
-node scripts/ppt-breeze.mjs compose assets/equations.story.json math-out
+node scripts/ppt-breeze.mjs layers story.json
+node scripts/ppt-breeze.mjs compose story.json math-out
 node scripts/ppt-breeze.mjs check math-out/deck.json math-out/slides.pptx
-node scripts/ppt-breeze.mjs critique math-out/deck.json math-review --pptx math-out/slides.pptx --beats assets/equations.beats.json
-node scripts/ppt-breeze.mjs present math-out/deck.json assets/equations.beats.json math-live
-node scripts/ppt-breeze.mjs check-present math-out/deck.json assets/equations.beats.json math-live
+node scripts/ppt-breeze.mjs critique math-out/deck.json math-review --pptx math-out/slides.pptx
 ```
 
 在含 `tests/` 的源码目录中，开发者还可运行 `node --test tests/equations.test.mjs`。
 
-静态样例含两页、七个原生公式。第二页有三次点击，分步版共五页。`check` 的 `package.nativeEquations` 统计原生公式，逐个比对新导出的结构、字形、颜色和位置。检查不代替验算，也不能保证目标机的实际字距。用 Office 手工另存后，内部 XML 可能变化，复核时要分清稿件版本。
+`check` 的 `package.nativeEquations` 统计原生公式，逐个比对新导出的结构、字形、颜色和位置。检查不代替验算，也不能保证目标机的实际字距。用 Office 手工另存后，内部 XML 可能变化，复核时要分清稿件版本。
 
 离线 HTML 用浏览器原生 MathML 预览。请在最终机器核对分数线、正负号、上下标、分母和间距。PPTX 仅嵌入一条数学对象路径，避免某些阅读器把备用图层叠印在公式上。分步版也保留同样的数学对象。面向不支持 Office Math 的设备，建议用能正确显示该页的编辑器导出 PDF，并逐页对照。保留 PPTX 和 JSON 供后续修改。

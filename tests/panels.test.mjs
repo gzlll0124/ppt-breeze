@@ -15,7 +15,7 @@ import {verify} from '../scripts/verify.mjs'
 const {PptxGenJS,JSZip}=lib
 // A real 8 x 4 PNG with four bands of two pixels each.
 const png={w:8,h:4,src:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAAIElEQVR4nGP4r8IAQgdASGBnnMDOOPaMr+wZXxmoJwEAfTQraZ+v37MAAAAASUVORK5CYII='}
-const jpgPath=fileURLToPath(new URL('../assets/low-rank.jpg',import.meta.url))
+const jpgPath=fileURLToPath(new URL('./fixtures/low-rank.jpg',import.meta.url))
 const jpg={w:2172,h:724,src:'data:image/jpeg;base64,'+readFileSync(jpgPath).toString('base64')}
 const title={type:'title',rect:[48,20,1184,80]}
 const image=(x,more={})=>({type:'image',rect:[x,140,360,260],...more})

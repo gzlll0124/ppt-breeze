@@ -4,7 +4,7 @@
 
 ## 从三组读数开始
 
-以下是练习数据。把这段放在 `evidence.chart`。在[完整练习稿](../assets/errors.story.json)中，第一页只画误差棒，第二页增加一条各组共用的参考带。
+将数据写入 `evidence.chart`。以下为模拟读数。需要对照共用范围时，可另加参考带。
 
 ```json
 {
@@ -34,11 +34,7 @@
 
 ## 检查编辑结果
 
-```sh
-node scripts/ppt-breeze.mjs layers assets/errors.story.json
-node scripts/ppt-breeze.mjs compose assets/errors.story.json 误差棒练习
-node scripts/ppt-breeze.mjs check 误差棒练习/deck.json 误差棒练习/slides.pptx
-```
+将自己的故事稿导出后，按[文件格式说明](format.md)用 `check` 检查工作稿与 PPTX 是否一致。
 
 在 PPTX 里选中图表，打开“编辑数据”。B 列记录中心值，G 列记录误差半宽，H 列根据这两列计算显示文字。原生误差棒的正向和负向数值都引用 G 列。C、D 列负责定位，E、F 列在设置公共参考带时记录其边界。调整参考带请修改稿件中的 `band` 和 `bandLabel`，再生成新版本。
 

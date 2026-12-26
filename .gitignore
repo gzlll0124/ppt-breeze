@@ -33,13 +33,10 @@ Thumbs.db
 /demo/
 /talk/
 /live/
-/theater/
-/seat-demo/
 /review/
 /renders/
 /revised/
 /type-trials/
-/lora-demo/
 *.pptx
 *.pptm
 *.ppt
@@ -47,8 +44,3 @@ Thumbs.db
 *.docx
 *.xlsx
 *.zip
-!assets/willow.pptx
-!assets/theater.pptx
-!examples/coach.pptx
-!examples/gw150914.pptx
-!examples/willow-live.pptx

@@ -21,15 +21,7 @@
 }
 ```
 
-完整的[借阅台练习](../assets/routes.story.json)有一张手绘开场和一张双分支图。第二页的[讲解节拍](../assets/routes.beats.json)先给题干，点击一次显示整幅图。下列命令在技能目录下运行，输出目录使用新名字。
-
-```sh
-node scripts/ppt-breeze.mjs layers assets/routes.story.json
-node scripts/ppt-breeze.mjs compose assets/routes.story.json route-out
-node scripts/ppt-breeze.mjs check route-out/deck.json route-out/slides.pptx
-node scripts/ppt-breeze.mjs present route-out/deck.json assets/routes.beats.json route-show
-node scripts/ppt-breeze.mjs check-present route-out/deck.json assets/routes.beats.json route-show
-```
+在自己的故事稿里写入图示，按[命令说明](format.md)生成静态稿并运行 `check`。需要分步揭示时，再用 [放映验收命令](motion.md) 核对节拍和讲稿。
 
 ## 选节点、强调和路径
 

@@ -14,7 +14,7 @@ import {subjectIndex} from '../scripts/subjects.mjs'
 import {review} from '../scripts/preview.mjs'
 import {prepareBeats} from '../scripts/beats.mjs'
 
-const asset=name=>new URL('../assets/'+name,import.meta.url)
+const asset=name=>new URL('./fixtures/'+name,import.meta.url)
 const load=name=>JSON.parse(readFileSync(asset('bookshop.'+name+'.json')))
 const books=()=>compileStory(load('story'))
 const art={page:1,track:'art',action:'keep',where:'商品码',evidence:'视线先到代码。',impact:'能从后排看清末位。'}
