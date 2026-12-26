@@ -1,0 +1,20 @@
+{
+  "name": "ppt-breeze-github",
+  "interface": {
+    "displayName": "PPT Breeze (GitHub)"
+  },
+  "plugins": [
+    {
+      "name": "ppt-breeze",
+      "source": {
+        "source": "local",
+        "path": "./plugins/ppt-breeze"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

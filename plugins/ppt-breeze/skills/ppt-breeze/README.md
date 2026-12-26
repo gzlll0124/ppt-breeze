@@ -1,0 +1,75 @@
+# PPT Breeze
+
+[English](README.en.md) · [下载安装包](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip) · [制作规范](SKILL.md) · [隐私说明](PRIVACY.md)
+
+**把论文、笔记和数据做成可编辑的中英文 PowerPoint。** PPT Breeze 是面向学术报告的 Codex 技能。它先梳理每页的结论和证据，再安排图表、公式与讲解顺序。推导和补充说明留在演讲者备注中。也可用于教学、培训和业务汇报。
+
+## 安装与使用
+
+把这句话复制给 Codex。
+
+```text
+请从 https://github.com/gzlll0124/ppt-breeze 的仓库根目录安装 ppt-breeze，检查 Node.js 并验证 PPTX 导出。
+```
+
+新开对话，附上材料，输入 `$ppt-breeze`，写明**听众、时长、语言和希望听众记住的结论或做出的决定**。如果有指定字体、配色或汇报人姓名，也可以一起提供。找不到技能时，检查目录层级并重启 Codex。
+
+<details>
+<summary>安装细节、离线包和可选的 Codex 插件</summary>
+
+选择一种方式即可。更新前先备份旧版，避免同时启用独立技能和插件。
+
+- **从仓库安装**　技能入口 [SKILL.md](SKILL.md) 位于根目录。使用 Codex 自带的 GitHub 技能安装脚本时，传入 `--repo gzlll0124/ppt-breeze --path . --name ppt-breeze`。
+- **手动安装**　下载 [ppt-breeze.zip](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip)，将解压出的 `ppt-breeze` 文件夹放入 [Codex 个人技能目录](https://developers.openai.com/codex/skills)。确认文件位置为 `~/.agents/skills/ppt-breeze/SKILL.md`。
+- **安装为插件**　如果你的 Codex CLI 支持 `codex plugin`，可以通过本仓库维护的 [GitHub 插件源](https://github.com/gzlll0124/ppt-breeze/tree/marketplace)安装。该来源独立于 OpenAI 官方插件目录。
+
+```sh
+codex plugin marketplace add gzlll0124/ppt-breeze --ref marketplace
+codex plugin add ppt-breeze@ppt-breeze-github
+```
+
+安装后新开对话，从技能列表选择 PPT Breeze。插件内的技能可能显示为 `ppt-breeze:ppt-breeze`。
+
+</details>
+
+## 工作流程
+
+| 阶段 | 具体工作 |
+| --- | --- |
+| ① 阅读材料 | 确认听众和汇报目标，核对数据、单位与出处。 |
+| ② 组织内容 | 逐页提炼结论，连读标题，检查论证是否连贯。 |
+| ③ 精简正文 | 保留关键数字和必要条件，把推导、边界条件和补充解释写入备注。 |
+| ④ 试排 | 用封面、最复杂的内页和结尾试排，确定字体、配色与视觉重点。 |
+| ⑤ 逐页制作 | 按内容选择构图，制作文字、表格、原生图表和公式。需要分步讲解时再加点击节拍。 |
+| ⑥ 审阅 · Critique | 分别核查证据与视觉效果，检查阅读顺序、图文关系、留白和整套节奏。 |
+| ⑦ 打磨 · Polish | 针对发现的问题修改，保留有意的非对称布局，并复查相邻页。 |
+| ⑧ 放映验收 | 核对讲稿、图表和分步终态。有放映环境时检查实际字形、断行与遮挡。 |
+
+## 交付内容
+
+- **可编辑的 PPTX**。文字、表格、原生图表和支持的公式可以继续编辑。原始照片和截图仍是图片。
+- **演讲者备注与离线预览**。打开 `preview.html` 可连看页面和讲稿。用 `deck.json` 继续修改或重新生成。
+- **可选放映版**。流程和推导可分步呈现，同时保留完整静态稿和逐步展开的兼容版。
+
+## 环境要求
+
+核心导出工具需要 **Node.js 18+**，建议使用仍在维护的 LTS 版本。已备好结构化稿件时，可离线生成 PPTX 和预览，无需 `npm install`、额外账号或 API 密钥。用 Codex 读材料和撰稿需要可用的 Codex 环境。
+
+| 按需启用 | 所需环境 |
+| --- | --- |
+| 提取 PDF 文字 | Python 3.9+ 与兼容的 `pypdf`。扫描件需先做 OCR。 |
+| 提取 Word 插图 | Python 3.9+ 标准库。只提取 Word 或 PPTX 文字时用 Node.js 即可。 |
+| 裁切论文拼图 | 根据文件格式使用 `jpegtran` 或 `sharp`。 |
+| 自动导出放映图 | Windows、PowerShell 和桌面版 PowerPoint。其他系统可用离线预览或导入自行导出的逐页图。 |
+
+## 文档与限制
+
+[命令与文件格式](references/format.md) · [内容编辑](references/editing.md) · [字体与配色](references/style.md) · [图表](references/series.md) · [公式](references/equations.md) · [手绘流程图](references/routes.md) · [分步放映](references/motion.md) · [审稿与打磨](references/review.md)
+
+每页最多一张原生数据图。分组柱图和折线图支持 2–4 个共用量程的系列。公式支持常见分式、上下标和运算符。导入旧稿主要提取内容，重建会改变版式。在 PowerPoint 中修改数据后，需同步核对标题、标注和源稿。
+
+## 参考与依赖
+
+设计与工作流程参考了 [PPT Master](https://github.com/hugohe3/ppt-master)、[Taste Skill](https://github.com/Leonxlnx/taste-skill)、[Hallmark](https://github.com/Nutlope/hallmark)、[Frontend Slides](https://github.com/zarazhangrui/frontend-slides) 和 [Impeccable](https://github.com/pbakaus/impeccable)。PPT Breeze 可独立使用。
+
+导出工具包含 PptxGenJS 和 JSZip 等组件，详见[第三方许可](vendor/LICENSES.txt)。[反馈问题](https://github.com/gzlll0124/ppt-breeze/issues)时请移除敏感资料。

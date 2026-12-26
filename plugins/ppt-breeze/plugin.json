@@ -1,0 +1,65 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ppt-breeze",
+  "version": "0.1.3",
+  "description": "Build and review editable English and Chinese slides with charts, diagrams and speaker notes.",
+  "author": {
+    "name": "gzlll0124",
+    "url": "https://github.com/gzlll0124"
+  },
+  "homepage": "https://github.com/gzlll0124/ppt-breeze",
+  "repository": "https://github.com/gzlll0124/ppt-breeze",
+  "keywords": [
+    "ppt-breeze",
+    "slides",
+    "presentation",
+    "pptx",
+    "powerpoint",
+    "speaker notes",
+    "research",
+    "academic presentations",
+    "seminar",
+    "学术汇报",
+    "演示文稿",
+    "组会",
+    "答辩"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "PPT Breeze",
+        "shortDescription": "Create editable slide decks",
+        "longDescription": "Turn papers, notes and data into editable slide decks with speaker notes in English or Chinese. PPT Breeze adapts the talk to the audience, lays out each slide and reviews the result. Compare findings with native charts, show how a process works with a sketch or reveal steps as you present. Check how the titles read together, then review repeated labels and formula spacing. PPTX export requires a workspace with Node.js 18 or later. Optional desktop previews require Windows and PowerPoint. Original images remain static.",
+        "developerName": "gzlll0124",
+        "category": "Productivity",
+        "capabilities": [
+          "Build editable slide decks",
+          "Review slides and speaker notes",
+          "Create native charts and staged reveals"
+        ],
+        "websiteURL": "https://github.com/gzlll0124/ppt-breeze",
+        "supportURL": "https://github.com/gzlll0124/ppt-breeze/issues",
+        "defaultPrompt": [
+          "Turn the attached paper into an eight-minute research talk. Keep the charts editable and put the details in speaker notes.",
+          "Build a short training deck from these notes. Add a decision for the audience to make.",
+          "Review the slide deck in my workspace for unclear claims, crowded charts and weak transitions. Keep the original intact."
+        ],
+        "brandColor": "#2455D0",
+        "brandColorDark": "#A0BFFF",
+        "logo": "./assets/mark.svg",
+        "logoDark": "./assets/mark-dark.svg",
+        "composerIcon": "./assets/mark.svg",
+        "composerIconDark": "./assets/mark-dark.svg",
+        "privacyPolicyURL": "https://github.com/gzlll0124/ppt-breeze/blob/main/PRIVACY.md"
+      },
+      "publication": {
+        "translations": {
+          "zh-CN": {
+            "subtitle": "制作带讲者备注的可编辑演示文稿",
+            "description": "把论文、提纲和笔记做成带讲者备注的中英文演示文稿。先根据听众和时长梳理讲述顺序，再逐页选择版式，核对结论、图表和图文布局。可用原生图表对比实验结果，给复杂流程配手绘示意图，或分步展示关键环节。本地生成 PPTX 需要 Node.js 18 或更高版本。自动导出放映画面需要 Windows 桌面版 PowerPoint。原始图片等内容保留为静态对象。"
+          }
+        }
+      }
+    }
+  }
+}

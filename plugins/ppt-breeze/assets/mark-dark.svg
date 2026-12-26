@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="PPT Breeze">
+  <rect x="4" y="4" width="248" height="248" rx="58" fill="#B7CEFF"/>
+  <g transform="translate(39 5.12) scale(.96) skewX(-12)" fill="#0C285B">
+    <path fill-rule="evenodd" d="M67 46H147C181 46 199 62 199 90Q199 114 177 124Q205 132 205 161C205 192 183 210 147 210H67V142H101V179H144Q169 179 169 160Q169 142 144 142H67ZM101 77V112H142Q164 112 164 94Q164 77 142 77Z"/>
+    <path d="M19 112H78V142H19Z"/>
+    <path d="M32 157H56V179H32Z" opacity=".67"/>
+  </g>
+</svg>

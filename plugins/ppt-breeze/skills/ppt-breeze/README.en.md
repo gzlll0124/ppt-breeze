@@ -1,0 +1,75 @@
+# PPT Breeze
+
+[中文说明](README.md) · [Download the skill](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip) · [Authoring guide](SKILL.md) · [Privacy](PRIVACY.md)
+
+**Turn papers, notes and data into editable PowerPoint presentations in English or Chinese.** PPT Breeze is a Codex skill for research talks. It pairs each claim with evidence, lays out charts and equations, and puts derivations and supporting details in speaker notes. It also supports teaching, training and business presentations.
+
+## Get started
+
+Copy this request into Codex.
+
+```text
+Install ppt-breeze from the root of https://github.com/gzlll0124/ppt-breeze, check Node.js and verify PPTX export.
+```
+
+Start a new conversation, attach your material and type `$ppt-breeze`. Specify **the audience, duration, language and what listeners should remember or decide**. Include the presenter’s name, brand guidelines or color preferences if relevant. If the skill is missing, check the folder structure and restart Codex.
+
+<details>
+<summary>Installation details, offline ZIP and optional Codex plugin</summary>
+
+Choose one installation method. Back up an existing copy before updating and keep only one version active.
+
+- **From the repository.** The [SKILL.md](SKILL.md) entry point is at the repository root. With the GitHub installation script bundled with Codex, pass `--repo gzlll0124/ppt-breeze --path . --name ppt-breeze`.
+- **Manual installation.** Download [ppt-breeze.zip](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip). Extract the `ppt-breeze` folder into your [Codex skills directory](https://developers.openai.com/codex/skills). Check that `~/.agents/skills/ppt-breeze/SKILL.md` exists.
+- **Codex plugin.** If your CLI supports `codex plugin`, you can install from the [GitHub marketplace](https://github.com/gzlll0124/ppt-breeze/tree/marketplace) maintained in this repository. This source is independent of the official OpenAI directory.
+
+```sh
+codex plugin marketplace add gzlll0124/ppt-breeze --ref marketplace
+codex plugin add ppt-breeze@ppt-breeze-github
+```
+
+Open a new conversation and choose PPT Breeze in the skills list. The plugin’s skill may appear as `ppt-breeze:ppt-breeze`.
+
+</details>
+
+## Workflow
+
+| Stage | What happens |
+| --- | --- |
+| 1. Read the material | Identify the audience and purpose. Check numbers, units and sources. |
+| 2. Plan the argument | Give each slide a clear point. Read the titles in sequence to check the logic. |
+| 3. Edit the text | Keep key numbers and essential conditions on screen. Move derivations and supporting detail into the notes. |
+| 4. Test the design | Try the opening, the most complex slide and the closing with real content. Choose fonts, colors and a visual hierarchy. |
+| 5. Build each slide | Fit the layout to the evidence. Add native charts, tables and equations. Reveal steps only when their order matters. |
+| 6. Critique | Review the evidence and visual design separately. Check reading order, spacing and the rhythm of the full deck. |
+| 7. Polish | Fix specific issues, preserve deliberate asymmetry and review adjacent slides together. |
+| 8. Check delivery | Verify notes, chart data and the final state of each reveal. Inspect fonts, line breaks and overlaps in the presentation app when available. |
+
+## Deliverables
+
+- **Editable PPTX** with text, tables, native charts and supported equations. Original photographs and screenshots remain images.
+- **Speaker notes and an offline preview**. Open `preview.html` to read the talk alongside the slides. Edit `deck.json` to rebuild the deck.
+- **Optional staged presentation** with click-driven reveals, a complete static deck and a version that expands each step onto a separate slide.
+
+## Requirements
+
+Use **Node.js 18 or later**, preferably a supported LTS version. The export tools include their dependencies. Building a prepared manuscript locally works offline without `npm install`, a separate account or an API key. Reading and writing with Codex requires access to Codex.
+
+| Optional task | Requirements |
+| --- | --- |
+| Read a PDF text layer | Python 3.9+ with a compatible version of `pypdf`. Scans need OCR first. |
+| Extract figures from Word | Python 3.9+ standard library. Node.js alone handles text extraction from DOCX and PPTX. |
+| Split compound figures | `jpegtran` or `sharp`, depending on the image format. |
+| Export slide images automatically | Windows, PowerShell and desktop PowerPoint. On other systems, use the offline preview or supply rendered slides. |
+
+## Guides and limitations
+
+[File formats and commands](references/format.md) · [Editing](references/editing.md) · [Typography and color](references/style.md) · [Charts](references/series.md) · [Equations](references/equations.md) · [Diagrams](references/routes.md) · [Reveals](references/motion.md) · [Review](references/review.md)
+
+Each slide can contain one native data chart. Grouped column and line charts support two to four series on shared axes. Office Math covers common fractions, subscripts, superscripts and operators. Rebuilding an existing presentation changes the layout. After editing data in PowerPoint, check the related headlines, labels and source file. The detailed guides and most diagnostics are in Chinese.
+
+## Credits
+
+The workflow draws on [PPT Master](https://github.com/hugohe3/ppt-master), [Taste Skill](https://github.com/Leonxlnx/taste-skill), [Hallmark](https://github.com/Nutlope/hallmark), [Frontend Slides](https://github.com/zarazhangrui/frontend-slides) and [Impeccable](https://github.com/pbakaus/impeccable). PPT Breeze runs independently.
+
+The export tools bundle PptxGenJS, JSZip and related components. See the [third-party notices](vendor/LICENSES.txt). Remove confidential material before [reporting an issue](https://github.com/gzlll0124/ppt-breeze/issues).
