@@ -20,7 +20,7 @@
 选择一种方式即可。更新前先备份旧版，避免同时启用独立技能和插件。
 
 - **从仓库安装**　技能入口 [SKILL.md](SKILL.md) 位于根目录。使用 Codex 自带的 GitHub 技能安装脚本时，传入 `--repo gzlll0124/ppt-breeze --path . --name ppt-breeze`。
-- **手动安装**　下载 [ppt-breeze.zip](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip)，将解压出的 `ppt-breeze` 文件夹放入 [Codex 个人技能目录](https://developers.openai.com/codex/skills)。确认文件位置为 `~/.agents/skills/ppt-breeze/SKILL.md`。
+- **手动安装**　下载 [ppt-breeze.zip](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip)，将解压出的 `ppt-breeze` 文件夹放入 [Codex 个人技能目录](https://developers.openai.com/codex/skills)。按文档，入口应为 `~/.agents/skills/ppt-breeze/SKILL.md`。如果当前客户端使用 `$CODEX_HOME/skills`（通常为 `~/.codex/skills`），把文件夹放到该目录，重启后确认技能列表只有一个匹配项。
 - **安装为插件**　如果你的 Codex CLI 支持 `codex plugin`，可以通过本仓库维护的 [GitHub 插件源](https://github.com/gzlll0124/ppt-breeze/tree/marketplace)安装。该来源独立于 OpenAI 官方插件目录。
 
 ```sh
