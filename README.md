@@ -6,7 +6,13 @@
 
 ## 安装与使用
 
-把这句话复制给 Codex。
+在 Codex 里直接说
+
+```text
+帮我下载github上ppt-breeze这个skill
+```
+
+仓库是 [`gzlll0124/ppt-breeze`](https://github.com/gzlll0124/ppt-breeze)，技能名为 `ppt-breeze`，入口在仓库根目录。如果搜索无结果或出现同名项目，复制下面这句指定来源。
 
 ```text
 请从 https://github.com/gzlll0124/ppt-breeze 的仓库根目录安装 ppt-breeze，检查 Node.js 并验证 PPTX 导出。
@@ -19,7 +25,7 @@
 
 选择一种方式即可。更新前先备份旧版，避免同时启用独立技能和插件。
 
-- **从仓库安装**　技能入口 [SKILL.md](SKILL.md) 位于根目录。使用 Codex 自带的 GitHub 技能安装脚本时，传入 `--repo gzlll0124/ppt-breeze --path . --name ppt-breeze`。
+- **从仓库安装**　按[仓库名](https://github.com/search?q=ppt-breeze+in%3Aname&type=repositories)核对来源，确认根目录的 [SKILL.md](SKILL.md) 声明了 `name: ppt-breeze`。使用 Codex 自带的 GitHub 技能安装脚本时，传入 `--repo gzlll0124/ppt-breeze --path . --name ppt-breeze`。根目录路径为 `.`，需要显式给出安装名。
 - **手动安装**　下载 [ppt-breeze.zip](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip)，将解压出的 `ppt-breeze` 文件夹放入 [Codex 个人技能目录](https://developers.openai.com/codex/skills)。按文档，入口应为 `~/.agents/skills/ppt-breeze/SKILL.md`。如果当前客户端使用 `$CODEX_HOME/skills`（通常为 `~/.codex/skills`），把文件夹放到该目录，重启后确认技能列表只有一个匹配项。
 - **安装为插件**　如果你的 Codex CLI 支持 `codex plugin`，可以通过本仓库维护的 [GitHub 插件源](https://github.com/gzlll0124/ppt-breeze/tree/marketplace)安装。该来源独立于 OpenAI 官方插件目录。
 

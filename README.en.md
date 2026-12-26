@@ -6,7 +6,13 @@
 
 ## Get started
 
-Copy this request into Codex.
+Ask Codex to install the skill by name.
+
+```text
+Install the ppt-breeze skill from GitHub.
+```
+
+The repository is [`gzlll0124/ppt-breeze`](https://github.com/gzlll0124/ppt-breeze). The skill is called `ppt-breeze` and lives at the repository root. If search fails or returns several matches, specify the source directly.
 
 ```text
 Install ppt-breeze from the root of https://github.com/gzlll0124/ppt-breeze, check Node.js and verify PPTX export.
@@ -19,7 +25,7 @@ Start a new conversation, attach your material and type `$ppt-breeze`. Specify *
 
 Choose one installation method. Back up an existing copy before updating and keep only one version active.
 
-- **From the repository.** The [SKILL.md](SKILL.md) entry point is at the repository root. With the GitHub installation script bundled with Codex, pass `--repo gzlll0124/ppt-breeze --path . --name ppt-breeze`.
+- **From the repository.** Check the [repository name](https://github.com/search?q=ppt-breeze+in%3Aname&type=repositories) and confirm that the root [SKILL.md](SKILL.md) declares `name: ppt-breeze`. With the GitHub installer bundled with Codex, pass `--repo gzlll0124/ppt-breeze --path . --name ppt-breeze`. The path `.` requires an explicit installation name.
 - **Manual installation.** Download [ppt-breeze.zip](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip). Extract the `ppt-breeze` folder into your [Codex skills directory](https://developers.openai.com/codex/skills). The documented entry point is `~/.agents/skills/ppt-breeze/SKILL.md`. If your client uses `$CODEX_HOME/skills` (usually `~/.codex/skills`), place the folder there instead. Restart and check that only one copy appears in the skills list.
 - **Codex plugin.** If your CLI supports `codex plugin`, you can install from the [GitHub marketplace](https://github.com/gzlll0124/ppt-breeze/tree/marketplace) maintained in this repository. This source is independent of the official OpenAI directory.
 
