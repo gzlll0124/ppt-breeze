@@ -39,7 +39,7 @@ export function subjectIndex(slides,plans){
         state=[id];caption=title(p.alt)
       }else if(n.type==='table'){
         id=serial(JSON.stringify(n.rows))
-        state=[id,n.emphasisRow,n.emphasis,slide.emphasisRow,slide.emphasisColumn,slide.emphasis]
+        state=[id,n.emphasisRow,n.emphasis,slide.emphasis,...(n.rowPair||[])]
         caption=title(n.rows[0].join('、'))
       }else{
         const c=n.chart||slide.chart

@@ -19,9 +19,53 @@ function fields(obj,keys,where){
     where+' 需要且仅接受 '+keys.join('、'))
 }
 
-async function crop(bytes,{size:[w,h],mcu},[left,top,width,height]){
-  let need='PNG 输入'
-  if(mcu){
+function normalizeMask(mask,width,height){
+  const shape=mask?.shape
+  check(['ellipse','arc-left','arc-right'].includes(shape),'mask.shape 只接受 ellipse、arc-left 或 arc-right')
+  if(shape==='ellipse'){
+    fields(mask,['shape'],'mask')
+    return {shape}
+  }
+  const keys=['shape',...['depth','curve'].filter(k=>Object.hasOwn(mask,k))]
+  fields(mask,keys,'mask')
+  const {depth=0.25}=mask
+  check(Number.isFinite(depth)&&depth>=0.01&&depth<=0.8,'mask.depth 须为 0.01 至 0.8 的数值')
+  if(!Object.hasOwn(mask,'curve'))return {shape,depth}
+  check(mask.curve==='circle','mask.curve 只接受 circle')
+  // At the top and bottom the circle intersects at d and (height/2)²/d,
+  // measured from the curved side. The second point must reach the far edge.
+  const limit=height*height/(4*width*width)
+  check(limit>=0.01,'正圆弧会裁掉对侧两角。请将裁框宽度减至高度的 5 倍以内。')
+  check(depth<=limit,'正圆弧会裁掉对侧两角。此裁框的 mask.depth 不能超过 '+limit)
+  return {shape,depth,curve:mask.curve}
+}
+
+// Only numeric geometry goes into this in-memory stencil. dest-in multiplies
+// the original alpha by the antialiased coverage, including at the curved edge.
+function stencil(width,height,{shape,depth,curve}){
+  const x=width/2,y=height/2
+  let body=`<ellipse cx="${x}" cy="${y}" rx="${x}" ry="${y}"/>`
+  if(shape!=='ellipse'){
+    const left=shape==='arc-left',d=width*depth
+    const end=left?d:width-d,tip=left?0:width
+    let edge
+    if(curve==='circle'){
+      // Draw only the visible arcs so large radii never expand the canvas.
+      const r=(d*d+y*y)/(2*d),arc=`A${r} ${r} 0 0 ${left?0:1}`
+      edge=`${arc} ${tip} ${y} ${arc} ${end} ${height}`
+    }else{
+      // The original cubic shoulders meet at a vertical tangent.
+      const k=left?d*.4:width-d*.4,a=height*.105,b=height*.293
+      edge=`C${k} ${a} ${tip} ${b} ${tip} ${y} C${tip} ${height-b} ${k} ${height-a} ${end} ${height}`
+    }
+    body=`<path d="M${end} 0 ${edge} H${left?width:0} V0 Z"/>`
+  }
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${body}</svg>`)
+}
+
+async function crop(bytes,{size:[w,h],mcu},[left,top,width,height],mask){
+  let need=mask?'透明裁片':'PNG 输入'
+  if(mcu&&!mask){
     const [dx,dy]=mcu
     // jpegtran may round the origin *down* without an error. Require all internal
     // edges on the actual iMCU lattice, including right/bottom to exclude hidden tails.
@@ -48,9 +92,13 @@ async function crop(bytes,{size:[w,h],mcu},[left,top,width,height]){
   if(meta.xmp)checkXmp(meta.xmp)
   check(!meta.orientation||meta.orientation===1,orientationError)
   check(meta.width===w&&meta.height===h&&(!meta.pages||meta.pages===1),'解码尺寸或图像页数异常')
-  const data=await image.extract({left,top,width,height}).png().toBuffer()
+  image.extract({left,top,width,height})
+  if(mask)image.composite([{input:stencil(width,height,mask),blend:'dest-in'}])
+  const data=await image.png().toBuffer()
   const [ow,oh]=inspectPng(data).size
   check(ow===width&&oh===height,'sharp 输出尺寸错误')
+  // IHDR colour types 4 and 6 carry explicit alpha, for grayscale and RGB.
+  if(mask)check([4,6].includes(data[25]),'透明裁片输出缺少透明通道')
   return {data,ext:'.png',method:'sharp'}
 }
 
@@ -91,7 +139,8 @@ async function run(manifest,out){
     check(vector(s.size,2)&&s.size.every(v=>v>0)&&list(s.pieces),'size 必须是正整数宽高，pieces 不能为空')
     const rects=new Set()
     for(const p of s.pieces){
-      fields(p,['name','rect'],'裁片')
+      const masked=Object.hasOwn(p??{},'mask')
+      fields(p,masked?['name','rect','mask']:['name','rect'],'裁片')
       const {name,rect}=p
       check(typeof name==='string'&&/^[\p{L}\p{N}_-]{1,80}$/u.test(name)&&
         !/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(name.normalize('NFKC')),'裁片名只接受文字、数字、下划线和短横线，不能含路径、扩展名或保留名')
@@ -101,6 +150,7 @@ async function run(manifest,out){
       check(vector(rect,4),'裁框须为四个整数 '+name)
       const [x,y,w,h]=rect
       check(x>=0&&y>=0&&w>0&&h>0&&x<=s.size[0]-w&&y<=s.size[1]-h,'裁框为空或越界 '+name)
+      if(masked)p.mask=normalizeMask(p.mask,w,h)
       check(!rects.has(rect.join(',')),'同一原图中的裁框重复 '+name)
       rects.add(rect.join(','))
     }
@@ -113,13 +163,13 @@ async function run(manifest,out){
     const frame=ext==='.png'?inspectPng(bytes):inspectJpeg(bytes)
     check(frame.size.every((v,i)=>v===s.size[i]),s.file+' 尺寸不符，实际为 '+frame.size.join('×'))
     const pieces=[]
-    for(const {name,rect} of s.pieces){
-      const {data,ext,method}=await crop(bytes,frame,rect).catch(e=>{throw Error(name+' 裁切失败。'+e.message)})
+    for(const {name,rect,mask} of s.pieces){
+      const {data,ext,method}=await crop(bytes,frame,rect,mask).catch(e=>{throw Error(name+' 裁切失败。'+e.message)})
       const file=name+ext
       total+=data.length
       check(total<=256*1024*1024,'本次裁片超过 256 MiB，请拆成多份清单')
       files.push({file,data})
-      pieces.push({name,rect,file,size:rect.slice(2),sha256:hash(data),bytes:data.length,method})
+      pieces.push({name,rect,mask,file,size:rect.slice(2),sha256:hash(data),bytes:data.length,method})
     }
     index.sources.push({file:s.file.replaceAll('\\','/'),size:s.size,sha256:hash(bytes),bytes:bytes.length,pieces})
   }

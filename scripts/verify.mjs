@@ -1,3 +1,4 @@
+import {tableCellStyle} from './colors.mjs'
 import {verifyLattices} from './lattice.mjs'
 import {verifyRelations} from './relations.mjs'
 import {verifyGuides} from './figure-labels.mjs'
@@ -359,8 +360,12 @@ function verifyTable(tree,rows,msg,node,t){
       const paragraphs=children(child(cells[j],'a:txBody'),'a:p')
       const actual=paragraphs.map(p=>textOf(p)).join('\n')
       check(actual===value,msg+'表格第 '+(i+1)+' 行第 '+(j+1)+' 列内容不一致')
-      const active=i===node.emphasisRow||j===node.emphasis
-      const expected=active?t.table:i===0&&!t.semantic?t.accent:t.ink
+      const {color:expected,bold,fill}=tableCellStyle(node,t,i,j)
+      if(node.rowPair){
+        const pr=child(cells[j],'a:tcPr'),shade=child(pr,'a:solidFill'),ink=child(shade,'a:srgbClr')
+        check(ink?.a.val?.toUpperCase()===fill.toUpperCase()&&!ink.children.length&&shade.children.length===1&&
+          children(pr,'a:solidFill').length===1&&!child(pr,'a:noFill'),msg+'表格对照行底色不一致，第 '+(i+1)+' 行第 '+(j+1)+' 列')
+      }
       const fail=msg+'表格重点颜色或字重不一致，第 '+(i+1)+' 行第 '+(j+1)+' 列'
       for(const p of paragraphs){
         check(!children(p,'a:fld').length,fail)
@@ -370,7 +375,7 @@ function verifyTable(tree,rows,msg,node,t){
         for(const run of runs){
           const style=readRun(run,fail)
           if(node.headSize)check(Number(child(run,'a:rPr').a.sz)===Math.round((i===0?node.headSize:node.fs)*1.5)*50,msg+'表格字号不一致')
-          check(!style.highlight&&style.color===expected.toUpperCase()&&style.bold===(i===0||active),fail)
+          check(!style.highlight&&style.color===expected.toUpperCase()&&style.bold===bold,fail)
         }
       }
     }

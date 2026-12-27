@@ -2,6 +2,8 @@
 // Keep the data layer independent of the renderer and the office writer.
 const check=(ok,message)=>{if(!ok)throw Error('多系列图表，'+message)}
 const own=(obj,k)=>Object.hasOwn(obj,k)
+// A short literal like L/min is shared by native labels and comparisons.
+export const isRateUnit=unit=>typeof unit==='string'&&/^[A-Za-z]{1,3}\/[A-Za-z]{1,3}$/.test(unit)
 function label(value,max,key){
   check(typeof value==='string'&&value.trim()&&value.length<=max&&!/[\x00-\x1f\ufffe\uffff]/.test(value),
     key+'应为单行文字，最多 '+max+' 个字符')
@@ -42,7 +44,7 @@ export function normalizeSeries(c){
   const title=label(c.title,500,'图题')
   const xTitle=c.xTitle===undefined?undefined:label(c.xTitle,80,'横轴标题 xTitle')
   const unit=c.unit===undefined?'':c.unit
-  check(typeof unit==='string'&&/^(?:%|[a-zA-Z\u4e00-\u9fff]{0,8})$/.test(unit),'请填写简短的共用单位')
+  check(typeof unit==='string'&&(/^(?:%|[a-zA-Z\u4e00-\u9fff]{0,8})$/.test(unit)||isRateUnit(unit)),'请填写简短的共用单位')
   check(Array.isArray(c.categories)&&c.categories.length>=2&&c.categories.length<=10,'请给出 2 至 10 个共享类别')
   const categories=Array.from(c.categories,v=>label(v,30,'类别'))
   distinct(categories,'类别')

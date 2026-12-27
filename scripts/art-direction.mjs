@@ -3,7 +3,7 @@
 import {checkFigure,figureTask,shown} from './figure-evidence.mjs'
 const designCodes=new Set(['optical-balance','rhythm','orphan','pace','small-copy','type-scale','gutter','label','emphasis-density','reuse','route','placement','ornament','equation-gap','equation-scale'])
 export function trackFor(f){
-  if(['zoom-gain','comparison-focus','figure-caption','cover-scale'].includes(f.code))return 'art'
+  if(['zoom-gain','answer-echo','series-color','comparison-focus','figure-caption','cover-scale'].includes(f.code))return 'art'
   if(f.track==='art'||f.track==='logic')return f.track
   return designCodes.has(f.code)?'art':'logic'
 }

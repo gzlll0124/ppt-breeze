@@ -24,6 +24,13 @@ function assignInks(t,focus,count){
     return {color:inks[k],mark:['circle','square','diamond','triangle'][k],focus:i===focus}
   })
 }
+// Resolve from the native chart's palette, never from a shape's list position.
+export function seriesLabelColor(chart,t,name){
+  const i=chart.series.findIndex(s=>s.name===name)
+  check(i!==-1,'找不到精确对应的系列名')
+  const {color}=assignInks(t,chart.focusSeries,chart.series.length)[i]
+  return !t.mono&&contrast(color,t.paper)>=4.5?color:t.ink
+}
 function intersects(a,b,box){
   const dx=b.x-a.x,dy=b.y-a.y,w=box.rx+3,h=box.ry+3
   return Math.abs((a.x-box.x)*dy-(a.y-box.y)*dx)<w*Math.abs(dy)+h*Math.abs(dx)&&

@@ -19,6 +19,14 @@ export function titleCase(text){
     return s[0].toUpperCase()+s.slice(1)
   })
 }
+// Review generated English headings without altering source strings or spoken cues.
+// Ambiguous trailing dots in citations, initialisms, units and code are left alone.
+export function headingPeriod(text){
+  const s=String(text??'').trim()
+  if(!/[a-z]\.$/i.test(s)||!/[a-z]{2,}\s/i.test(s)||/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]|:\/\/|["“”‘\x60]|(?:^|\s)\x27/u.test(s))return false
+  if(protectedWords.has(s.slice(0,-1).split(/\s+/).at(-1))||/[<=>\\{}^@]/.test(s))return false
+  return !/(?:^|\s)(?:[a-z]|[\w-]*\.[\w.-]+|al|etc|figs?|refs?|inc|corp|co|ltd|jr|sr|prof|dr|vs|no|vol|approx|misc|est|min|max|std|dept|univ)\.$/i.test(s)
+}
 export function titleTrial(slide,node,measure){
   const t=slide.title,choice=titleCase(t)
   if(!node||choice===t)return

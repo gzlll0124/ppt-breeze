@@ -2,6 +2,7 @@
 // x coordinate. Columns C/D position category text on discrete rows.
 // The reference band is a step fill on the plot itself, never a per-dot CI.
 import {errorPositions,errorText,intervalHeaders,labelFormula} from './errors.mjs'
+import {valueFormat} from './series.mjs'
 import {interfaceText} from './voices.mjs'
 const check=(ok,msg)=>{if(!ok)throw Error('点图'+msg)}
 const xml=s=>String(s).replace(/[<>&'"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c]))
@@ -83,11 +84,11 @@ function errorCaption(g,i){
     entry('x',dx)+entry('y',0)+'</c:manualLayout></c:layout>':''
   return placement+'<c:tx>'+sref('H',i+2,label)+'</c:tx>'
 }
+const readingFormat=g=>'<c:numFmt formatCode="'+xml(valueFormat(g.d,g.unit))+'" sourceLinked="0"/>'
 function points(g,labels){
-  const {n,c,d,unit,colors:p,hi,side}=g
+  const {n,c,colors:p,hi,side}=g
   const kind=+labels
-  const fmt='0'+(d?'.'+'0'.repeat(d):'')+(unit?'"'+unit+'"':'')
-  const number='<c:numFmt formatCode="'+xml(fmt)+'" sourceLinked="0"/>'
+  const number=readingFormat(g)
   const ys=c.values.map((_,i)=>n-i)
   let s='<c:ser>'+entry('idx',kind)+entry('order',kind)
   if(!labels)s+='<c:tx>'+sref('B',1,c.title)+'</c:tx>'
@@ -245,6 +246,11 @@ export async function verifyInterval(zip,slideNumber,v,JSZip,t={}){
   const selected=[...series[0].matchAll(/<c:dPt><c:idx val="(\d+)"\/>/g)].map(m=>Number(m[1]))
   check(selected.length===hi.size&&new Set(selected).size===hi.size&&selected.every(j=>hi.has(j)),'重点类别与原稿不一致')
   const values=[...series[0].matchAll(/<c:dLbl>([\s\S]*?)<\/c:dLbl>/g)]
+  if(!c.errors){
+    const expected=readingFormat(g),formats=series[0].match(/<c:numFmt\b[^>]*>/g)||[]
+    check(formats.length===n+1&&formats.every(f=>f===expected)&&
+      values.every(([,s])=>s.includes(expected)&&!/<c:(?:tx|delete)\b/.test(s)),'数值标签的小数位或单位不一致')
+  }
   check(values.length===n&&values.every(([_,s],i)=>s.includes(entry('idx',i))&&s.includes(mask(!c.errors))&&
     s.includes(entry('dLblPos',g.side[i]))&&(!c.errors||s.includes(errorCaption(g,i))&&!s.includes('<c:delete')&&
     (s.match(/<c:tx>/g)||[]).length===1)),'数值标签或误差标签缺失、错误或错位')

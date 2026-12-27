@@ -1,4 +1,4 @@
-# 把论文拼图裁成独立文件
+# 按像素裁切论文拼图和插画
 
 同一张论文图片包含多列输入、重建和原图时，可先按像素坐标物理裁切，再把每张裁片单独插入幻灯片。这样 PowerPoint 的“重设图片”也无法恢复相邻图列。原图、清单和索引保留在制作目录，便于复查原文位置。
 
@@ -34,14 +34,37 @@ node scripts/panels.mjs figures/manifest.json figures/panels-v1
 - `size` 是原图实际像素宽高。`rect` 顺序为左、上、宽、高。左上角从零起算，全部为整数，右下边界不含在裁片内。例中左片包含第 0 到 223 列，右片从第 224 列开始。图间有空隙、字母或色标时逐一量取，避免误删证据。
 - `name` 为全局唯一的文件主名，长度 1 到 80 个字符，允许文字、数字、下划线和短横线。不要带路径或扩展名。重复使用同一裁片时复用导出文件。
 - 目标目录必须尚不存在，包括空目录。原图和清单均只读。所有裁片完成尺寸核验后才开始写入，最后写出 `index.json`。写盘中断时，把缺少完整索引的目录视为未完成，改用新目录重试。
-- 每份清单最多 1 MiB，每张原图最多 64 MiB，每次输出的图像文件合计最多 256 MiB。较大的任务可分批处理。
+- 每份清单最多 1 MiB，每张原图最多 64 MiB，每次输出的图像文件合计最多 256 MiB。用于 `embed` 的单张裁片最多 8 MiB。
+
+## 封面和结尾的弧边插画
+
+预览器可能把自定义曲线显示成矩形。给插画的 `pieces` 条目加 `mask`，把边缘直接做成透明 PNG，再按原比例嵌入普通矩形图片。数据图、刻度和图例保留完整矩形，省略 `mask`。`spread` 插画等比放置后若贴到下角，来源行会避开图片。右下角被占时省去该页页码。保留必要署名，空间不足时缩短引用并在备注补全。
+
+例如把 1920 × 1080 的插画放在页面右侧，左边中间突出，左上和左下各收进 480 像素。在上述清单中填好实际 `file` 和 `size`，将 `pieces` 换为下列数组。
+
+```json
+[{"name":"cover","rect":[0,0,1920,1080],"mask":{"shape":"arc-left","depth":0.25}}]
+```
+
+`arc-right` 让右边突出。`depth` 是弧深占裁片宽度的比例，可取 0.01 至 0.8，默认 0.25。椭圆写 `"mask":{"shape":"ellipse"}`，不填弧深。索引记录实际使用的遮罩参数，原有透明区域保留。
+
+需要沿圆形主体裁边时，给 `arc-left` 或 `arc-right` 加 `"curve":"circle"`。省略时沿用原来的柔和曲线。为保留对侧两角，正圆弧的 `depth` 还须满足 `depth ≤ 高² / (4 × 宽²)`，宽高取自裁框。下例中上限约为 0.3718，填 0.45 会报错。可减小弧深或换窄些的裁框。
+
+```json
+[{"name":"cover","rect":[0,0,820,1000],"mask":{"shape":"arc-left","curve":"circle","depth":0.32}}]
+```
+
+```sh
+node scripts/panels.mjs figures/manifest.json figures/cover-v1
+node scripts/ppt-breeze.mjs embed figures/cover-v1/cover.png figures/cover.json
+```
 
 ## 精确裁切条件
 
 | 输入与边界 | 所需的本机工具 | 输出 |
 | --- | --- | --- |
-| JPEG 各内部边界均对齐编码块 | PATH 中的 `jpegtran`，支持 `-strict -copy none -crop` | `<name>.jpg` |
-| PNG、未对齐的 JPEG，或没有 `jpegtran` | Node.js 可加载的 `sharp` | `<name>.png` |
+| 无遮罩且各内部边界均对齐编码块的 JPEG | PATH 中的 `jpegtran`，支持 `-strict -copy none -crop` | `<name>.jpg` |
+| 指定 `mask`、PNG、未对齐的 JPEG，或没有 `jpegtran` | Node.js 可加载的 `sharp` | `<name>.png` |
 
 JPEG 按文件中的采样因子确定编码块大小。常见的 4:2:0 为 16 × 16 像素，4:4:4 为 8 × 8。左上角偏移未对齐时，某些 `jpegtran` 会自动向左或向上扩大裁框。工具会在调用前检查四条边，只允许原图外缘占用不完整的末块。它还会独立核对实际输出尺寸。JPEG 路径直接复制所选区域的压缩系数，避免二次量化。不同解码器在裁片边缘做色度插值时仍可能产生少量像素差异。
 
@@ -60,7 +83,7 @@ PNG 路径按原始像素坐标解码并裁切，不缩放。缺少相应工具�
 | 每个裁片的 `file`、`size`、`method` | 相对索引的输出路径、实际宽高、使用的工具 |
 | 原图与每个裁片的 `bytes`、`sha256` | 文件字节数和原始文件字节的 SHA-256 小写十六进制摘要 |
 
-以索引中的 `file` 为准，按实际输出扩展名引用。若上例采用 JPEG 路径，可把左图单独转成 ppt-breeze 的图片对象。
+以索引中的 `file` 为准，按实际输出扩展名引用。若斑马拼图采用 JPEG 路径，可把左图单独转成 ppt-breeze 的图片对象。
 
 ```sh
 node scripts/ppt-breeze.mjs embed figures/panels-v1/zebra-input.jpg figures/zebra-input.json
@@ -68,4 +91,4 @@ node scripts/ppt-breeze.mjs embed figures/panels-v1/zebra-input.jpg figures/zebr
 
 排版时直接用裁片的宽高并保留比例。再对照原文检查顺序、缺边、颜色和图注。索引中的像素坐标只负责定位，来源页码、图号和实验设置仍应写入讲稿或证据记录。公开交付前检查实际打包的媒体文件，避免额外带上整张拼图。
 
-在含 `tests/` 的源码目录中，可使用 `node --test tests/panel-crop.test.mjs`。缺少相应工具时，测试会报告跳过的分支，或验证缺少依赖时的错误提示。
+在含 `tests/` 的源码目录中，可使用 `node --test tests/panel-crop.test.mjs tests/mask-crop.test.mjs`。缺少相应工具时，测试会报告跳过的分支，或验证缺少依赖时的错误提示。

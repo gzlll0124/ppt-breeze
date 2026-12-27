@@ -30,6 +30,50 @@ function panelReading(plan,title,previous,labels){
     labels.some(n=>n.y>=title.y+title.h-5&&n.y+n.h<=Math.min(a.y,b.y)+5&&n.w>760&&
       n.x<=mid(a)&&n.x+n.w>=mid(b)&&/\p{L}/u.test(n.raw))))
 }
+// Match headings case-insensitively, but keep units and superscripts distinct across rows.
+const norm=x=>String(x).normalize('NFC').replace(/\s+/g,' ').trim()
+function mentions(title,term,reading=false){
+  const key=norm(term)
+  if(!key)return false
+  // A named reference such as "2× baseline" may use title case. Unit symbols may not.
+  const fold=!reading||/^\d+(?:\.\d+)?× [a-z]{4,}$/.test(key)
+  const line=fold?title.toLowerCase():title,word=fold?key.toLowerCase():key
+  for(let i=line.indexOf(word);i>=0;i=line.indexOf(word,i+1)){
+    const before=line.slice(0,i),after=line.slice(i+word.length)
+    if(/^[a-z0-9]/i.test(key)&&/[a-z0-9.,+\-−]$/i.test(before))continue
+    if(/[a-z0-9]$/i.test(key)&&/^[a-z0-9]/i.test(after))continue
+    if(reading&&(/^(?:[.,]\d|\p{N}|[%‰×^°μµ]|\s*[/／·])/u.test(after)||/[<>≤≥±+\-−]\s*$/.test(before)))continue
+    return true
+  }
+  return false
+}
+
+// A repeated measurement in the title can be the point of a whole column.
+// Keep the row when the title names one case. Don't infer numeric equivalence.
+function commonColumn(s,tab){
+  if(tab.emphasisRow==null||tab.emphasis!=null||tab.rowPair||tab.rows.length<4||
+    s.comparisons?.some(c=>c.target==='title'))return
+  const title=norm(s.title)
+  const named=(term,reading=false)=>mentions(title,term,reading)
+  const [header,...rows]=tab.rows
+  if(rows.some(r=>named(r[0])))return
+  const hits=header.map((v,j)=>j).filter(j=>j>0&&named(header[j])&&
+    /\d/.test(rows[0][j])&&named(rows[0][j],true)&&rows.every(r=>norm(r[j])===norm(rows[0][j])))
+  if(hits.length===1)return header[hits[0]]
+}
+
+// A small dense array is harder to learn when its marks are only named in alt text.
+function needsExample(map,parts,labels){
+  const styles=Object.values(map.keys)
+  const pitch=Math.min(map.rect[2]/map.grid[0].length,map.rect[3]/map.grid.length)
+  if(pitch>24||styles.reduce((n,v)=>n+v.count,0)<40||
+     new Set(styles.map(v=>v.shape+v.color)).size<3)return false
+  if(parts.some(p=>p.type==='key'&&p.of===map.id))return false
+  const shown=norm(labels.map(n=>n.raw).join(' '))
+  return !styles.every(v=>mentions(shown,v.label))&&
+    !/(?:圆点|方块|方框|菱形|三角|圆圈|\b(?:dots?|(?<!least )squares?|circles?|diamonds?)\b)/i.test(shown)
+}
+
 function contrastOnPage(item,surface){
   if(item.fill||item.type!=='text')return false
   const colors=new Set([item.color,...(item.runs?.flat().map(r=>r.color)||[])].filter(s=>/^[a-f\d]{6}$/i.test(s)))
@@ -42,7 +86,7 @@ function contrastOnPage(item,surface){
   return false
 }
 export function reviewTurns(d,pages,closing){
-  const items=[],seen=new Map()
+  const items=[],seen=new Map(),introduced=new Set()
   const end=(closing?.page??d.slides.length)-1
   for(const [i,plan] of pages.entries()){
     if(!plan)continue
@@ -60,6 +104,8 @@ export function reviewTurns(d,pages,closing){
       report('numeric-weight','读数与标题','独立读数接近标题字号。','读者可能先看到孤立的数字，错过比较对象。','缩到四分之一大小看。先试用字重或局部颜色说明主次。')
     }
     const tab=plan.nodes.find(v=>v.type==='table')
+    const shared=tab&&commonColumn(slide,tab)
+    if(shared)report('shared-column','表格重点','标题提到的「'+shared+'」各行读数相同，当前突出单行。','读者可能只注意这个样本。','若结论是各组共有的结果，试用 emphasisColumn 突出这一列。若只标参照样本或相同的是固定条件，可保留原行。')
     if(tab&&tab.w>715){
       const widths=tab.widths.map((w,j)=>w-Math.max(...tab.rows.map((r,k)=>
         Math.max(...r[j].split('\n').map(units))*(k?tab.fs:tab.headSize??tab.fs))))
@@ -71,7 +117,14 @@ export function reviewTurns(d,pages,closing){
     const parts=d.slides[i].parts||[]
     reviewColumns(d.slides[i],plan.nodes,report)
     reviewReadingDistance(plan.nodes,report)
+    let guided=false
     for(const map of parts.filter(p=>p.type==='lattice')){
+      const key=map.subject||JSON.stringify(Object.values(map.keys).map(v=>[v.label,v.shape,v.color]).sort())
+      if(!introduced.has(key)&&needsExample(map,parts,labels)&&!guided){
+        report('grid-entry','首次读图','密集阵列有多种标记，未找到配套图例。','初次接触时，可能认不出一个单元。','请从图上认出一个单元和它的关系。需要时放大一例或把图例贴到解释旁。已有清晰直标或只读整体时可保留。')
+        guided=true
+      }
+      introduced.add(key)
       const changed=[],scopes=['grid:'+JSON.stringify(map.grid)]
       if(map.subject)scopes.push('subject:'+map.subject)
       for(const style of Object.values(map.keys)){
@@ -91,11 +144,15 @@ export function reviewTurns(d,pages,closing){
     })
     if(busy)report('route-focus','手绘流程','多个箭头或分支使用同样的标记。','听众可能沿错分支。','试给关键判断一道复笔框，或只在结果上加浅底。平行且等权的路线可以保留。')
     if(finish){
+      const lookups=plan.nodes.filter(pressure)
+      const compareAgain=lookups.length>=2&&lookups.some(n=>n.type==='table'&&n.rows.length>=4&&n.rows.slice(1).some(r=>r.slice(1).some(v=>/\d/.test(v))))
       const blocks=labels.filter(n=>n.lines?.length>1&&n.w>230&&!n.fill&&
         !['number','math','mono'].includes(n.role)&&units(n.raw)>=12)
       const lines=blocks.reduce((sum,n)=>sum+n.lines.length,0)
       if(i>=2&&title&&panelReading(plan,title,head(pages[i-1]),labels))
         report('closing-panels','收尾的读图顺序','收尾沿用前页的顶部题头，通栏说明下有多幅各带标签的并排图。','听众可能还在逐图比较，没听出整场的回答。','连看前一页与收尾。试让一句回答和最能说明它的证据成为主体。若需要观众现场对读，保留并排图。')
+      else if(i>=2&&compareAgain)
+        report('closing-panels','末页的阅读任务','末页同时有多组表格读数和另一张图表。','听众可能还在找数，错过最后一句回答。','若前页已完成比较，试用一句结论收束。现场要据此选择或讨论时，可保留图表。')
       else if(lines>=9&&blocks.length>=3||lines>=12&&blocks.length)
         report('closing-weight','收尾还在展开','收尾页有 '+blocks.length+' 段较长说明，共 '+lines+' 行。','听众可能需要一边读操作步骤，一边判断最后的结论。','先留开场问题的答案和一项能证实它的结果。把复现细节放入讲稿或附录。操作清单本身就是任务时可保留。')
     }

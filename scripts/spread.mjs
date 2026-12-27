@@ -1,3 +1,4 @@
+import {seriesLabelColor} from './series-plan.mjs'
 import {safeLattice,safeKey,resolveKeys,planLattice} from './lattice.mjs'
 import {safeRelations,planRelations} from './relations.mjs'
 import {safeLabels,safeLegend,planLegend} from './figure-labels.mjs'
@@ -45,6 +46,12 @@ export function safeParts(raw,slide,str,safeImage){
   const parts=raw.map((p,i)=>{
     const k=p?.type
     if(!['title','text','body','image','zoom','line','table','chart','deltas','sketch','equation','lattice','key','relations','legend'].includes(k))fail('未知排版元素 '+(i+1))
+    if(p.seriesKey!==undefined){
+      if(k!=='text'||!slide.chart?.series?.some(s=>s.name===p.seriesKey))fail('seriesKey 应为本页多系列图上的完整系列名，限 text')
+      if(p.tone!=null||p.fill!=null||p.text!=null&&p.text!==p.seriesKey)fail('seriesKey 自动取图中的名称和颜色，不要另设文字、字色或底色')
+    }
+    if(p.rowPair!==undefined)fail('rowPair 和 rows 应并列放在页上')
+    if(p.emphasisColumn!==undefined)fail('emphasisColumn 和 rows 应并列放在页上。表格元素内请用 emphasis')
     if(k!=='image'&&p.labels!=null)fail('labels 只能用于图片元素')
     if(Object.hasOwn(p,'imageSlot'))fail('请用 compose 和 --image 提供 imageSlot 对应的本地图片')
     if(k!=='image'&&(p.media!=null||p.crop!=null||p.marks!=null||p.locate!=null))fail('仅图片元素可指定图源、裁切区域、观察位置和圈点')
@@ -67,6 +74,7 @@ export function safeParts(raw,slide,str,safeImage){
     }
     if(p.tone&&!palette.includes(p.tone))fail('此强调色不存在')
     if(p.tone)el.tone=p.tone
+    if(p.seriesKey!==undefined)el.seriesKey=p.seriesKey
     if(k==='zoom'){
       if(++panels>5)fail('每页最多放置 5 张独立图片和局部图')
       const zoom=safeZoom(p,el,str)
@@ -110,6 +118,9 @@ export function safeParts(raw,slide,str,safeImage){
       if(p.headSize!=null)el.headSize=number(p.headSize,16,38,'表头字号')
       if(p.rowHeight!=null)el.rowHeight=number(p.rowHeight,32,120,'表格行高')
       if(p.emphasis!=null){if(!Number.isInteger(p.emphasis))fail('重点列需要整数');el.emphasis=number(p.emphasis,0,slide.rows[0].length-1,'重点列')}
+      if(slide.emphasisColumn!=null&&p.emphasis!=null&&p.emphasis!==slide.emphasisColumn)
+        fail('页面和表格指定了不同的重点列，请统一或只保留一处')
+      if(p.row!=null&&slide.rowPair)fail('rowPair 和单行强调只能选一种')
       if(p.row!=null){if(!Number.isInteger(p.row))fail('重点行需要整数');el.row=number(p.row,1,slide.rows.length-1,'重点行')}
       return el
     }
@@ -147,7 +158,7 @@ export function safeParts(raw,slide,str,safeImage){
       }
       return el
     }
-    if(k==='text'){el.text=str(p.text,1400);if(!el.text)fail('请填写文字或删除空元素')}
+    if(k==='text'){el.text=str(p.seriesKey??p.text,1400);if(!el.text)fail('请填写文字或删除空元素')}
     el.size=number(p.size??(k==='title'?48:25),14,128,'字号')
     el.min=number(p.min??Math.max(14,el.size-4),13,el.size,'最小字号')
     el.lh=number(p.lh??1.26,1.05,1.85,'行间距')
@@ -203,7 +214,7 @@ export function arrange(s,t,{txt,picture,table,plot,rule,nodes}){
     const first=nodes.length
     try{
     const [x,y,w,h]=p.rect,k=p.type
-    const color=t[p.tone]||t.ink
+    const color=p.seriesKey?seriesLabelColor(s.chart,t,p.seriesKey):t[p.tone]||t.ink
     if(k==='relations'){nodes.push(planRelations(p,t,index));continue}
     if(k==='legend'){nodes.push(planLegend(p,t,index));continue}
     if(k==='lattice'||k==='key'){nodes.push(planLattice(p,t,s.parts,index));continue}
@@ -215,7 +226,7 @@ export function arrange(s,t,{txt,picture,table,plot,rule,nodes}){
     if(k==='chart'){plot(x,y,w,h,true);continue}
     if(k==='table'){
       table(x,y,w,h,p)
-      Object.assign(nodes.at(-1),{emphasis:p.emphasis,emphasisRow:p.row})
+      Object.assign(nodes.at(-1),{emphasis:p.emphasis??s.emphasisColumn,emphasisRow:p.row??s.emphasisRow})
       continue
     }
     if(k==='deltas'){

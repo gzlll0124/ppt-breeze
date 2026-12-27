@@ -1,3 +1,4 @@
+import {tableCellStyle} from './colors.mjs'
 import {installLattices} from './lattice.mjs'
 import {installRelations} from './relations.mjs'
 import {installGuides} from './figure-labels.mjs'
@@ -57,6 +58,7 @@ function addTable(sl,v,t){
   const right=v.rows[0].map((_,k)=>numericColumn(v.rows,k))
   const data=v.rows.map((r,j)=>r.map((val,i)=>{
     const fontFace=tableFont(t,val,right[i],j===0)
+    const {color,fill,bold}=tableCellStyle(v,t,j,i)
     // PptxGenJS interprets embedded newlines in rich runs inconsistently.
     // Break only after the last fragment of each intended cell paragraph.
     let text=String(val)
@@ -70,7 +72,7 @@ function addTable(sl,v,t){
     }
     return {text,options:{
       fontFace,...(v.headSize?{fontSize:pt(j===0?v.headSize:v.fs)}:{}),
-      color:i===v.emphasis||j===v.emphasisRow?t.table:j===0?(t.semantic?t.ink:t.accent):t.ink,fill:{color:j===0?t.faint:t.paper},bold:j===0||i===v.emphasis||j===v.emphasisRow,
+      color,fill:{color:fill},bold,
       border:[none,none,bottom,none],align:right[i]?'right':'left',valign:'middle'
     }}
   }))

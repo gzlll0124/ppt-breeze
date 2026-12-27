@@ -1,3 +1,4 @@
+import {tableCellStyle} from './colors.mjs'
 import {latticeSVG} from './lattice.mjs'
 import {relationsSVG} from './relations.mjs'
 import {guidesSVG} from './figure-labels.mjs'
@@ -56,20 +57,22 @@ function chart(node,t){
 }
 function table(node,t){
   const {x,y,w,rows,widths,rowH}=node
-  let s=rect(x,y,w,rowH,t.faint)
+  let s=''
   rows.forEach((r,j)=>{
+    const fill=tableCellStyle(node,t,j,0).fill
+    if(!j||fill!==t.paper)s+=rect(x,y+j*rowH,w,rowH,fill)
     const fs=j===0&&node.headSize?node.headSize:node.fs
     let start=x
     r.forEach((val,k)=>{
       const right=numericColumn(rows,k)
-      const active=k===node.emphasis||j===node.emphasisRow
+      const {color,bold}=tableCellStyle(node,t,j,k)
       const face=tableFont(t,val,right,j===0)
       const lines=val.split('\n')
       for(const [row,value] of lines.entries()){
         const parts=figureParts(value,face,t)
         const baseline=y+(j+.5)*rowH+fs*(.35+1.24*(row-(lines.length-1)/2))
-        s+=text(start+(right?widths[k]-11:11),baseline,value,fs,active?t.table:!t.semantic&&j===0?t.accent:t.ink,
-          right?'end':'start',j===0||active,parts.length===1?parts[0].font:face,false,parts)
+        s+=text(start+(right?widths[k]-11:11),baseline,value,fs,color,
+          right?'end':'start',bold,parts.length===1?parts[0].font:face,false,parts)
       }
       start+=widths[k]
     })

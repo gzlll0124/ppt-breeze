@@ -8,7 +8,7 @@ import {safeParts} from './spread.mjs'
 import {inspectJpeg,inspectPng} from './image-header.mjs'
 import {normalizeEmphasis} from './emphasis.mjs'
 import {normalizeGroups,resolveGroups} from './groups.mjs'
-import {normalizeSeries,seriesPoint} from './series.mjs'
+import {isRateUnit,normalizeSeries,seriesPoint} from './series.mjs'
 import {normalizeErrors} from './errors.mjs'
 export const themes = Object.freeze({
   study: {name:'技术研究',ink:'202327',accent:'225AD9',muted:'565C66',line:'D6D9DE',faint:'F1F2F4',paper:'FFFFFF',serif:false,head:'Segoe UI Semibold'},
@@ -182,6 +182,18 @@ export function normalizeSlide(raw) {
       s.emphasisRow=raw.emphasisRow
     }
   }
+  if(raw.emphasisColumn!=null){
+    const c=raw.emphasisColumn
+    assert(s.rows&&Number.isInteger(c)&&c>=0&&c<s.rows[0].length,'emphasisColumn 须指向表内的一列，从 0 起')
+    s.emphasisColumn=c
+  }
+  if(raw.rowPair!==undefined){
+    const pair=raw.rowPair
+    assert(s.rows&&Array.isArray(pair)&&pair.length===2&&pair.every(n=>typeof n==='string'&&n.trim()),'rowPair 需要一张表和两个非空首列行名')
+    s.rowPair=pair.map(cell)
+    assert(new Set(s.rowPair).size===2&&s.rowPair.every(n=>s.rows.slice(1).filter(r=>r[0]===n).length===1),'rowPair 的两个行名须不同且分别唯一匹配一个数据行')
+    assert(s.emphasisRow==null,'rowPair 和单行强调只能选一种')
+  }
   if(s.kind==='compare'){
     assert(Array.isArray(raw.compare)&&raw.compare.length===2&&raw.compare.every(v=>Array.isArray(v)&&v.length>=2&&v.length<=4),'对照内容应为两组，每组 2 至 4 段')
     s.compare=raw.compare.map(r=>Array.from({length:4},(_,j)=>cell(r[j]??'')))
@@ -213,10 +225,11 @@ export function normalizeSlide(raw) {
     assert(c.type!=='bar'||(min<=0&&max>=0),'柱状图的数轴必须包含零点')
     const digits=uncertainty?.digits??c.digits??Math.min(4,Math.max(...c.values.map(x=>String(x).split('.')[1]?.length||0)))
     assert(Number.isInteger(digits)&&digits>=0&&digits<=4,'图表小数位应为 0 至 4 之间的整数')
-    assert(['','%','人','倍','次','万','元','秒','分','ms','μs','µs','M','x','项','个','千','GB','MB','秒钟'].includes(c.unit||'')||/^[a-zA-Z\u4e00-\u9fa5]{1,6}$/.test(c.unit||''),'请使用简短的计量单位')
+    const unit=c.unit??''
+    assert(typeof unit==='string'&&(/^(?:%|[a-zA-Z\u4e00-\u9fa5]{0,6}|[μµ]s)$/.test(unit)||isRateUnit(unit)),'请使用简短的计量单位')
     const steps=c.steps??((max-min)%4===0?4:(max-min)%3===0?3:(max-min)%5===0?5:4)
     assert(Number.isInteger(steps)&&steps>=2&&steps<=6,'纵轴区间数应为 2 至 6')
-    s.chart={steps,title:cell(c.title),type:c.type,categories:c.categories.map(cell),values:[...c.values],min,max,unit:c.unit||'',digits}
+    s.chart={steps,title:cell(c.title),type:c.type,categories:c.categories.map(cell),values:[...c.values],min,max,unit,digits}
     if(c.type==='xy')Object.assign(s.chart,numericAxis(c,s.chart.title))
     if(c.groupColors!=null){
       assert(typeof c.groupColors==='boolean'&&c.type==='bar','分组配色仅适用于柱形图，请指定布尔值')
