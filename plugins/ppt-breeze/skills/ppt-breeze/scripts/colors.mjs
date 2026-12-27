@@ -11,6 +11,17 @@ function Y(v){
 export function contrast(a,b){
   const c=Y(a),d=Y(b);return (Math.max(c,d)+.05)/(Math.min(c,d)+.05)
 }
+// A named comparison travels with its rows when the table is reordered.
+// The band groups both rows. With a selected column, only its cells carry the figures in bold.
+export function tableCellStyle(v,t,r,c){
+  const pair=v.rowPair
+  const member=r>0&&pair?.includes(v.rows[r][0])
+  const active=pair?member&&(c===0||v.emphasis==null||c===v.emphasis):r===v.emphasisRow||c===v.emphasis
+  const fill=r===0?t.faint:member?tint(t.table,t.paper,.91):t.paper
+  let color=active?t.table:!r&&!t.semantic?t.accent:t.ink
+  if(member&&contrast(color,fill)<4.5)color=t.ink
+  return {color,fill,bold:!r||!!active}
+}
 function baseColors(d){
   const base=themes[d.theme]||themes.journal
   const v=String(d.color||'').replace(/^#/,'')

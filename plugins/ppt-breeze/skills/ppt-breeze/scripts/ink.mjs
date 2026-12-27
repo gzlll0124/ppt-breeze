@@ -98,8 +98,8 @@ export function readingBox({x,y,w,h,lines,raw,partIndex,fs,nativeWrap}){
 // Look at ink inside the actual body boxes, not estimated character counts.
 // For natural wrapping the number of visible lines can change. Find ink bands
 // in the actual frame. Never import words or assume a fixed line baseline.
-function renderedEnds(px,a,paper){
-  const groups=[],lead=a.h/a.lines
+function inkBands(px,a,paper){
+  const groups=[],lead=a.lines?a.h/a.lines:12
   let current
   for(let y=1;y<a.h-1;y++){
     let first=a.w,last=0,count=0
@@ -115,17 +115,75 @@ function renderedEnds(px,a,paper){
     current.left=Math.min(first,current.left)
     current.right=Math.max(last,current.right)
   }
-  const rows=groups.filter(g=>g.bottom-g.top>=lead*.21)
+  return groups.filter(g=>g.bottom-g.top>=lead*.21)
+}
+function renderedEnds(px,a,paper){
+  const rows=inkBands(px,a,paper),lead=a.h/a.lines
   if(!rows.length||rows.length>a.lines+1||rows.some(g=>g.left>a.w*.09||g.bottom-g.top>lead*1.15))return []
   return rows.map(g=>rnd(g.right/a.w))
 }
-function lineEnds(px,areas,paper){
+// A free-standing left-aligned column beside evidence. Keep the words out
+// of the report. A second picture, swatches or a stepped layout need an eye.
+export function rightColumn(nodes,parts=[]){
+  const title=nodes.find(n=>n.name==='Title'&&n.role!=='display'&&!n.fill)
+  const side=nodes.find(n=>['picture','lattice','chart','interval','table','sketch','relations'].includes(n.type)&&
+    n.x+n.w/2<640&&n.w>=320&&n.h>=180)
+  if(!title||!side)return
+  const body=nodes.filter(n=>!['Title','Source','Page number'].includes(n.name))
+  const items=body.filter(n=>n.x>=side.x+side.w).sort((a,b)=>a.y-b.y)
+  if(!items.length||items.length>12||items.some((n,i)=>n.align!=='left'||n.fill||parts[n.partIndex]?.seriesKey||
+    n.type!=='equation'&&!(n.type==='text'&&['subhead','text'].includes(n.role))||
+    Math.abs(n.x-items[0].x)>18||i&&n.y<items[i-1].y+items[i-1].h-1))return
+  if(!items.some(n=>n.type==='text')||!items.some(n=>n.type==='equation'||n.role==='text'&&!n.bold))return
+  // A full-width conclusion or a crossing illustration uses the apparent gap.
+  if(body.some(n=>!items.includes(n)&&(n.x2??n.x+n.w)>items[0].x&&Math.max(n.y,n.y2??n.y+n.h)>items[0].y))return
+  const box=({x,y,w,h,type,lines})=>({x,y,w,h,...(type==='text'?{lines:lines.length}:{})})
+  return {title:box(title),side:box(side),items:items.map(box)}
+}
+function columnInk(px,column,paper){
+  const {title,side,items}=column||{}
+  if(!Array.isArray(items)||!items.length||items.length>12||[title,side,...items].some(a=>!a||
+    ![a.x,a.y,a.w,a.h].every(Number.isFinite)||a.x<0||a.y<0||a.w<=0||a.h<=0||a.x+a.w>1280.1||a.y+a.h>720.1))return
+  const rows=[]
+  for(const a of items){
+    const bands=inkBands(px,a,paper)
+    if(!bands.length||Math.min(...bands.map(b=>b.left))>a.w*.09||a.lines&&bands.length>a.lines+1)return
+    for(const b of bands)rows.push({left:a.x+b.left,right:a.x+b.right,top:a.y+b.top,bottom:a.y+b.bottom})
+  }
+  const equations=items.filter(a=>!a.lines).length
+  // A single fraction may leave several ink bands. It is still one expression.
+  if(equations?items.length<3:rows.length<3)return
+  const end=Math.max(...rows.map(b=>b.right)),width=end-Math.min(...rows.map(b=>b.left))
+  const top=rows[0].top,base=rows.at(-1).bottom,height=base-top,right=1280-end,bottom=720-base
+  if(right<width/2)return
+  // Compare free space at the two edges. For a compact aside, check the
+  // largest visible line against the title on this very same projection.
+  const tall=height>width&&right>2*bottom
+  let small
+  if(!tall){
+    if(equations||rows.length>6)return
+    const largest=a=>Math.max(...a.map(b=>b.bottom-b.top+1))
+    const glyph=largest(rows),heading=largest(inkBands(px,title,paper))
+    if(glyph>heading/2)return
+    small={lines:rows.length,glyph:Math.round(glyph),heading:Math.round(heading)}
+  }
+  const left=inkBands(px,side,paper)
+  if(!left.length||right<2*(side.x+Math.min(...left.map(b=>b.left))))return
+  const y=side.y+left[0].top,last=side.y+left.at(-1).bottom
+  if(last-y<side.h*.5||Math.min(base,last)-Math.max(top,y)<.6*Math.min(last-y,height)||
+     (tall?height<.7*(last-y):height>.6*(last-y)))return
+  return {width:Math.round(width),height:Math.round(height),right:Math.round(right),bottom:Math.round(bottom),
+    equations,...small}
+}
+function lineEnds(px,areas,paper,cover){
   const samples=[]
   for(const a of areas){
     if(a.x<0||a.y<0||a.x+a.w>1280.1||a.y+a.h>720.1||a.lines<2||a.lines>10||a.h<40||a.w<300)continue
+    const caption=cover&&[cover.note,cover.byline].some(b=>b&&a.x===b.x&&a.y===b.y&&a.w===b.w&&a.h===b.h)
+    const sample={x:Math.round(a.x),width:Math.round(a.w),part:a.part,fs:a.fs,...(caption?{coverText:true}:{})}
     if(a.nativeWrap){
       const ends=renderedEnds(px,a,paper)
-      if(ends.length)samples.push({x:Math.round(a.x),width:Math.round(a.w),part:a.part,manual:false,ends,fs:a.fs,nativeWrap:true,estimated:a.lines})
+      if(ends.length)samples.push({...sample,manual:false,ends,nativeWrap:true,estimated:a.lines})
       continue
     }
     const ends=[]
@@ -142,7 +200,7 @@ function lineEnds(px,areas,paper){
       if(first>a.w*.09||weight<14)break
       ends.push(rnd(end/a.w))
     }
-    if(ends.length===a.lines)samples.push({x:Math.round(a.x),width:Math.round(a.w),part:a.part,manual:a.manual,ends,fs:a.fs,...(a.quantityBreak?{quantityBreak:a.quantityBreak}:{})})
+    if(ends.length===a.lines)samples.push({...sample,manual:a.manual,ends,...(a.quantityBreak?{quantityBreak:a.quantityBreak}:{})})
   }
   return samples
 }
@@ -162,7 +220,15 @@ export function coverPair(nodes){
   const rest=nodes.filter(v=>v!==title&&v!==note&&Number.isFinite(v.h)&&Number.isFinite(v.w)&&near(v))
   if(rest.some(v=>v.y<note.y+note.h&&v.y+v.h>title.y+title.h))return
   const stop=rest.reduce((a,v)=>v.y>=note.y+note.h?Math.min(a,v.y):a,682)
-  return {title:bounds(title),note:bounds(note),lead:note.lead,room:Math.max(0,stop-note.y-note.h)}
+  // On an authored cover accept an unlabelled team credit only alongside a
+  // dated citation. An aligned paragraph or a manual break alone is not one.
+  const byline=rest.find(v=>v.type==='text'&&v.y>=note.y+note.h&&aligned(v)&&
+    (v.name==='Byline'||v.name==='Annotation'&&v.fs<note.fs&&v.lines?.length===2&&
+      /(?:\b(?:Team|Collaboration|Consortium)|研究团队|课题组)$/u.test(v.raw)&&
+      rest.some(s=>s.type==='text'&&s.lines?.length===1&&Math.abs(s.x-v.x)<12&&
+        s.y>=v.y+v.h&&s.y-v.y-v.h<=v.lead&&/[,，]\s*(?:19|20)\d{2}年?$/u.test(s.raw))))
+  return {title:bounds(title),note:bounds(note),...(byline?{byline:bounds(byline)}:{}),
+    lead:note.lead,room:Math.max(0,stop-note.y-note.h)}
 }
 // Text boxes include ascender and descender space. Use the last visible
 // title row and the first visible caption row in the exported frame.
@@ -251,7 +317,7 @@ function figureInk(px,box,scale){
   const bounds=[x+a[0]*w/W,y+b[0]*h/H,a[1]*w/W,b[1]*h/H]
   return {source,...(crop?{crop}:{}),frame:[x,y,w,h].map(rnd),bounds:bounds.map(rnd),coverage:[rnd(a[1]/W),rnd(b[1]/H)]}
 }
-export function inspectInk(buf,areas=[],cover,figure){
+export function inspectInk(buf,areas=[],cover,figure,column){
   let px
   try{px=raster(buf)}catch{return null}
   if(!px)return null
@@ -272,10 +338,11 @@ export function inspectInk(buf,areas=[],cover,figure){
   }
   const center=paper.sort((a,b)=>a-b)[Math.floor(paper.length/2)]
   const halves=light/n>.76&&center>220?columns(px,center):undefined
-  const lines=center>215&&light/n>.62?lineEnds(px,areas,center):[]
   const opening=center>215&&light/n>.62?coverInk(px,cover,center):undefined
+  const lines=center>215&&light/n>.62?lineEnds(px,areas,center,opening?cover:undefined):[]
   const profile=figure&&center>220&&light/n>.70?figureInk(px,figure,buf.readUInt32BE(16)/1280):undefined
-  return {...(profile?{figure:profile}:{}),...(opening?{opening}:{}),...(lines.length?{lines}:{}),rgb:avg.map(Math.round),brightness:Math.round(lum),dark:rnd(dark/n),saturated:rnd(strong/n),light:rnd(light/n),...(halves?{columns:halves}:{})}
+  const right=column&&center>220&&light/n>.70&&buf.readUInt32BE(16)>=640?columnInk(px,column,center):undefined
+  return {...(right?{rightColumn:right}:{}),...(profile?{figure:profile}:{}),...(opening?{opening}:{}),...(lines.length?{lines}:{}),rgb:avg.map(Math.round),brightness:Math.round(lum),dark:rnd(dark/n),saturated:rnd(strong/n),light:rnd(light/n),...(halves?{columns:halves}:{})}
 }
 function figureNote(f,page){
   if(!f||![f.coverage,f.frame,f.bounds,f.source].every(Array.isArray))return
@@ -347,7 +414,20 @@ export function compareInk(frames){
       evidence:'末行可见文字约占框宽 '+Math.round(tail.ends.at(-1)*100)+'%。',
       impact:'可能只剩一个短词。短而完整的句尾、读数或单位组合也会出现这种形状。',
       fix:'读一次句尾，尝试删一个冗词或略放宽文字区。不要为追求两行等长而提前折回。'})
-    const short=m?.lines?.filter(a=>a!==cut&&a.ends.length>=2&&Math.max(...a.ends)<.79)||[]
+    const c=m?.rightColumn
+    if(c){
+      if(cut||spill||tail)continue
+      const kind=c.equations?'文字和公式':'文字'
+      candidates.push({page:i+1,code:'short-column',where:'右栏'+kind,priority:'P3',
+        evidence:'按 1280 × 720 折算，右栏'+kind+'的可见范围约 '+c.width+' × '+c.height+' 像素，距右边约 '+c.right+'，距下边约 '+c.bottom+'。'+
+          (c.lines?'共 '+c.lines+' 行，最高一行字形约 '+c.glyph+' 像素，标题约 '+c.heading+' 像素。':''),
+        impact:c.lines?'远看时，这几行说明可能读不清。':'右栏向下延伸，右侧仍有较宽的空白。核对说明与左图能否一起读。',
+        fix:c.lines?'试放大说明或移近对应证据。简短图注已清楚时保留。':c.equations?
+          '试把条件与结果放在一起，调整分组或间距。保留有意的错落，别拉伸公式或补字填空。':
+          '先看自然换行，再试调栏宽和间距。保留有意的错落和短句。'})
+      continue
+    }
+    const short=m?.lines?.filter(a=>!(h&&a.coverText)&&a!==cut&&a.ends.length>=2&&Math.max(...a.ends)<.79)||[]
     const group=short.map(a=>short.filter(b=>Math.abs(a.x-b.x)<24&&Math.abs(a.width-b.width)<48)).find(g=>g.length>=2)
     if(!group){
       const a=short.find(a=>a.fs&&a!==tail&&(1-Math.max(...a.ends))*a.width>=Math.max(90,a.fs*3.2))

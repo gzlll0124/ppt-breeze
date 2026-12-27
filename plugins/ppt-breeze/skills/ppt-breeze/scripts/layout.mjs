@@ -166,7 +166,7 @@ export function layoutSlide(s,i,t,theme='journal'){
       w=span
     }
     const height=f.rowH*s.rows.length
-    nodes.push({type:'table',name:'Data',rows:s.rows,x,y:y+(h-height)/2,w,h:height,emphasisRow:s.emphasisRow,...f})
+    nodes.push({type:'table',name:'Data',rows:s.rows,x,y:y+(h-height)/2,w,h:height,emphasisRow:s.emphasisRow,...(s.emphasisColumn==null?{}:{emphasis:s.emphasisColumn}),...(s.rowPair?{rowPair:s.rowPair}:{}),...f})
   }
   // The same measured plot can occupy a standard page or an authored region.
   function plot(x,y,w,h,custom=false){
@@ -307,8 +307,17 @@ export function layoutSlide(s,i,t,theme='journal'){
   }
   if(s.kind==='spread'){
     arrange(s,t,{nodes,txt,picture,rule,table,plot})
-    if(s.cite)txt('Source',s.cite,54,669,1104,35,15.3,{min:13.33,maxRow:1,color:muted})
-    if(i>0)txt('Page number',String(i+1),1170,669,56,35,15.33,{min:13.33,color:muted,align:'right',role:'mono'})
+    // A picture reaching a bottom corner reserves that side of the footer.
+    // Use its fitted frame, not its requested box or the panel's transparent pixels.
+    const edges=nodes.filter(n=>n.type==='picture'&&!n.zoom&&n.y+n.h>=H-1)
+    const left=Math.max(54,...edges.filter(n=>n.x<=1).map(n=>n.x+n.w+20))
+    const rightEdge=edges.filter(n=>n.x+n.w>=W-1)
+    const right=Math.min(1158,...rightEdge.map(n=>n.x-20))
+    if(s.cite){
+      if(right-left<60)throw Error('插图占满页脚，请为来源留出位置')
+      txt('Source',s.cite,left,669,right-left,35,15.3,{min:13.33,maxRow:1,color:muted})
+    }
+    if(i>0&&!rightEdge.length&&left<=1170)txt('Page number',String(i+1),1170,669,56,35,15.33,{min:13.33,color:muted,align:'right',role:'mono'})
   }else if(s.kind==='cover'){
     const graphic=!!(s.matrix||s.image)
     const available=span-40

@@ -80,6 +80,7 @@ export function normalizeEmphasis(s,raw=s.emphasis){
   return raw.map(hit=>{
     const f=fields.get(hit?.target)
     if(!f)error('找不到强调对应的文字位置，请重新选择或移除')
+    if(f.target.startsWith('part.')&&s.parts?.[Number(f.target.slice(5))]?.seriesKey&&hit.role!=='bold')error('seriesKey 已绑定系列颜色，只能叠加粗体')
     if(!roles.includes(hit.role))error('强调可选数字、底色、加粗或追踪色')
     const [a,b]=locate(f,hit)
     if(used.some(v=>v.field===f.target&&a<v.b&&b>v.a))error('同一段文字不能叠加多种强调，请缩小选区或更换原有强调')

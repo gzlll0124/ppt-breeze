@@ -1,6 +1,6 @@
 # ppt-breeze JSON v1 与命令
 
-全稿设 `language` 为 `en` 或 `zh`，以便生成相应语言的图表和预览标签。翻译正文与讲解仍由作者完成。需要试排本机字形时用 [faces](style.md#在本机试排)，需要调整背景时用 [surface](turns.md)。单行局部斜体或两行题名可试 [titleFocus](style.md#用-titlefocus-试排)。工作稿把它和 `title` 放在同一级，故事稿放在 `evidence` 中。新写的英文页标题优先用 [Title Case](style.md#英文标题与断行)。同节说明了可选的实测英文行宽 `advance`。`keep` 请写完整读数和单位。常见量值 `95 ms` 和 `95ms` 等价。不能用 `95` 代替 `95 ms` 或截取更长读数。图中实物需要对照名称时，用[原图引线和图例](figure-labels.md)。只需说明谁与谁相连时，用[关系图](relations.md)。图片需要审稿时核对局部，可用 [locate](turns.md#先找再解释)。
+全稿设 `language` 为 `en` 或 `zh`，以便生成相应语言的图表和预览标签。翻译正文与讲解仍由作者完成。需要试排本机字形时用 [faces](style.md#在本机试排)，需要调整背景时用 [surface](turns.md)。单行局部斜体或两行题名可试 [titleFocus](style.md#用-titlefocus-试排)。工作稿把它和 `title` 放在同一级，故事稿放在 `evidence` 中。新写的英文页标题优先用 [Title Case](style.md#英文标题与断行)。同节说明了可选的实测英文行宽 `advance`。`keep` 按画面逐项写。`95 ms` 和 `95ms` 等价，不能只写 `95`。若单位只在表头，分列保留 `Flow (L/min)` 和数值 `92`。图中实物需要对照名称时，用[原图引线和图例](figure-labels.md)。只需说明谁与谁相连时，用[关系图](relations.md)。图片需要审稿时核对局部，可用 [locate](turns.md#先找再解释)。
 
 有两种输入。作者写 `story.json` 时用 `pages`，命令 `compose` 编译后得到可重建的 `deck.json`，顶层是 `slides`。修改工作稿直接使用 `build`。所有文字为 UTF-8，建议 Node.js 18 或以上。输出目录必须是新路径。
 
@@ -49,7 +49,7 @@ node scripts/ppt-breeze.mjs embed sketch.jpg image.json
 | compare | compare 为两组文本，每组依次是对象、短语或算式，按需增加解释、小结。每组 2 至 4 段。两组都省略的部分不占位。 |
 | figure | 使用 image 和 alt。分图可加 2 至 4 个 labels，按各分图实际宽度指定 labelWeights，如 [41,59]。 |
 | metric | metric 和 metricLabel 写数值及口径。可加 rows，使用表格时不能同时加普通侧栏。可选 waffle 指定 total、filled、columns，最多 400 格，每边不超 20 格且填色比例须和百分数一致。 |
-| table | rows 为二维文字数组，含表头共 2 至 8 行、2 至 6 列。emphasisRow 从第 1 个数据行开始。 |
+| table | `rows` 为含表头的二维数组，共 2 至 8 行、2 至 6 列。`emphasisRow` 从第 1 个数据行起，`emphasisColumn` 从第 0 列起。两组对照见 [rowPair](turns.md#表格留多少空间)。 |
 | chart | chart.type 选 bar、line、interval、xy。连续数值横坐标用 xy。 |
 | flow | 仅适合一路直达、一路两步后相加。flow 包含 input、top、output，steps 数组两项和 captions 数组三项。 |
 | spread | 当前面的布局不能表达材料时，使用 parts 给这一页单独排版。 |
@@ -58,7 +58,7 @@ node scripts/ppt-breeze.mjs embed sketch.jpg image.json
 
 ## 图表
 
-一组数据用 `values`。两到四组共用类别、量程和单位时，折线图和分组柱形图用 [series](series.md)，每组独立提供数值。不同量纲使用分图。chart.title 标出指标和单位。categories 与 values 一一对应，2 至 10 个点。单位为 % 时将 73.4% 填作 73.4。min 和 max 覆盖所有值，柱状图包括零点。digits 为 0 至 4，steps 为 2 至 6。`line` 使用等距类别。实测间隔不等时用 `xy`，按 x 的实际差值排列。日期可先换成从起点开始的小时或天数，写明时间起点和单位。示例如下。
+一组数据用 `values`。两到四组共用类别、量程和单位时，折线图和分组柱形图用 [series](series.md)，每组独立提供数值。图旁同名标签可用 `seriesKey` 取色。不同量纲使用分图。chart.title 标出指标和单位。categories 与 values 一一对应，2 至 10 个点。单位为 % 时将 73.4% 填作 73.4。min 和 max 覆盖所有值，柱状图包括零点。digits 为 0 至 4，steps 为 2 至 6。`line` 使用等距类别。实测间隔不等时用 `xy`，按 x 的实际差值排列。日期可先换成从起点开始的小时或天数，写明时间起点和单位。示例如下。
 
 ```json
 {"type":"xy","title":"到店人数（人）","xTitle":"开店后经过的时间（分钟）","categories":[0,15,30,60],"values":[0,9,16,21],"min":0,"max":25,"steps":5,"xMin":0,"xMax":60,"xStep":15,"labelsAt":[0,2,3],"unit":"人"}
@@ -100,7 +100,7 @@ python -X utf8 scripts/extract_figures.py input.docx indexed
 ```
 
 - `size` 是字号或线宽。文字可指定 min、lh、strong、align、tone、fill 和 role。默认只按显式换行分段。要让程序自动折行，给 `maxLines` 指定 1 至 18 的上限，并留出容纳多行的高度。无填充文字可指定 `valign` 为 top、middle 或 bottom。文字角色有 title、text、display、number、mono、math、book、classic、humanist、subhead。普通算式建议 number。短中文主标题可单独用 `role: "xingkai"` 或 `role: "kai"`，默认不再加粗。配色角色有 ink、muted、line、faint、paper、neutral、accent。默认不设 fill。手动断行时必须先读一遍，确保断在短语间。
-- 原生表格可指定 emphasis 或 row。紧随表格的 `deltas` 可选 from、to、caption、digits 和 lowerBetter。两列从 0 开始，差值为结果减对照，支持同量纲数值。百分数差表头须注明“百分点”。两区域 y 和高度相同，推荐分开约 40 至 60 个单位。负向条与前一列保留距离。差值条由工作稿生成，在 PowerPoint 内直接编辑表格不会自动重算图形。
+- 自由页可在表格元素上用 `emphasis` 选列、`row` 选行，或在页上指定。`row` 优先于页级 `emphasisRow`。紧随表格的 `deltas` 可选 from、to、caption、digits 和 lowerBetter。两列从 0 开始，差值为结果减对照，支持同量纲数值。百分数差表头须注明“百分点”。两区域 y 和高度相同，推荐分开约 40 至 60 个单位。负向条与前一列保留距离。差值条由工作稿生成，在 PowerPoint 内直接编辑表格不会自动重算图形。
 
 ## 正文怎样换行
 
@@ -148,7 +148,7 @@ node scripts/ppt-breeze.mjs compose story.json output --image sample-a.png --ima
 [{"from":"cell.1.1","to":"cell.1.2","target":"title","prefix":"高出","change":"up","unit":"个百分点","digits":1}]
 ```
 
-cell.行.列 引用表格。point.编号 引用图表。part.编号 引用自由页 parts 的文字，该段只放一个带完整单位的数。表格中的百分数写成带 % 的数据，其他原始数值可在同列明确单位。两端必须使用相同量纲与倍率。元和万元、秒和毫秒先统一后再写入。target 可为 title、body、take 或 detail。change 可为 up、down、equal。prefix 与差值及单位在指定字段相邻，忽略空格。带状点图的 anchor 为 true 时还要核对两个高亮点，以及参考带中心是否为第一个值。重排对象时同步调整引用。检查只能覆盖声明的对应关系。优先使用明确的 prefix，例如“高出”“低了”，避免只凭同页恰好出现一个数就认为论点成立。
+cell.行.列 引用表格。point.编号 引用图表。part.编号 引用自由页 parts 的文字，该段只放一个带完整单位的数。表格中的百分数写成带 % 的数据，其他原始数值可在同列明确单位。两端统一单位和倍率。`chart.unit` 和 `comparisons[].unit` 支持 `L/min`、`km/s` 等短单位，斜线两侧各 1 至 3 个英文字母，区分大小写，不留空格。表头、读数与标题都保留分母。target 可为 title、body、take 或 detail。change 可为 up、down、equal。prefix 与差值及单位在指定字段相邻，忽略空格。带状点图的 anchor 为 true 时还要核对两个高亮点，以及参考带中心是否为第一个值。重排对象时同步调整引用。只校验声明的对应关系。用“高出”“低了”等明确的 `prefix` 区分同页同数值。
 
 ### 同一对端点，区分三种算法
 

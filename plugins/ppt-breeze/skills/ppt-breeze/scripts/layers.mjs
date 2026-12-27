@@ -10,7 +10,7 @@ export function visible(s){
     arr(s[key]).forEach((r,i)=>Array.isArray(r)?r.forEach((v,j)=>add(key+'.'+i+'.'+j,v)):add(key+'.'+i,r))
   }
   for(const [i,p] of arr(s.parts).entries()){
-    add('part.'+i,p.text);add('caption.'+i,p.caption)
+    add('part.'+i,p.text??p.seriesKey);add('caption.'+i,p.caption)
     arr(p.items).forEach((k,j)=>add('drawing.'+i+'.'+j,k.text))
     if(p.type==='image')arr(p.labels).forEach((k,j)=>add('label.'+i+'.'+j,k?.text))
     if(p.type==='relations')arr(p.vertices).forEach((k,j)=>add('vertex.'+i+'.'+j,k?.label))
@@ -24,6 +24,10 @@ export function visible(s){
   if(s.flow)strings(s.flow,'flow')
   return out
 }
+// Generic reading hints add no scale or comparator. Match the finished
+// phrase, not "a lower bound is better understood" or hidden sort flags.
+const direction=/(?:\b(?:lower|higher|larger|smaller|bigger|fewer|more|less)(?:[\s‐‑–-]+(?:is|are)[\s‐‑–-]+|,\s*the\s+)better\b|越[高低大小多少快慢]\s*越好|愈[高低大小多少快慢]\s*愈好)(?=\s*(?:$|[.·,，。:：;；!！?？|/()\[\]\u3000（）【】“”"'‘’「」\-–—↑↓]))/iu
+const directionFix='删去泛泛的优劣提示，保留指标、单位、刻度和参照组。方向难懂时直接说数值变化意味着什么。'
 const causal=/无法(?:单独|直接|严格)?归因|不能(?:单独|直接|严格)?归因|(?:两者|二者|两组)条件不同.{0,14}(?:无法|不能|不可)|(?:cannot|can['’]t) (?:be )?(?:solely |directly )?attribut(?:e|ed)\b/i
 const defense=/仅适用于本例|按公式计算|图中(?:已|把|将|为简化).{0,30}并入|波动(?:幅度)?为作者报告的近似值|差(?:距|异)在作者报告的波动范围内|仅供参考|不代表(?:实际|真实|所有)|适用范围仅限|for illustrative purposes only|only applies to this example/i
 const explain=/这里的.{0,20}仅表示|(?:不能|不应|不可)据此|尚不能证明|仍需(?:验证|更多|追加)|还需要追加|此处(?:省略|假定)|为(?:方便|简化)(?:读图|作图|起见)|图中(?:省略|没有画|未画出)|(?:for simplicity|cannot be interpreted as|does not imply|not statistically significant)\b/i
@@ -41,6 +45,11 @@ export function layerPass(doc){
   for(const [i,s] of slides.entries()){
     const report=(code,field,text,fix,block=false)=>findings.push({page:i+1,code,field,text:text.trim().slice(0,115),fix,block})
     for(const [field,copy] of visible(s)){
+      if(direction.test(copy)){
+        const quoted=copy.replace(/“[^”\n]+”|「[^」\n]+」|‘[^’\n]+’|"[^"\n]+"/gu,'')
+        const lesson=!direction.test(quoted)&&/(?:原话|反例|措辞|替换|改写|原句|\b(?:wording|phrase|rewrite|replace)\b)/iu.test(quoted)
+        report(lesson?'quotation':'direction',field,copy,lesson?'核对引文是否确为讲解对象。':directionFix,!lesson)
+      }
       for(const sentence of copy.split(/[\n。！？；;]|(?<=[.!?])\s+/u).filter(v=>v.trim())){
         // A lesson can quote the exact wording it teaches people to replace.
         // Keep comparison and footer checks independent of this narrow exception.
@@ -61,6 +70,7 @@ export function layerPass(doc){
       }
     }
     if(s.cite){
+      if(direction.test(s.cite))report('direction','cite',s.cite,directionFix,true)
       if(/[\r\n]/.test(s.cite))report('footer','cite',s.cite,'页脚限一行，保留出处和必要的短口径。其余移入讲稿。',true)
       else if(causal.test(s.cite)||defense.test(s.cite)||explain.test(s.cite))
         report('footer','cite',s.cite,'页脚保留出处，把解释和限制写进备注。',true)

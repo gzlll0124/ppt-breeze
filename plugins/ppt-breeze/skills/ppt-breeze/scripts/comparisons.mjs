@@ -1,9 +1,21 @@
 /* Named, authored comparisons. Arithmetic uses the displayed endpoints, not a
    range guessed from a slide's prose. Keep source and wording checks separate. */
-import {seriesNumber,seriesPoint} from './series.mjs'
+import {isRateUnit,seriesNumber,seriesPoint} from './series.mjs'
 const assert=(v,m)=>{if(!v)throw Error(m)}
 const ref=/^(?:cell\.[0-7]\.[0-5]|point\.(?:[0-3]\.)?[0-9]|part\.\d{1,3})$/
 const percentUnit=v=>['个百分点','pp','percentage point','percentage points'].includes(v)
+// Never accept just the numerator, even for unsupported notation (e.g. m/s²).
+const continuesUnit=tail=>/^[%％‰/／∕⁄·⋅^⁰¹²³⁴-⁹⁺⁻]/u.test(tail)
+function checkUnitLabel(text,suffix,checkSimple){
+  const label=isRateUnit(text)?text:text?.match(/[（(]([^（）()]+)[）)]\s*$/u)?.[1].trim().replace('％','%')
+  if(!label)return
+  // A slash or exponent alone need not indicate a unit (Train/Test, R²).
+  const compound=/^[A-Za-zμµ%]{1,3}\s*[/／∕⁄·⋅]/u.test(label)||
+    label.startsWith(suffix)&&continuesUnit(label.slice(suffix.length).trimStart())
+  const simple=isRateUnit(suffix)?/^[A-Za-zμµ%]{1,3}$/.test(label):
+    checkSimple&&/^[a-zA-Zμµ\u4e00-\u9fa5%]{1,8}$/u.test(label)
+  if(compound||simple)assert(label===suffix,'表头或图题和比较项的单位不一致，请先统一单位')
+}
 export function normalizeComparisons(value){
   assert(Array.isArray(value)&&value.length<=12,'每页最多核对 12 组比较')
   return value.map(input=>{
@@ -12,7 +24,7 @@ export function normalizeComparisons(value){
     assert([from,to].every(v=>typeof v==='string'&&ref.test(v))&&from!==to,'请指定两处不同的表格、图表或标注数据')
     assert(['title','body','take','detail'].includes(target),'请选择核对标题、正文、判断或解说')
     assert(['up','down','equal'].includes(change),'比较方向应为 up、down 或 equal')
-    assert(typeof unit==='string'&&(/^(?:[a-zA-Z\u4e00-\u9fa5]{1,8}|[μµ]s)$/.test(unit)||percentUnit(unit)),'请注明比较项的单位。原始数据为百分数时填“个百分点”')
+    assert(typeof unit==='string'&&(/^(?:[a-zA-Z\u4e00-\u9fa5]{1,8}|[μµ]s)$/.test(unit)||isRateUnit(unit)||percentUnit(unit)),'请注明比较项的单位。原始数据为百分数时填“个百分点”')
     assert(Number.isInteger(digits)&&digits>=0&&digits<=4,'比较结果保留 0 至 4 位小数')
     assert(typeof prefix==='string'&&prefix.length<=40&&!/[\r\n]/.test(prefix),'检查比较结果前的提示词')
     assert(typeof anchor==='boolean','请用布尔值指定是否核对参考带')
@@ -21,15 +33,17 @@ export function normalizeComparisons(value){
 }
 function operand(s,reference,unit,metric){
   const [kind,a,b]=reference.split('.')
+  const suffix=percentUnit(unit)?'%':unit
   if(kind==='point'){
+    checkUnitLabel(s.chart?.title,suffix,false)
     if(s.chart?.series){
-      assert(s.chart.unit===(percentUnit(unit)?'%':unit),'比较项单位与图表不符')
+      assert(s.chart.unit===suffix,'比较项单位与图表不符')
       return seriesPoint(s.chart,reference)
     }
     assert(b===undefined,'单系列图表请用 point.类别序号 引用读数')
     const v=s.chart?.values?.[a]
     assert(Number.isFinite(v),'所比较的图表数据点已移除')
-    assert(s.chart.unit===(percentUnit(unit)?'%':unit)||(!s.chart.unit&&!percentUnit(unit)),'比较项单位与图表不符')
+    assert(s.chart.unit===suffix||(!s.chart.unit&&suffix!=='%'),'比较项单位与图表不符')
     const fixed=s.chart.type==='xy'||(s.chart.type==='interval'&&!s.chart.errors)
     return fixed?v.toFixed(s.chart.digits):seriesNumber(v,s.chart.digits)
   }
@@ -37,22 +51,19 @@ function operand(s,reference,unit,metric){
   assert(typeof text==='string','所比较的表格或标注已移除')
   let val=text.replace(/[−–]/g,'-').replace(/％/g,'%')
     .replace(/\d{1,3}(?:,\d{3})+(?:\.\d+)?/g,x=>x.replaceAll(',',''))
-  const suffix=percentUnit(unit)?'%':unit
   if(metric)val=val.replace(/([+-])\s+(?=\d)/g,'$1')
   // Match the entire suffix. A suffix test alone mistakes 万元 for 元.
-  const parts=[...val.matchAll(/(?<![\d.,])([+-]?\d+(?:\.\d+)?)(?![\d.]|\s*,\d)\s*(%|[A-Za-zμµ\u4e00-\u9fa5]+)?/gu)]
+  const parts=[...val.matchAll(/(?<![\d.,])([+-]?\d+(?:\.\d+)?)(?![\d.]|\s*,\d)\s*(%|[A-Za-zμµ\u4e00-\u9fa5]+(?:\/[A-Za-z]+)?)?/gu)]
   const part=parts[0]
   const bare=kind==='cell'&&suffix!=='%'&&part&&!part[2]
   assert(parts.length===1&&(part[2]===suffix||bare),'每一处比较项只放一个带有准确单位的数值，请先统一单位')
+  const rest=val.slice(part.index+part[0].length).trimStart()
+  assert((!bare||val.trim()===part[1])&&!continuesUnit(rest),'比较项单位不完整，请先统一单位')
   if(metric){
-    const before=val.slice(0,part.index).trimEnd(),rest=val.slice(part.index+part[0].length).trimStart()
+    const before=val.slice(0,part.index).trimEnd()
     assert(!/[+\-±<>≤≥]$/.test(before),'比较项只能使用单一数值，不能用区间或界限')
-    assert((!bare||val.trim()===part[1])&&!/^[%‰/／·]/.test(rest),'比较项单位不完整，请先统一单位')
   }
-  if(bare||metric&&kind==='cell'){
-    const label=s.rows[0][b]?.match(/[（(]([a-zA-Z\u4e00-\u9fa5%％]{1,8})[）)]\s*$/u)?.[1]?.replace('％','%')
-    assert(!label||label===suffix,'表头和比较项的单位不一致，请先统一单位')
-  }
+  if(kind==='cell')checkUnitLabel(s.rows[0][b],suffix,bare||metric)
   return part[1]
 }
 // Only append an interval when the source label contains no other endpoints.
@@ -62,11 +73,11 @@ export function bandStatus(c){
   const t=c.bandLabel.replace(/％/g,'%').replace(/−/g,'-')
   const tolerance=t.match(/±\s*(\d+(?:\.\d+)?)\s*(个百分点|%)/u)
   if(c.unit==='%'&&tolerance&&tolerance[2]==='个百分点'&&Math.abs((c.band[1]-c.band[0])/2-Number(tolerance[1]))>1e-8)return 'conflict'
-  const range=/([+-]?\d+(?:\.\d+)?)\s*([%A-Za-zμµ\u4e00-\u9fa5]{0,6}?)\s*(?:至|到|~|～|–|—|-|\.\.)\s*([+-]?\d+(?:\.\d+)?)\s*([%A-Za-zμµ]*)/gu
+  const range=/([+-]?\d+(?:\.\d+)?)\s*([%A-Za-zμµ\u4e00-\u9fa5/]{0,7}?)\s*(?:至|到|~|～|–|—|-|\.\.)\s*([+-]?\d+(?:\.\d+)?)\s*([%A-Za-zμµ/]*)/gu
   const matches=[...t.matchAll(range)]
   if(matches.length){
     const valid=matches.every(m=>Number(m[1])===c.band[0]&&Number(m[3])===c.band[1]&&
-      (!m[2]||m[2]===c.unit)&&(!m[4]||m[4]===c.unit))
+      (!m[2]||m[2]===c.unit)&&(!m[4]||m[4]===c.unit)&&!continuesUnit(t.slice(m.index+m[0].length).trimStart()))
     return valid?'ok':'conflict'
   }
   const rest=t.replace(/±\s*\d+(?:\.\d+)?/gu,'')
@@ -121,7 +132,7 @@ function englishMultiplier(line,q,wanted){
   for(const m of matches){
     if(m[1]!==wanted)continue
     const lead=line.slice(0,m.index).trimEnd(),tail=line.slice(m.index+m[0].length).trimStart()
-    if(!fold(lead).endsWith(fold(q.prefix))||/[+\-−–—±\d.,/<>≤≥≠]$/.test(lead)||/^(?:[\d%‰/／×]|[.,]\d)/.test(tail))continue
+    if(!fold(lead).endsWith(fold(q.prefix))||/[+\-−–—±\d.,/<>≤≥≠]$/.test(lead)||continuesUnit(tail)||/^(?:[\d×]|[.,]\d)/.test(tail))continue
     const verb=lead.replace(/\s+(?:about|approximately|roughly|nearly)$/i,'')
     assert(!/\b(?:by|gained|lost|added|increased|decreased|reduced|grew|rose|fell)$/i.test(verb)&&
       !/^(?:more|less|higher|lower|longer|shorter|better|worse|faster|slower|larger|smaller|greater|fewer)\b/i.test(tail),
@@ -158,7 +169,7 @@ function checkMeasureText(s,q,a,b){
     // A numeric prefix must not turn 148% into 48%. 倍数 is a noun and
     // a slash or another unit would change the meaning of the result.
     if(lead.endsWith(prefix)&&!/[+\-−–—－±\d.,/<>≤≥≠]$/.test(lead)&&
-      !/^[A-Za-z]/.test(rawTail)&&!/^(?:[\d%‰/／倍]|数|率|个百分点|[.,]\d|pp\b|percentage\s+points?\b)/i.test(tail)){
+      !/^[A-Za-z]/.test(rawTail)&&!continuesUnit(tail)&&!/^(?:[\d倍]|数|率|个百分点|[.,]\d|pp\b|percentage\s+points?\b)/i.test(tail)){
       if(q.metric==='relative')englishChange(rawLead,tail,q.change)
       const before=lead.replace(/(?:大约|约|大概|接近|将近|近|约为|约有|左右)$/u,'')
       const verb=before.replace(/(?:原来|原先|原值|此前|之前|基准值?|基线|对照组?)的?$/u,'').replace(/(?:了|至|到|为)$/u,'')
@@ -177,16 +188,16 @@ function checkDifference(s,q,x,y){
   const {text:v,sign}=difference(x,y,q.digits)
   assert(q.change===(sign>0?'up':sign<0?'down':'equal'),'两端为 '+x+' 和 '+y+'，请重看增减方向和小数位')
   const original=String(s[q.target]||''),prefix=fold(q.prefix)
-  // Units have already been restricted to simple words. Keep pp distinct
-  // from ppm, and keep m distinct from ms or a compound unit such as m/s.
-  const unitPattern=new RegExp('^\\s*'+q.unit.replaceAll(' ','\\s+')+(/[a-zA-Z]$/.test(q.unit)?'(?![a-zA-Zμµ/·²³])':''))
+  // Compare literal units, keeping pp distinct from ppm and m from m/s.
   for(const m of original.matchAll(/\d+(?:\.\d+)?/g)){
     if(m[0]!==v)continue
     const rawLead=original.slice(0,m.index).trimEnd(),lead=fold(rawLead)
     if(!lead.endsWith(prefix)||(!prefix&&/[+\-−±\d.,]$/.test(lead)))continue
-    const rest=original.slice(m.index+m[0].length),unit=rest.match(unitPattern)
-    if(!unit)continue
-    englishChange(rawLead,rest.slice(unit[0].length).trimStart(),q.change)
+    const rest=original.slice(m.index+m[0].length).trimStart().replace(/\s+/g,' ')
+    if(!rest.startsWith(q.unit))continue
+    const tail=rest.slice(q.unit.length)
+    if(continuesUnit(tail.trimStart())||/[A-Za-z]$/.test(q.unit)&&/^[A-Za-zμµ\d]/.test(tail))continue
+    englishChange(rawLead,tail.trimStart(),q.change)
     const direction=/(?:提高|增加|上升|多出|增长|高出|高|提升|多|涨|上升了|增加了|提高了|提升了|高了|[+])$/u.test(lead)?'up':
       /(?:降低|减少|下降|少了|低了|低于|低|下降了|减少了|降低了|下跌|跌|[-−])$/u.test(lead)?'down':null
     assert(!direction||direction===q.change,'比较文字的增减方向与数据不符')

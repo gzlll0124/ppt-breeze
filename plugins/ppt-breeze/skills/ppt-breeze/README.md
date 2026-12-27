@@ -1,6 +1,6 @@
 # PPT Breeze
 
-[English](README.en.md) · [下载安装包](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip) · [制作规范](SKILL.md) · [隐私说明](PRIVACY.md)
+[English](README.en.md) · [v0.4.0](https://github.com/gzlll0124/ppt-breeze/releases/tag/v0.4.0) · [下载安装包](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip) · [制作规范](SKILL.md) · [隐私说明](PRIVACY.md)
 
 **把论文、笔记和数据做成可编辑的中英文 PowerPoint。** PPT Breeze 是面向学术报告的 Codex 技能。它先梳理每页的结论和证据，再安排图表、公式与讲解顺序。推导和补充说明留在演讲者备注中。也可用于教学、培训和业务汇报。
 
@@ -46,10 +46,10 @@ codex plugin add ppt-breeze@ppt-breeze-github
 | ② 组织内容 | 逐页提炼结论，连读标题，检查论证是否连贯。 |
 | ③ 精简正文 | 保留关键数字和必要条件，把推导、边界条件和补充解释写入备注。 |
 | ④ 试排 | 先试封面、最难的内页和结尾。核对[短标题的大小和说明间距](references/turns.md#封面题名和说明)，再确定字体、配色与视觉重点。 |
-| ⑤ 逐页制作 | 让正文自然换行。按证据选择原图、局部放大、规范电路或手绘流程，制作可编辑的图表与公式。 |
+| ⑤ 逐页制作 | 让正文自然换行，复杂图先讲清一个单元。按[比较对象](references/turns.md#表格留多少空间)突出一行、两行或同一指标，保留可编辑的图表与公式。 |
 | ⑥ 审阅 · Critique | 核对结论与图表，检查图注、断行和留白。连看[开场、收尾前一页和收尾](references/turns.md#收尾时改变阅读任务)，确认最后一页回答了开场的问题。 |
 | ⑦ 打磨 · Polish | 修正具体问题。用两次放映结果[复核旧意见](references/review.md#让每条意见有下文)，保留有意的非对称。 |
-| ⑧ 放映验收 | 核对讲稿、图表和分步终态。有放映环境时检查实际字形、断行与遮挡。 |
+| ⑧ 放映验收 | 核对讲稿、图表和分步终态。有放映环境时检查字形、断行、遮挡与[透明轮廓](references/panels.md)。 |
 
 ## 交付内容
 
@@ -71,7 +71,7 @@ codex plugin add ppt-breeze@ppt-breeze-github
 | --- | --- |
 | 提取 PDF 文字 | Python 3.9+ 与兼容的 `pypdf`。扫描件需先做 OCR。 |
 | 提取 Word 插图 | Python 3.9+ 标准库。只提取 Word 或 PPTX 文字时用 Node.js 即可。 |
-| 裁切论文拼图 | 根据文件格式使用 `jpegtran` 或 `sharp`。 |
+| [拆分论文拼图或处理插画轮廓](references/panels.md) | 按格式选用 `jpegtran` 或 `sharp`。生成透明弧边需要 `sharp`，嵌入已有 PNG 无需安装。 |
 | 自动导出放映图 | Windows、PowerShell 和桌面版 PowerPoint。其他系统可用离线预览或导入自行导出的逐页图。 |
 
 ## 文档与限制

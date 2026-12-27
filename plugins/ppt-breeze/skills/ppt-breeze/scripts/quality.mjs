@@ -1,5 +1,5 @@
 import {reviewTurns} from './page-turns.mjs'
-import {readingBox,coverPair,figureBox} from './ink.mjs'
+import {readingBox,coverPair,figureBox,rightColumn} from './ink.mjs'
 import {runningText} from './prose.mjs'
 // Review is read-only. Repair is intentionally narrow: no inferred data,
 // re-authored claims, replaced artwork, or deck-wide restyling.
@@ -9,11 +9,36 @@ import {sequenceReview,titleList} from './sequence.mjs'
 import {reviewBrief,splitReview,briefText,trackFor} from './art-direction.mjs'
 import {balanceReview} from './balance.mjs'
 import {colors} from './colors.mjs'
+import {seriesLabelColor} from './series-plan.mjs'
 import {layoutSlide,inspectPage} from './layout.mjs'
 import {editorialReview,sameStatement} from './editor.mjs'
 import {comparisonProblems,bandStatus} from './comparisons.mjs'
 
 const severity=['P0','P1','P2','P3']
+
+// Look only at a short label beside the head of a horizontal arrow.
+// Keep this advisory. A teaching sequence can legitimately repeat an answer.
+function answerEcho(s){
+  const text=s.parts.filter(p=>p.type==='text'&&p.text)
+  if(!text.length)return false
+  const tokens=v=>v.normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]
+  for(const {type,arrow,rect:[x,y,u,v]} of s.parts){
+    if(type!=='line'||!arrow||u-x<64||Math.abs(y-v)>24)continue
+    for(const dst of text){
+      const [dx,dy,,dh]=dst.rect,words=tokens(dst.text)
+      const han=words.length===1&&/^\p{Script=Han}{1,8}$/u.test(words[0])
+      if(words.length!==1||(!han&&words[0].length<2)||words[0].length>20||!/\p{L}/u.test(words[0])||
+        /^(?:[kcmnµu]?[mgsl]|[kmg]?hz|ms|fps|mmhg|kb|mb|gb|tb|nm|pt|px|db)$/i.test(words[0])||
+        dst.text.length>words[0].length+2||dx<u-12||dx-u>56||v<dy-6||v>dy+dh+6)continue
+      if(text.some(src=>{
+        const [sx,sy,sw,sh]=src.rect,options=tokens(src.text)
+        return src!==dst&&sx<x&&x<=sx+sw+50&&y>=sy-6&&y<=sy+sh+6&&
+          (options.length>=2&&options.includes(words[0])||han&&/[“”「」‘’"']/u.test(src.text)&&src.text.includes(words[0])&&src.text.length>words[0].length+2)
+      }))return true
+    }
+  }
+  return false
+}
 
 // Match the half-point rounding of the PowerPoint writer. Titles can include
 // mixed runs. Preserve the displayed order, without logging any of the text.
@@ -61,6 +86,14 @@ export function critique(input,firstLook=[],spec=undefined){
     if(s.take&&!s.emphasis?.some(m=>m.target==='take')&&[s.body,s.title].some(a=>sameStatement(a,s.take)))
       report('P2','echo','补充判断','结论与标题或正文完全重复。','同一结论读了两遍，证据空间变小。','去掉重复显示，原句保留在备注。',true)
     if(s.kind==='spread'){
+      if(answerEcho(s))report('P3','answer-echo','短答案',
+        '横向箭头指向的短答案已出现在起点文字中。','重复列可能挤占插图和解释。','试在原选项上直接强调，再重分图文宽度。若有独立揭示目的，保留。')
+      if(s.chart?.series){
+        for(const p of s.parts.filter(p=>p.type==='text'&&!p.seriesKey&&p.tone==='accent')){
+          if(s.chart.series.some(k=>k.name===p.text)&&t.accent!==seriesLabelColor(s.chart,t,p.text))
+            report('P2','series-color','图旁系列名','该标签的强调色与图中同名系列不一致。','易把这一组认成另一组。','用 seriesKey 关联系列名，或用中性字色。')
+        }
+      }
       const bars=s.parts.find(v=>v.type==='deltas'),table=s.parts.find(v=>v.type==='table')
       if(bars&&table){
         const gap=bars.rect[0]-table.rect[0]-table.rect[2]
@@ -93,11 +126,17 @@ export function critique(input,firstLook=[],spec=undefined){
     const equations=boxes.filter(v=>v.type==='equation').length
     const focus=boxes.find(v=>v.type==='table')
     if(focus){
+      if(focus.rowPair){
+        const [a,b]=focus.rowPair.map(n=>s.rows.findIndex((r,i)=>i>0&&r[0]===n))
+        if(Math.abs(a-b)>1)report('P3','comparison-focus','对照行',
+          '两行之间隔了 '+(Math.abs(a-b)-1)+' 组数据。','听众需要跳行查找。','若行序没有时间或排名含义，试试让两行相邻。保留有意义的原序。')
+      }
       const cells=(s.comparisons||[]).filter(c=>c.target==='title'&&[c.from,c.to].every(id=>id.startsWith('cell.')))
       if(cells.length===1){
         const [from,to]=[cells[0].from,cells[0].to].map(ref=>ref.split('.').slice(1).map(Number))
         const [row,col]=[focus.emphasisRow,focus.emphasis]
-        const hits=([r,c])=>row===r||col===c
+        const hits=([r,c])=>focus.rowPair?
+          r>0&&focus.rowPair.includes(s.rows[r]?.[0])&&(col==null||c===col||c===0):row===r||col===c
         const broad=(from[0]===to[0]&&row!==from[0]&&s.rows.length>=4)||(from[1]===to[1]&&col!==from[1]&&s.rows[0].length>=4)
         if(broad&&!(hits(from)&&hits(to)))report('P3','comparison-focus','表格重点',
           '标题的对照来自 '+cells[0].from+' 和 '+cells[0].to+'，两端未同时落在所标的行或列。',
@@ -128,6 +167,7 @@ export function critique(input,firstLook=[],spec=undefined){
       .map(readingBox)
     const opening=i===0&&['cover','spread'].includes(s.kind)?coverPair(plan.nodes):undefined
     const figure=figureBox(s,plan.nodes)
+    const column=i>0&&!['cover','closing'].includes(s.kind)?rightColumn(plan.nodes,s.parts):undefined
     // Review short, dominant headings against their supporting text. Do not
     // automatically shrink a type-led cover or apply a universal font cap.
     if(opening&&units(s.title)<12&&(
@@ -135,7 +175,7 @@ export function critique(input,firstLook=[],spec=undefined){
       (title.lines.length===2&&title.h>720*.3&&title.h>opening.lead*4.5)))
       report('P3','cover-scale','封面短题','短题名占据的高度明显超过下方说明。','标题可能挤走主图或抢过副标题。','比较原稿与略小一档的题名，保留原有字形和断行。标题本身就是主视觉时可保留。')
     metrics.push({page:i+1,...(opening?{opening}:{}),...(targets.length?{targets}:{}),...(zooms.length?{zooms}:{}),...(prose.length?{prose}:{}),titleSize:title?.fs??null,titlePoints:titlePoints(title),largestNumericText:b.length?Math.max(...b.map(v=>v.fs)):null,...(equations?{equations}:{}),
-      charts:boxes.filter(v=>['interval','chart'].includes(v.type)).length,images:boxes.filter(v=>v.type==='picture').length,...(figure?{figure}:{}),
+      charts:boxes.filter(v=>['interval','chart'].includes(v.type)).length,images:boxes.filter(v=>v.type==='picture').length,...(figure?{figure}:{}),...(column?{rightColumn:column}:{}),
       ...(s.rows?.slice(1).some(r=>r.some(v=>/\d/u.test(v)))?{numericTable:true}:{}),checks:s.comparisons?.length||0})
     for(const msg of inspectPage(plan)){
       if(msg.includes('数字字号')&&findings.some(f=>f.page===i+1&&f.code==='type-scale'))continue

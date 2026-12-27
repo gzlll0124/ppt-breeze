@@ -1,6 +1,6 @@
 # PPT Breeze
 
-[中文说明](README.md) · [Download the skill](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip) · [Authoring guide](SKILL.md) · [Privacy](PRIVACY.md)
+[中文说明](README.md) · [v0.4.0](https://github.com/gzlll0124/ppt-breeze/releases/tag/v0.4.0) · [Download the skill](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip) · [Authoring guide](SKILL.md) · [Privacy](PRIVACY.md)
 
 **Turn papers, notes and data into editable PowerPoint presentations in English or Chinese.** PPT Breeze is a Codex skill for research talks. It pairs each claim with evidence, lays out charts and equations, and puts derivations and supporting details in speaker notes. It also supports teaching, training and business presentations.
 
@@ -46,10 +46,10 @@ Open a new conversation and choose PPT Breeze in the skills list. The plugin’s
 | 2. Plan the argument | Give each slide a clear point. Read the titles in sequence to check the logic. |
 | 3. Edit the text | Keep key numbers and essential conditions on screen. Move derivations and supporting detail into the notes. |
 | 4. Test the design | Use real content on the cover, the hardest slide and the close. Check the size of a short title and the space above its supporting sentence before settling on type and color. |
-| 5. Build each slide | Let paragraphs wrap naturally. Choose source panels, detail views, formal diagrams or hand-drawn explanations. Use editable charts and equations where appropriate. |
+| 5. Build each slide | Let text wrap naturally. Explain one unit of a complex diagram first. Highlight [one row, a pair or a shared measure](references/turns.md#表格留多少空间) as the argument requires. Keep charts and equations editable where possible. |
 | 6. Critique | Check each claim against its figure. Review labels, line breaks and spacing. View the opening, penultimate slide and close together to see how the talk resolves its opening question. |
 | 7. Polish | Revise the affected material and [revisit earlier feedback](references/review.md#让每条意见有下文) using both renders. Preserve intentional asymmetry. |
-| 8. Check delivery | Verify notes, chart data and the final state of each reveal. Inspect fonts, line breaks and overlaps in the presentation app when available. |
+| 8. Check delivery | Verify notes, chart data and the final state of each reveal. Check fonts, line breaks, overlaps and [transparent edges](references/panels.md) in the presentation app when available. |
 
 ## Deliverables
 
@@ -71,7 +71,7 @@ Use **Node.js 18 or later**, preferably a supported LTS version. The export tool
 | --- | --- |
 | Read a PDF text layer | Python 3.9+ with a compatible version of `pypdf`. Scans need OCR first. |
 | Extract figures from Word | Python 3.9+ standard library. Node.js alone handles text extraction from DOCX and PPTX. |
-| Split compound figures | `jpegtran` or `sharp`, depending on the image format. |
+| [Split figures or crop illustrations](references/panels.md) | `jpegtran` or `sharp` depending on the source. Making a transparent curved edge requires `sharp`. Embedding an existing PNG needs neither. |
 | Export slide images automatically | Windows, PowerShell and desktop PowerPoint. On other systems, use the offline preview or supply rendered slides. |
 
 ## Guides and limitations

@@ -1,6 +1,6 @@
 // Read the whole talk. These are cues to revisit the manuscript, never a
 // style score. Measurements use laid-out objects, not names of page presets.
-import {titleTrial} from './title-case.mjs'
+import {headingPeriod,titleTrial} from './title-case.mjs'
 import {units} from './model.mjs'
 import {equationSpace} from './equations.mjs'
 import {subjectIndex,reuseNotes} from './subjects.mjs'
@@ -65,7 +65,7 @@ function summarize(slide,plan,index,imageId){
  return {page:index+1,title:heading(slide.title),...(trial?{titleTrial:trial}:{}),view,bodyUnits:Math.round(body),recite,
   cramped,tail:shortTail.map(n=>trim(n.lines.at(-1))),visuals:visual.length,
   small:body<12&&!visual.length&&!items.some(v=>['cell','bar','rule'].includes(v.type)),
-  key:JSON.stringify([read,items.filter(v=>v.type==='picture').map(q=>[imageId(q.image),q.crop,q.marks,q.labels?.map(l=>l.text)]),items.filter(v=>v.type==='rule'&&(v.arrow||(v.x!==v.x2&&v.y!==v.y2))).map(v=>[v.x,v.y,v.x2,v.y2,v.arrow]),slide.flow,slide.waffle,slide.matrix,items.filter(v=>v.type==='table').map(v=>[v.emphasisRow,v.emphasis]),slide.parts?.filter(p=>['sketch','relations','legend'].includes(p.type)),slide.chart,slide.emphasis,slide.emphasisRow,slide.emphasisColumn])}
+  key:JSON.stringify([read,items.filter(v=>v.type==='picture').map(q=>[imageId(q.image),q.crop,q.marks,q.labels?.map(l=>l.text)]),items.filter(v=>v.type==='rule'&&(v.arrow||(v.x!==v.x2&&v.y!==v.y2))).map(v=>[v.x,v.y,v.x2,v.y2,v.arrow]),slide.flow,slide.waffle,slide.matrix,items.filter(v=>v.type==='table').map(v=>[v.emphasisRow,v.emphasis,...(v.rowPair||[])]),slide.parts?.filter(p=>['sketch','relations','legend'].includes(p.type)),slide.chart,slide.emphasis])}
 }
 // Flag structure, never rewrite the speaker's claim. A real audience
 // question, quotation or legend may be the entire purpose of this page.
@@ -81,6 +81,7 @@ function editorialCues(s,p,plan,report){
   if(s.kind!=='cover'&&data&&(/[?？]$/u.test(title)||generic.test(title))){
     report(p,p,'title-claim','标题与结果','「'+p.title.slice(0,60)+'」下方已有对照数据。','只读标题时可能漏掉结果。','研究或决策页写清谁和谁相比、结果如何。原题、引语和需要现场作答的练习可以保留。')
   }
+  if(headingPeriod(s.title))report(p,p,'heading-stop','英文题名','英文题名以句号收尾。','读起来可能像一段讲稿。','自拟标题试省去句末句号，讲清一个意思。保留缩写、原题和引语。','P3')
   const token=text.find(v=>v.name!=='Title'&&(badge.test(labelText(v.raw))||sticker.test(trim(v.raw))))
   if(token)report(p,p,'ornament','短标签','有独立的「'+trim(token.raw).slice(0,28)+'」。','额外的视觉落点可能争夺注意力。','遮住后仍能理解就删去。保留有用途的导航、图例和被讨论的符号。','P3')
   // Keep punctuation inside a statement: 1.2 and 12, or 1–2 and 12,
