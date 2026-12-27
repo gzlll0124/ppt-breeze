@@ -51,15 +51,29 @@ async function matchParts(actual,expected,JSZip,label){
   }
 }
 export async function checkPresentation(doc,score,files,PptxGenJS,JSZip){
-  const ref=await makePresentation(doc,score,PptxGenJS,JSZip)
-  await matchParts(files.pptx,ref.pptx,JSZip,'原生放映版')
-  await matchParts(files.steps,ref.steps,JSZip,'兼容分步版')
-  if(files.html!==ref.html)throw Error('本地预演文档与终稿不符')
+  async function compare(ref){
+    await matchParts(files.pptx,ref.pptx,JSZip,'原生放映版')
+    await matchParts(files.steps,ref.steps,JSZip,'兼容分步版')
+    if(files.html!==ref.html)throw Error('本地预演文档与终稿不符')
+  }
+  const pack=prepareBeats(doc,score)
+  const ref=await exportPackage(pack,PptxGenJS,JSZip)
+  try{await compare(ref)}catch(err){
+    // A pre-native-wrap presentation must match the complete old set.
+    // Never mix an old storyboard with a new slide or an edited step.
+    if(!pack.base.pages.some(p=>p.nodes.some(n=>n.nativeWrap)))throw err
+    const old=prepareBeats(doc,score)
+    for(const p of [...old.native.pages,...old.frames.pages])
+      for(const n of p.nodes)delete n.nativeWrap
+    try{await compare(await exportPackage(old,PptxGenJS,JSZip))}catch{throw err}
+  }
   return {logical:ref.report.logical,animated:ref.report.animated,clicks:ref.report.clicks,physical:ref.report.physical,verified:true}
 }
 const bytes=z=>z.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:6}})
 export async function makePresentation(doc,score,PptxGenJS,JSZip){
-  const pack=prepareBeats(doc,score)
+  return exportPackage(prepareBeats(doc,score),PptxGenJS,JSZip)
+}
+async function exportPackage(pack,PptxGenJS,JSZip){
   const {native,frames,byPage,report}=pack
   const main=await JSZip.loadAsync(await writePlans(native,PptxGenJS,JSZip))
   for(const [number,plan] of byPage){

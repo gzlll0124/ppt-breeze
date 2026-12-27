@@ -11,7 +11,7 @@ const simple=t=>trim(t).replace(/[\s。！？，、；：,.!?;:"“”《》]/gu
 const guide=new Set(['Source','Page number','Kicker'])
 const front=new Set(['Title','Subtitle'])
 const charts=new Set(['interval','chart'])
-const focus=new Set(['picture','table','interval','chart','sketch','equation','lattice'])
+const focus=new Set(['picture','table','interval','chart','sketch','equation','lattice','relations'])
 const isVisual=v=>focus.has(v.type)&&(v.type!=='lattice'||v.dots.length>1)
 const mid=v=>v.y+v.h/2
 function shape(nodes,parts=[]){
@@ -27,12 +27,16 @@ function shape(nodes,parts=[]){
  if(main.length&&main.every(v=>v.type==='equation'))return main.length>1?'多式推导或对照':base.length?'公式与解说':'单式'
  if(main.length===1){
    const m=main[0],other=base.some(v=>v.w>=100&&(v.x+v.w<=m.x+2||m.x+m.w<=v.x+2)&&mid(v)>=m.y-12&&mid(v)<=m.y+m.h+12)
-   if(other&&m.w<1000)return m.type==='sketch'?'手绘与侧文':m.type==='picture'||m.type==='lattice'?'配图与侧文':'图表与侧文'
+   if(other&&m.w<1000)return m.type==='sketch'?'手绘与侧文':['picture','lattice','relations'].includes(m.type)?'配图与侧文':'图表与侧文'
    if(m.type==='table')return '单表'
    if(charts.has(m.type))return '单图表'
    return '单幅图解'
  }
  if(main.length>=2){
+   // Reading a diagram beside its equation is a different task from
+   // comparing two peer plots, even if their centers share a baseline.
+   const numeric=main.some(v=>v.type==='table'||charts.has(v.type))
+   if(main.some(v=>v.type==='equation'))return numeric?'数据与公式':'图示与公式'
    const [a,b]=main.slice().sort((a,b)=>b.w*b.h-a.w*a.h)
    return Math.abs(mid(a)-mid(b))<.4*Math.max(a.h,b.h)?'并列图证':'分层图证'
  }
@@ -54,14 +58,14 @@ function summarize(slide,plan,index,imageId){
  const body=scanned.reduce((n,v)=>n+units(v.raw),0)
  const visual=items.filter(isVisual)
  const cramped=scanned.filter(v=>v.fs<19&&v.lines.length>1).length
- const shortTail=scanned.filter(v=>v.lines.length>1&&!v.raw.includes('\n')&&(units(v.lines.at(-1))<2.2||/^[A-Za-z]{1,8}[.!?]?$/.test(v.lines.at(-1).trim())&&units(v.lines.at(-2))>16)&&units(v.lines.at(-2))>9)
+ const shortTail=scanned.filter(v=>!v.nativeWrap&&v.lines.length>1&&!v.raw.includes('\n')&&(units(v.lines.at(-1))<2.2||/^[A-Za-z]{1,8}[.!?]?$/.test(v.lines.at(-1).trim())&&units(v.lines.at(-2))>16)&&units(v.lines.at(-2))>9)
  const view=slide.kind==='cover'?'封面':shape(items,slide.parts||[])
- const read=items.flatMap(v=>v.type==='text'?[v.raw]:v.type==='lattice'?[JSON.stringify(slide.parts?.[v.partIndex]?.grid||'')]:v.type==='equation'?[JSON.stringify(v.tree)]:v.type==='table'?v.rows.flat():v.chart?.series?v.visibleLabels:v.chart?[v.chart.title,...v.chart.categories,...v.chart.values.map(String)]:v.type==='sketch'?v.layers.filter(r=>r.text).map(r=>r.text):[]).map(trim)
+ const read=items.flatMap(v=>v.type==='text'?[v.raw]:v.type==='legend'?[v.text]:v.type==='relations'?v.vertices.map(x=>x.label):v.type==='lattice'?[JSON.stringify(slide.parts?.[v.partIndex]?.grid||'')]:v.type==='equation'?[JSON.stringify(v.tree)]:v.type==='table'?v.rows.flat():v.chart?.series?v.visibleLabels:v.chart?[v.chart.title,...v.chart.categories,...v.chart.values.map(String)]:v.type==='sketch'?v.layers.filter(r=>r.text).map(r=>r.text):[]).map(trim)
  const trial=titleTrial(slide,text.find(n=>n.name==='Title'),units)
  return {page:index+1,title:heading(slide.title),...(trial?{titleTrial:trial}:{}),view,bodyUnits:Math.round(body),recite,
   cramped,tail:shortTail.map(n=>trim(n.lines.at(-1))),visuals:visual.length,
   small:body<12&&!visual.length&&!items.some(v=>['cell','bar','rule'].includes(v.type)),
-  key:JSON.stringify([read,items.filter(v=>v.type==='picture').map(q=>[imageId(q.image),q.crop,q.marks]),items.filter(v=>v.type==='rule'&&(v.arrow||(v.x!==v.x2&&v.y!==v.y2))).map(v=>[v.x,v.y,v.x2,v.y2,v.arrow]),slide.flow,slide.waffle,slide.matrix,items.filter(v=>v.type==='table').map(v=>[v.emphasisRow,v.emphasis]),slide.parts?.filter(p=>p.type==='sketch'),slide.chart,slide.emphasis,slide.emphasisRow,slide.emphasisColumn])}
+  key:JSON.stringify([read,items.filter(v=>v.type==='picture').map(q=>[imageId(q.image),q.crop,q.marks,q.labels?.map(l=>l.text)]),items.filter(v=>v.type==='rule'&&(v.arrow||(v.x!==v.x2&&v.y!==v.y2))).map(v=>[v.x,v.y,v.x2,v.y2,v.arrow]),slide.flow,slide.waffle,slide.matrix,items.filter(v=>v.type==='table').map(v=>[v.emphasisRow,v.emphasis]),slide.parts?.filter(p=>['sketch','relations','legend'].includes(p.type)),slide.chart,slide.emphasis,slide.emphasisRow,slide.emphasisColumn])}
 }
 // Flag structure, never rewrite the speaker's claim. A real audience
 // question, quotation or legend may be the entire purpose of this page.

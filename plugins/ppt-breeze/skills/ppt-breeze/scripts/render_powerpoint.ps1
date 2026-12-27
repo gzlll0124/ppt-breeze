@@ -28,8 +28,23 @@ try {
   for($i=1;$i -le $deck.Slides.Count;$i++){
     $name='page-{0:00}.png' -f $i
     $target=Join-Path $dest $name
-    $deck.Slides.Item($i).Export($target,'PNG',$Width,$height)
-    $frames+=[pscustomobject]@{page=$i;file=$name;sha256=(Get-ReviewDigest $target)}
+    $slide=$deck.Slides.Item($i)
+    $slide.Export($target,'PNG',$Width,$height)
+    # Keep only shape indices and distances. Do not copy talk text or notes.
+    $alerts=@()
+    for($j=1;$j -le $slide.Shapes.Count;$j++){
+      $box=$slide.Shapes.Item($j)
+      try{
+        if($box.HasTextFrame -ne -1 -or $box.TextFrame.HasText -ne -1 -or [math]::Abs($box.Rotation) -gt 0.01){continue}
+        $r=$box.TextFrame.TextRange
+        $dx=[math]::Max($box.Left-$r.BoundLeft,$r.BoundLeft+$r.BoundWidth-$box.Left-$box.Width)
+        $dy=[math]::Max($box.Top-$r.BoundTop,$r.BoundTop+$r.BoundHeight-$box.Top-$box.Height)
+        if($dx -gt 3 -or $dy -gt 4){
+          $alerts+=[pscustomobject]@{shape=$j;dx=[math]::Round([math]::Max(0.0,[double]$dx),1);dy=[math]::Round([math]::Max(0.0,[double]$dy),1)}
+        }
+      }catch{$alerts+=[pscustomobject]@{shape=$j;unchecked=$true}}
+    }
+    $frames+=[pscustomobject]@{page=$i;file=$name;sha256=(Get-ReviewDigest $target);textAlerts=$alerts}
   }
 }finally{
   if($null -ne $deck){$deck.Close();[void][Runtime.InteropServices.Marshal]::ReleaseComObject($deck)}

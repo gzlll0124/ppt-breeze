@@ -133,7 +133,7 @@ export function compileStory(input){
     if(p.keep!=null){
       if(!Array.isArray(p.keep))throw Error('keep 必须为文字数组')
       const drawn=layoutSlide(s,i,colors(input),input.theme||'journal')
-      const visible=drawn.nodes.flatMap(v=>v.type==='text'&&!['Source','Page number'].includes(v.name)?v.raw:v.type==='table'?v.rows.flat():v.type==='sketch'?v.layers.flatMap(r=>r.text?[r.text]:[]):v.visibleLabels?v.visibleLabels:['chart','interval'].includes(v.type)?[v.chart.title,v.chart.bandLabel||'',...v.chart.categories,...v.chart.values.map(y=>y.toFixed(v.chart.digits)+v.chart.unit)]:[]).join('\n')
+      const visible=drawn.nodes.flatMap(v=>v.type==='text'&&!['Source','Page number'].includes(v.name)?v.raw:v.type==='table'?v.rows.flat():v.type==='relations'?v.vertices.map(n=>n.label):v.type==='picture'&&v.labels?v.labels.map(l=>l.text):v.type==='legend'?[v.text]:v.type==='sketch'?v.layers.flatMap(r=>r.text?[r.text]:[]):v.visibleLabels?v.visibleLabels:['chart','interval'].includes(v.type)?[v.chart.title,v.chart.bandLabel||'',...v.chart.categories,...v.chart.values.map(y=>y.toFixed(v.chart.digits)+v.chart.unit)]:[]).join('\n')
       // Match an entire authored equation, never use an isolated exponent or
       // subscript to satisfy a promised measurement elsewhere on the slide.
       const equations=new Set(drawn.nodes.filter(v=>v.type==='equation').map(v=>s.parts[v.partIndex].expr))

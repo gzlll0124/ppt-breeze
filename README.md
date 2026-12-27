@@ -2,7 +2,7 @@
 
 [中文说明](https://github.com/gzlll0124/ppt-breeze/tree/main) · [English guide](https://github.com/gzlll0124/ppt-breeze/blob/main/README.en.md) · [Standalone ZIP](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip) · [Privacy](https://github.com/gzlll0124/ppt-breeze/blob/main/PRIVACY.md)
 
-**PPT Breeze 0.2.0** builds editable PowerPoint decks for research talks in English or Chinese. This branch distributes the same skill as the [standalone release](https://github.com/gzlll0124/ppt-breeze/releases/tag/v0.2.0) through a [Git-backed Codex marketplace](https://developers.openai.com/plugins/build/plugins). The project maintains this source independently of OpenAI’s public directory.
+**PPT Breeze 0.3.0** builds editable PowerPoint decks for research talks in English or Chinese. This branch distributes the same skill as the [standalone release](https://github.com/gzlll0124/ppt-breeze/releases/tag/v0.3.0) through a [Git-backed Codex marketplace](https://developers.openai.com/plugins/build/plugins). The project maintains this source independently of OpenAI’s public directory.
 
 ## Install
 

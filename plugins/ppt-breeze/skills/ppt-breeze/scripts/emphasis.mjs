@@ -154,6 +154,7 @@ export function markText(s,nodes,t){
   for(const [v,hits] of groups){
     let cursor=0
     hits.sort((a,b)=>a.a-b.a)
+    if(v.nativeWrap)v.marksInText=hits
     v.runs=v.lines.map(line=>{
       const lo=v.raw.indexOf(line,cursor),hi=lo+line.length
       if(lo<0||v.raw.slice(cursor,lo).trim())error('自动换行后无法确定强调位置')

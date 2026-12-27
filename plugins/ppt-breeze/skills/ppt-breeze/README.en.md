@@ -45,10 +45,10 @@ Open a new conversation and choose PPT Breeze in the skills list. The plugin’s
 | 1. Read the material | Identify the audience and purpose. Check numbers, units and sources. |
 | 2. Plan the argument | Give each slide a clear point. Read the titles in sequence to check the logic. |
 | 3. Edit the text | Keep key numbers and essential conditions on screen. Move derivations and supporting detail into the notes. |
-| 4. Test the design | Try the opening, the most complex slide and the closing with real content. Choose fonts, colors and a visual hierarchy. |
-| 5. Build each slide | Fit the layout to the evidence. Add native charts, tables and equations. Reveal steps only when their order matters. |
-| 6. Critique | Review the evidence and visual design separately. Check reading order, spacing and the rhythm of the full deck. |
-| 7. Polish | Fix specific issues, preserve deliberate asymmetry and review adjacent slides together. |
+| 4. Test the design | Use real content on the cover, the hardest slide and the close. Check the size of a short title and the space above its supporting sentence before settling on type and color. |
+| 5. Build each slide | Let paragraphs wrap naturally. Choose source panels, detail views, formal diagrams or hand-drawn explanations. Use editable charts and equations where appropriate. |
+| 6. Critique | Check each claim against its figure. Review labels, line breaks and spacing. View the opening, penultimate slide and close together to see how the talk resolves its opening question. |
+| 7. Polish | Revise the affected material and [revisit earlier feedback](references/review.md#让每条意见有下文) using both renders. Preserve intentional asymmetry. |
 | 8. Check delivery | Verify notes, chart data and the final state of each reveal. Inspect fonts, line breaks and overlaps in the presentation app when available. |
 
 ## Deliverables
@@ -59,9 +59,9 @@ Open a new conversation and choose PPT Breeze in the skills list. The plugin’s
 
 ## Three decisions in a research talk
 
-- **Does the chart support the headline?** [Bind a comparison](references/format.md) to the two readings on screen. Check units, direction, relative changes and rounding. Verify fitted estimates against the paper.
-- **Will the audience see the detail?** [Enlarge a region](references/zoom.md) beside its overview at the original aspect ratio. The pictures, outlines and guides stay editable. PowerPoint crops retain the full source image.
-- **What makes a reference slide work?** [Study its composition](references/layout-study.md) to identify what draws the eye and what needs a shared baseline. Try the same relationship on your evidence and compare it with an independent layout.
+- **Does the chart support the headline?** [Bind a comparison](references/format.md) to the two readings on screen. Check units, direction, relative changes and rounding. For a trend, [check the variables and readings in the figure](references/art-direction.md). Verify fitted estimates against the paper.
+- **Will the audience see the detail?** [Enlarge a region](references/zoom.md) beside its overview at the original aspect ratio. Use [editable labels and keys](references/figure-labels.md) to identify objects or [draw their connections](references/relations.md) when the audience needs to trace a path. PowerPoint crops retain the full source image.
+- **What makes a reference slide work?** [Study its composition](references/layout-study.md) to identify what draws the eye and what needs a shared baseline. Use your own evidence to [compare two layouts](references/compare-layouts.md). Reuse the opening composition if it makes the answer easier to see. Give a final comparison room to stand on its own when needed.
 
 ## Requirements
 

@@ -3,10 +3,33 @@
 import {colorAt} from './surface.mjs'
 import {contrast} from './colors.mjs'
 import {reviewColumns} from './balance.mjs'
+import {reviewReadingDistance} from './reading-distance.mjs'
 import {units} from './model.mjs'
 const isLabel=n=>n.type==='text'&&!['Source','Page number','Title'].includes(n.name)
 const head=p=>p?.nodes.find(n=>n.name==='Title')
 const pressure=n=>n.type==='table'||n.type==='interval'||n.type==='chart'
+// Check explicit emphasis, not the font runs added for lining figures.
+// A uniform heading can span several runs, including unmarked punctuation.
+function partialTitle(slide,title){
+  if(slide.titleFocus||!slide.emphasis?.some(m=>m.target==='title'))return false
+  const words=title?.runs?.flat().filter(r=>/[\p{L}\p{N}]/u.test(r.text))||[]
+  return new Set(words.map(r=>r.role)).size>1
+}
+// A larger heading can still introduce the same reading task as a body page.
+// Look for a lead over independent, individually captioned panels, using the
+// actual fitted pictures. A single figure and its magnification count as one.
+function panelReading(plan,title,previous,labels){
+  if(!previous||title.y>105||title.w<880||Math.abs(previous.y-title.y)>50||Math.abs(previous.x-title.x)>72)return false
+  const mid=n=>n.x+n.w/2
+  const captions=labels.filter(n=>n.lines?.length===1&&/\p{L}/u.test(n.raw))
+  const panels=plan.nodes.filter(p=>p.type==='picture'&&!p.zoom&&p.w>=208&&p.h>=90&&
+    captions.some(c=>c.w<=p.w*1.35&&Math.abs(mid(c)-mid(p))<p.w*.26&&
+      (Math.abs(c.y+c.h-p.y)<=96||Math.abs(c.y-p.y-p.h)<=80)))
+  return panels.some(a=>panels.some(b=>a.x+a.w<=b.x&&Math.max(a.w,b.w)<=1.35*Math.min(a.w,b.w)&&
+    Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>=.6*Math.min(a.h,b.h)&&
+    labels.some(n=>n.y>=title.y+title.h-5&&n.y+n.h<=Math.min(a.y,b.y)+5&&n.w>760&&
+      n.x<=mid(a)&&n.x+n.w>=mid(b)&&/\p{L}/u.test(n.raw))))
+}
 function contrastOnPage(item,surface){
   if(item.fill||item.type!=='text')return false
   const colors=new Set([item.color,...(item.runs?.flat().map(r=>r.color)||[])].filter(s=>/^[a-f\d]{6}$/i.test(s)))
@@ -18,12 +41,18 @@ function contrastOnPage(item,surface){
   }
   return false
 }
-export function reviewTurns(d,pages){
+export function reviewTurns(d,pages,closing){
   const items=[],seen=new Map()
+  const end=(closing?.page??d.slides.length)-1
   for(const [i,plan] of pages.entries()){
     if(!plan)continue
     const report=(code,where,evidence,impact,fix,priority='P3')=>items.push({page:i+1,priority,code,where,evidence,impact,fix,track:'art',source:'翻页复读'})
     const title=head(plan),labels=plan.nodes.filter(isLabel)
+    const slide=d.slides[i]
+    const finish=i>0&&i===end&&(!closing||closing.kind==='return')
+    if(i>0&&i<end&&!['cover','closing'].includes(slide.kind)&&partialTitle(slide,title)){
+      report('body-title-emphasis','内页标题','标题中特别标出了一部分文字或数字。','读者可能先看局部，漏掉比较条件或结论。','试读一次统一字色和字重的标题。重点读数可以在图中标出。若强调用于追踪同一对象，可保留。')
+    }
     if(plan.surface&&plan.nodes.some(n=>contrastOnPage(n,plan.surface))){
       report('surface-contrast','深浅交界','有文字框靠近低对比的底色。','文字换行或字号变化时可能变得难读。','查看实机图，移动深浅分界、留出纸色或调整前景色。','P2')
     }
@@ -41,6 +70,7 @@ export function reviewTurns(d,pages){
     }
     const parts=d.slides[i].parts||[]
     reviewColumns(d.slides[i],plan.nodes,report)
+    reviewReadingDistance(plan.nodes,report)
     for(const map of parts.filter(p=>p.type==='lattice')){
       const changed=[],scopes=['grid:'+JSON.stringify(map.grid)]
       if(map.subject)scopes.push('subject:'+map.subject)
@@ -60,20 +90,22 @@ export function reviewTurns(d,pages){
       return links.length>=4&&!p.items.some(v=>v.focus||v.tone==='accent')
     })
     if(busy)report('route-focus','手绘流程','多个箭头或分支使用同样的标记。','听众可能沿错分支。','试给关键判断一道复笔框，或只在结果上加浅底。平行且等权的路线可以保留。')
-    if(pages.length>=2&&i===pages.length-1){
+    if(finish){
       const blocks=labels.filter(n=>n.lines?.length>1&&n.w>230&&!n.fill&&
         !['number','math','mono'].includes(n.role)&&units(n.raw)>=12)
       const lines=blocks.reduce((sum,n)=>sum+n.lines.length,0)
-      if(lines>=9&&blocks.length>=3||lines>=12&&blocks.length)
-        report('closing-weight','收尾还在展开','末页有 '+blocks.length+' 段较长说明，共 '+lines+' 行。','听众可能需要一边读操作步骤，一边判断最后的结论。','先留开场问题的答案和一项能证实它的结果。把复现细节放入讲稿或附录。操作清单本身就是任务时可保留。')
+      if(i>=2&&title&&panelReading(plan,title,head(pages[i-1]),labels))
+        report('closing-panels','收尾的读图顺序','收尾沿用前页的顶部题头，通栏说明下有多幅各带标签的并排图。','听众可能还在逐图比较，没听出整场的回答。','连看前一页与收尾。试让一句回答和最能说明它的证据成为主体。若需要观众现场对读，保留并排图。')
+      else if(lines>=9&&blocks.length>=3||lines>=12&&blocks.length)
+        report('closing-weight','收尾还在展开','收尾页有 '+blocks.length+' 段较长说明，共 '+lines+' 行。','听众可能需要一边读操作步骤，一边判断最后的结论。','先留开场问题的答案和一项能证实它的结果。把复现细节放入讲稿或附录。操作清单本身就是任务时可保留。')
     }
-    if(pages.length>=4&&(i===0||i===pages.length-1)&&title){
+    if(end>=3&&(i===0||finish)&&title){
       const opening=i===0,other=pages[opening?1:i-1],b=head(other)
       const same=b&&Math.abs(b.fs-title.fs)<=3&&Math.abs(b.x-title.x)<40&&Math.abs(b.y-title.y)<32
       const heavy=plan.nodes.some(pressure)||labels.reduce((a,n)=>a+units(n.raw),0)>102
       if(same&&heavy){
         if(opening)report('opening-weight','开场','首张和下一张的标题位置、字号相近，首张已有较密的正文或表格。','第一眼可能找不到这场演讲的题目。','先试用题目、问题与关键对象开场。若第一屏数据能直接提出问题，可以保留。')
-        else if(!items.some(x=>x.page===i+1&&x.code==='closing-weight'))report('closing-weight','结尾','最后两张的标题位置和字号相近，末页仍有较多并列信息。','听众可能还在等待结论。','收紧成一句回答和一项下一步，或明确当前图表支持的决策。用间距、主次和重复出现的对象来收束。')
+        else if(!items.some(x=>x.page===i+1&&['closing-weight','closing-panels'].includes(x.code)))report('closing-weight','结尾','收尾和前页的标题位置和字号相近，收尾仍有较多并列信息。','听众可能还在等待结论。','试留一句回答和一项证据，或明确当前图表支持的决策。用间距、主次和重复出现的对象来收束。')
       }
     }
   }

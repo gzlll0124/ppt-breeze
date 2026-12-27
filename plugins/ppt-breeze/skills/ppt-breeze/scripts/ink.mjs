@@ -1,7 +1,7 @@
 // Slide neighbours matter more than swatch names. Measure real PNG frames only.
 // The observations below are for a human, never an instruction to desaturate or move.
 import {inflateSync} from 'node:zlib'
-import {units} from './model.mjs'
+import {units,imageSize} from './model.mjs'
 const luma=([r,g,b])=>(54*r+183*g+19*b)/256
 const sat=c=>Math.max(...c)-Math.min(...c)
 const rnd=n=>Math.round(n*1000)/1000
@@ -78,8 +78,10 @@ function columns(px,paper){
 }
 // Only check a forced break in ordinary English prose when a linking
 // word and its quantity straddle it. Keep words out of the image metrics.
-export function readingBox({x,y,w,h,lines,raw,partIndex,fs}){
+export function readingBox({x,y,w,h,lines,raw,partIndex,fs,nativeWrap}){
   const area={x,y,w,h,lines:lines.length,manual:raw.includes('\n'),part:partIndex}
+  if(Number.isFinite(fs))area.fs=fs
+  if(nativeWrap)area.nativeWrap=true
   if(!area.manual||raw.split('\n').length!==lines.length)return area
   for(let i=0;i<lines.length-1;i++){
     if(!/\b(?:by|of|to|from|at|was|were|is|are|than|reached|exceeded|below|above|over|under)$/iu.test(lines[i].trim()))continue
@@ -94,11 +96,38 @@ export function readingBox({x,y,w,h,lines,raw,partIndex,fs}){
   return area
 }
 // Look at ink inside the actual body boxes, not estimated character counts.
-// A single intentionally short line or a caption is not a column-wide issue.
+// For natural wrapping the number of visible lines can change. Find ink bands
+// in the actual frame. Never import words or assume a fixed line baseline.
+function renderedEnds(px,a,paper){
+  const groups=[],lead=a.h/a.lines
+  let current
+  for(let y=1;y<a.h-1;y++){
+    let first=a.w,last=0,count=0
+    for(let x=1;x<a.w-.5;x+=2){
+      const c=px((a.x+x)/1280,(a.y+y)/720)
+      if(c&&paper-luma(c)>76){first=Math.min(first,x);last=x;count++}
+    }
+    if(count<2)continue
+    if(!current||y-current.bottom>Math.max(3,lead*.15)){
+      current={top:y,left:first,right:last};groups.push(current)
+    }
+    current.bottom=y
+    current.left=Math.min(first,current.left)
+    current.right=Math.max(last,current.right)
+  }
+  const rows=groups.filter(g=>g.bottom-g.top>=lead*.21)
+  if(!rows.length||rows.length>a.lines+1||rows.some(g=>g.left>a.w*.09||g.bottom-g.top>lead*1.15))return []
+  return rows.map(g=>rnd(g.right/a.w))
+}
 function lineEnds(px,areas,paper){
   const samples=[]
   for(const a of areas){
     if(a.x<0||a.y<0||a.x+a.w>1280.1||a.y+a.h>720.1||a.lines<2||a.lines>10||a.h<40||a.w<300)continue
+    if(a.nativeWrap){
+      const ends=renderedEnds(px,a,paper)
+      if(ends.length)samples.push({x:Math.round(a.x),width:Math.round(a.w),part:a.part,manual:false,ends,fs:a.fs,nativeWrap:true,estimated:a.lines})
+      continue
+    }
     const ends=[]
     for(let j=0;j<a.lines;j++){
       let first=a.w,end=0,weight=0
@@ -113,11 +142,116 @@ function lineEnds(px,areas,paper){
       if(first>a.w*.09||weight<14)break
       ends.push(rnd(end/a.w))
     }
-    if(ends.length===a.lines)samples.push({x:Math.round(a.x),width:Math.round(a.w),part:a.part,manual:a.manual,ends,...(a.quantityBreak?{quantityBreak:a.quantityBreak}:{})})
+    if(ends.length===a.lines)samples.push({x:Math.round(a.x),width:Math.round(a.w),part:a.part,manual:a.manual,ends,fs:a.fs,...(a.quantityBreak?{quantityBreak:a.quantityBreak}:{})})
   }
   return samples
 }
-export function inspectInk(buf,areas=[]){
+// A cover sentence has to share a column with the title. Omit the words
+// and ignore adjacent labels, credits, overlaid art and detached captions.
+export function coverPair(nodes){
+  const title=nodes.find(v=>v.name==='Title'&&v.role==='display'&&v.type==='text'&&!v.fill)
+  if(!title)return
+  const aligned=v=>Math.abs((v.x+v.w/2)-(title.x+title.w/2))<.15*Math.min(v.w,title.w)||
+    Math.abs(v.x-title.x)<32||Math.abs(v.x+v.w-title.x-title.w)<32
+  const note=nodes.filter(v=>v.type==='text'&&v.role==='text'&&!v.fill&&['Subtitle','Annotation'].includes(v.name)&&
+    v.y>=title.y+title.h-1&&v.y-title.y-title.h<=140&&aligned(v)&&v.fs>=18&&v.w>=220)
+    .sort((a,b)=>a.y-b.y)[0]
+  if(!note||!note.raw||units(note.raw)<5)return
+  const bounds=({x,y,w,h})=>({x,y,w,h})
+  const near=n=>n.x<note.x+note.w&&n.x+n.w>note.x
+  const rest=nodes.filter(v=>v!==title&&v!==note&&Number.isFinite(v.h)&&Number.isFinite(v.w)&&near(v))
+  if(rest.some(v=>v.y<note.y+note.h&&v.y+v.h>title.y+title.h))return
+  const stop=rest.reduce((a,v)=>v.y>=note.y+note.h?Math.min(a,v.y):a,682)
+  return {title:bounds(title),note:bounds(note),lead:note.lead,room:Math.max(0,stop-note.y-note.h)}
+}
+// Text boxes include ascender and descender space. Use the last visible
+// title row and the first visible caption row in the exported frame.
+function coverInk(px,pair,paper){
+  if(!pair||!Number.isFinite(pair.lead)||pair.lead<16||pair.lead>96||!Number.isFinite(pair.room))return
+  const rows=box=>{
+    if(!box)return []
+    const {x,y,w,h}=box
+    if(![x,y,w,h].every(Number.isFinite)||x<0||y<0||w<32||h<12||x+w>1280.1||y+h>720.1)return []
+    const groups=[]
+    for(let r=Math.ceil(y);r<Math.floor(y+h);r++){
+      let ink=0
+      for(let c=Math.ceil(x);c<Math.floor(x+w);c+=2)if(paper-luma(px((c+.5)/1280,(r+.5)/720))>80)ink++
+      if(ink>w*.37)return [] // large photo, fill or rule
+      if(ink<2)continue
+      const g=groups.at(-1)
+      if(g&&r-g.last<=3)g.last=r
+      else groups.push({first:r,last:r})
+    }
+    return groups.filter(g=>g.last-g.first>=6)
+  }
+  const last=rows(pair.title).at(-1),lines=rows(pair.note)
+  if(!last||!lines.length||lines.length>4)return
+  const gap=lines[0].first-last.last-1
+  if(gap<0||gap>240)return
+  return {gap,lines:lines.length,lead:rnd(pair.lead),spaceBelow:rnd(pair.room)}
+}
+// Retain the fitted picture bounds, not the larger slot the author gave it.
+// Keep only geometry. A detail view or a mark could change the silhouette.
+export function figureBox(slide,nodes){
+  const pics=nodes.filter(n=>n.type==='picture')
+  if(pics.length!==1)return
+  const v=pics[0],{x,y,w,h}=v,part=slide.parts?.[v.partIndex]
+  const prefix='data:image/png;base64,'
+  if(v.zoom||v.marks?.length||v.labels?.length||typeof v.image!=='string'||!v.image.startsWith(prefix))return
+  if(nodes.some(n=>n!==v&&n.x<x+w&&n.x+n.w>x&&n.y<y+h&&n.y+n.h>y))return
+  // Legacy authoring files may use scaled dimensions of the same aspect.
+  let native
+  try{native=imageSize(atob(v.image.slice(prefix.length,prefix.length+48)))}catch{return}
+  return {x,y,w,h,source:[native.w,native.h],...(v.crop?{crop:[...v.crop]}:{}),
+    ...(part?.rect?{slot:[...part.rect]}:{})}
+}
+// Sample actual projected pixels. A light, uniform rim and repeatable ink
+// colours help rule out photos. A lone label and a few stray pixels should
+// not describe the bounds of a scientific drawing.
+function figureInk(px,box,scale){
+  if(!box)return
+  const {x,y,w,h,source,crop}=box
+  if(![x,y,w,h].every(Number.isFinite)||x<0||y<0||x+w>1280.1||y+h>720.1||w<245||h<135||
+    !Array.isArray(source)||source.length!==2||!source.every(n=>Number.isInteger(n)&&n>0))return
+  if(crop!==undefined&&(!Array.isArray(crop)||crop.length!==4||!crop.every(Number.isInteger)||
+    crop[0]<0||crop[1]<0||crop[0]+crop[2]>source[0]||crop[1]+crop[3]>source[1]))return
+  const [sw,sh]=crop?crop.slice(2):source
+  if(!(sw>0&&sh>0&&Math.abs(w*sh/(h*sw)-1)<.005))return
+  const rate=Math.min(scale,1.5,700/w,440/h),W=Math.floor(w*rate),H=Math.floor(h*rate)
+  if(W<204||H<110)return
+  const at=(i,j)=>px((x+(i+.5)*w/W)/1280,(y+(j+.5)*h/H)/720)
+  const rim=[0,0,0],depth=Math.ceil(.04*H),total=depth*W*2
+  let dark=0
+  for(let j=0;j<depth;j++)for(let i=0;i<W;i++)for(const c of [at(i,j),at(i,H-1-j)]){
+    if(luma(c)<229||sat(c)>26)dark++
+    for(let k=0;k<3;k++)rim[k]+=c[k]/total
+  }
+  if(dark/total>.025)return
+  const rows=new Uint16Array(H),cols=new Uint16Array(W)
+  let mass=0,flat=0,previous=-1
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+    const [r,g,b]=at(i,j)
+    if(Math.max(rim[0]-r,rim[1]-g,rim[2]-b)<48){previous=-1;continue}
+    rows[j]++;cols[i]++;mass++
+    const key=(r<<16)|(g<<8)|b
+    if(i&&key===previous)flat++
+    previous=key
+  }
+  if(mass<.024*W*H||mass>.54*W*H||flat<.14*mass)return
+  const extent=axis=>{
+    let start=-1,end=-1,count=0
+    for(let j=0;j<axis.length;j++)if(axis[j]>=2&&(axis[j-1]>=2||axis[j+1]>=2)){
+      if(start<0)start=j
+      end=j+1;count++
+    }
+    if(start>=0&&count>=.84*(end-start))return [start,end-start]
+  }
+  const a=extent(cols),b=extent(rows)
+  if(!a||!b||b[1]*h/H<52||mass>.73*a[1]*b[1])return
+  const bounds=[x+a[0]*w/W,y+b[0]*h/H,a[1]*w/W,b[1]*h/H]
+  return {source,...(crop?{crop}:{}),frame:[x,y,w,h].map(rnd),bounds:bounds.map(rnd),coverage:[rnd(a[1]/W),rnd(b[1]/H)]}
+}
+export function inspectInk(buf,areas=[],cover,figure){
   let px
   try{px=raster(buf)}catch{return null}
   if(!px)return null
@@ -139,7 +273,21 @@ export function inspectInk(buf,areas=[]){
   const center=paper.sort((a,b)=>a-b)[Math.floor(paper.length/2)]
   const halves=light/n>.76&&center>220?columns(px,center):undefined
   const lines=center>215&&light/n>.62?lineEnds(px,areas,center):[]
-  return {...(lines.length?{lines}:{}),rgb:avg.map(Math.round),brightness:Math.round(lum),dark:rnd(dark/n),saturated:rnd(strong/n),light:rnd(light/n),...(halves?{columns:halves}:{})}
+  const opening=center>215&&light/n>.62?coverInk(px,cover,center):undefined
+  const profile=figure&&center>220&&light/n>.70?figureInk(px,figure,buf.readUInt32BE(16)/1280):undefined
+  return {...(profile?{figure:profile}:{}),...(opening?{opening}:{}),...(lines.length?{lines}:{}),rgb:avg.map(Math.round),brightness:Math.round(lum),dark:rnd(dark/n),saturated:rnd(strong/n),light:rnd(light/n),...(halves?{columns:halves}:{})}
+}
+function figureNote(f,page){
+  if(!f||![f.coverage,f.frame,f.bounds,f.source].every(Array.isArray))return
+  const [wide,tall]=f.coverage,[,y,w,h]=f.frame,[,top,iw,ih]=f.bounds
+  const above=top-y,below=y+h-top-ih
+  if(wide<.92||tall>.79||iw<1.95*ih||h-ih<48||Math.min(above,below)<.08*h)return
+  const dims=(a,b)=>Math.round(a)+' × '+Math.round(b)
+  const origin='原图 '+dims(...f.source)+(f.crop?'，裁片 '+dims(...f.crop.slice(2)):'')
+  return {page,priority:'P3',code:'figure-profile',source:'放映图取样',where:'图内留白与主体比例',
+    evidence:origin+' 像素。按 1280 × 720 折算，工作稿等比放置约 '+dims(w,h)+'，放映图可见笔迹约 '+dims(iw,ih)+'，占图宽 '+Math.round(wide*100)+'%、图高 '+Math.round(tall*100)+'%。图内上方约留 '+Math.round(above)+' 像素，下方约留 '+Math.round(below)+' 像素。',
+    impact:'横向轮廓接近图边，上下仍有浅色余量。主体可能本就较宽，单凭轮廓无法判断原始坐标比例。',
+    fix:'对照原图、'+(f.crop?'裁切范围、':'')+'坐标轴和标尺。横向形态有意义时保留，必要时调整图文占比或换等价视图，勿单向拉伸。'}
 }
 export function compareInk(frames){
   const boundaries=[],candidates=[]
@@ -167,6 +315,16 @@ export function compareInk(frames){
     if(peak)i++
   }
   for(const [i,m] of frames.entries()){
+    const note=figureNote(m?.figure,i+1)
+    if(note)candidates.push(note)
+    const h=i===0&&m?.opening
+    if(h&&h.lines>1&&h.lead>0&&h.spaceBelow>.5*h.lead&&
+       (h.gap<h.lead||(h.gap<1.85*h.lead&&h.spaceBelow>4*h.lead))){
+      candidates.push({page:1,code:'cover-spacing',where:'封面题名和说明',
+        evidence:'按 1280 × 720 折算，题名与下方 '+h.lines+' 行说明之间约有 '+h.gap+' 像素的可见间距。',
+        impact:'长说明可能被读成标题的延续。实际字形、画面重心和刻意紧排都会影响判断。',
+        fix:'先看缩略图。可把整句下移约三分之一行，再核对图、署名与页边。已能看出层级时，保留原位。'})
+    }
     const cut=m?.lines?.find(a=>{
       const b=a.quantityBreak
       return a.manual&&b&&a.ends[b.line]<.79&&a.ends[b.line]+b.need<.94
@@ -178,12 +336,30 @@ export function compareInk(frames){
         impact:'比较关系可能被切断，右侧也可能留出无意的空白。',
         fix:'试排更短的句子，或放开手动换行。数值、区间和单位尽量一起读，必要时保留原断行。按相同字体复看实际行宽。'})
     }
-    const short=m?.lines?.filter(a=>a!==cut&&Math.max(...a.ends)<.79)||[]
+    const pos=a=>a.part==null?'正文':'正文 part.'+a.part
+    const spill=m?.lines?.find(a=>a.nativeWrap&&a.ends.length>a.estimated)
+    if(spill)candidates.push({page:i+1,code:'wrap-height',priority:'P1',where:pos(spill),
+      evidence:'实机图有 '+spill.ends.length+' 行笔迹，原先预留 '+spill.estimated+' 行。',
+      impact:'字体替换或新断点可能让正文进入邻图区域。',
+      fix:'优先检查上下边缘。核对字体，放宽文字区或缩短句子。需要控制断点时选择固定换行，再看实机图。'})
+    const tail=m?.lines?.find(a=>a.nativeWrap&&a.ends.length>=2&&a.ends.at(-1)*a.width<3.65*a.fs&&a.ends.at(-1)<.24)
+    if(tail)candidates.push({page:i+1,code:'short-tail',where:pos(tail),
+      evidence:'末行可见文字约占框宽 '+Math.round(tail.ends.at(-1)*100)+'%。',
+      impact:'可能只剩一个短词。短而完整的句尾、读数或单位组合也会出现这种形状。',
+      fix:'读一次句尾，尝试删一个冗词或略放宽文字区。不要为追求两行等长而提前折回。'})
+    const short=m?.lines?.filter(a=>a!==cut&&a.ends.length>=2&&Math.max(...a.ends)<.79)||[]
     const group=short.map(a=>short.filter(b=>Math.abs(a.x-b.x)<24&&Math.abs(a.width-b.width)<48)).find(g=>g.length>=2)
-    if(!group)continue
+    if(!group){
+      const a=short.find(a=>a.fs&&a!==tail&&(1-Math.max(...a.ends))*a.width>=Math.max(90,a.fs*3.2))
+      if(a)candidates.push({page:i+1,where:pos(a),code:'short-paragraph',
+        evidence:'这一段的 '+a.ends.length+' 行都停在框宽的 '+Math.round(Math.max(...a.ends)*100)+'% 以内。'+(a.manual?'有显式分行。':''),
+        impact:'单段正文与右侧图像或页边之间可能出现连续空档。',
+        fix:'先看相邻图文。试让下一组词自然接上，或把说明放回对应图表旁。保留有用途的留白。'})
+      continue
+    }
     const rates=group.map(a=>Math.round(Math.max(...a.ends)*100)+'%')
     candidates.push({page:i+1,where:'实机正文行长',code:'short-column',
-      evidence:'同一栏里有 '+group.length+' 段英文，最长行约占文字框的 '+rates.join('、')+'。'+(group.some(a=>a.manual)?'其中有手动换行。':''),
+      evidence:'同一栏里有 '+group.length+' 段正文，最长行约占文字框的 '+rates.join('、')+'。'+(group.some(a=>a.manual)?'其中有手动换行。':''),
       impact:'按字符估算的行宽可能比实际字体宽，导致提前断行。',
       fix:'先看主图。密集证据旁的短注可以留。若图很简单、文字却零散，试放大正文、合并短句或放开过早的断行，再看实机图。保留刻意停顿。'})
   }
@@ -196,5 +372,5 @@ export function strip(review){
   })
   if(!review.frames.some(Boolean))return ''
   const list=review.candidates.map(o=>'<a style="color:#314b65;margin-right:1em" href="#p'+o.page+'">'+o.where+'</a>').join('')
-  return '<nav style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px">'+bars.join('')+'</nav><p>色带取自放映图的大色面均值。'+(list?'连看这几处，再判断转场是否有意。'+list:'请连看首尾和相邻页，核对明暗变化。')+(review.frames.every(Boolean)?'':'空缺色条表示该页未采样。')+'</p>'
+  return '<nav style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px">'+bars.join('')+'</nav><p>色带取自放映图的大色面均值。'+(list?'点击提示查看原页，结合前后页判断是否需要调整。'+list:'请连看首尾和相邻页，核对明暗变化。')+(review.frames.every(Boolean)?'':'空缺色条表示该页未采样。')+'</p>'
 }

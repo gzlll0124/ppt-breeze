@@ -75,7 +75,8 @@ export function tableFont(t,value,isNumeric,header=false){
 export function applyType(s,nodes,t,i){
   const family=resolveFaces(t,typeSets)
   if(!family)return
-  const isCover=s.kind==='cover'||(s.kind==='spread'&&i===0&&s.parts?.some(p=>p.type==='title'&&p.size>=54))
+  const isCover=s.kind==='cover'||(s.kind==='closing'&&nodes.some(v=>v.name==='Title'&&v.role==='display'))||
+    (s.kind==='spread'&&i===0&&s.parts?.some(p=>p.type==='title'&&p.size>=54))
   for(const v of nodes){
     if(v.type!=='text'||['math','book','classic','humanist'].includes(v.role))continue
     if(['xingkai','kai'].includes(v.role)&&cjk(v.raw))continue
