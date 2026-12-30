@@ -204,6 +204,8 @@ export function normalizeSlide(raw) {
     assert(Array.isArray(f?.steps)&&f.steps.length===2&&Array.isArray(f.captions)&&f.captions.length===3,'双分支图须包含两步变换和三个说明')
     s.flow={input:cell(f.input),output:cell(f.output),top:cell(f.top),steps:f.steps.map(cell),captions:f.captions.map(cell)}
   }
+  if(raw.chart&&Object.hasOwn(raw.chart,'intervalMode'))
+    assert(raw.chart.type==='interval'&&['native','portable'].includes(raw.chart.intervalMode),'intervalMode 仅适用于 interval，选 portable 或 native')
   if(raw.chart&&Object.hasOwn(raw.chart,'series')){
     s.chart=normalizeSeries(raw.chart)
   }else if(s.kind==='chart'||(s.kind==='spread'&&raw.chart!=null)){
@@ -236,6 +238,7 @@ export function normalizeSlide(raw) {
       if(c.groupColors)s.chart.groupColors=true
     }
     if(c.type==='interval'){
+      if(c.intervalMode)s.chart.intervalMode=c.intervalMode
       if(!uncertainty||Object.hasOwn(c,'band'))assert(Array.isArray(c.band)&&c.band.length===2&&c.band.every(Number.isFinite)&&min<=c.band[0]&&c.band[0]<c.band[1]&&c.band[1]<=max,'参考带须在数轴范围内，且下界小于上界')
       const selected=c.highlights||[]
       assert(Array.isArray(selected)&&selected.every(j=>Number.isInteger(j)&&j>=0&&j<c.values.length),'所标记的数据行不存在')

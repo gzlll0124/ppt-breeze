@@ -2,6 +2,7 @@
 // The observations below are for a human, never an instruction to desaturate or move.
 import {inflateSync} from 'node:zlib'
 import {units,imageSize} from './model.mjs'
+import {intervalInk,intervalNote} from './interval-ink.mjs'
 const luma=([r,g,b])=>(54*r+183*g+19*b)/256
 const sat=c=>Math.max(...c)-Math.min(...c)
 const rnd=n=>Math.round(n*1000)/1000
@@ -9,7 +10,7 @@ function paeth(a,b,c){
   const p=a+b-c,x=Math.abs(p-a),y=Math.abs(p-b),z=Math.abs(p-c)
   return x<=y&&x<=z?a:y<=z?b:c
 }
-function raster(buf){
+function raster(buf,opaqueOnly=false){
   if(!Buffer.isBuffer(buf)||buf.length<45||buf.subarray(0,8).toString('hex')!=='89504e470d0a1a0a'||buf.readUInt32BE(8)!==13||buf.toString('ascii',12,16)!=='IHDR')return
   const w=buf.readUInt32BE(16),h=buf.readUInt32BE(20),b=({2:3,3:1,6:4})[buf[25]]
   if(!b||w<32||h<18||w>8192||h>4608||w*h>10000000||buf[24]!==8||buf[26]||buf[27]||buf[28])return
@@ -25,7 +26,7 @@ function raster(buf){
     else if(k==='tRNS'||k==='acTL')return
     i+=12+len
   }
-  if(b===1&&!palette)return
+  if(b===1&&(!palette||opaqueOnly&&alpha))return
   const stride=w*b+1,size=stride*h,p=inflateSync(Buffer.concat(chunks),{maxOutputLength:size})
   if(p.length!==size)return
   for(let j=0;j<size;j+=stride){
@@ -47,9 +48,54 @@ function raster(buf){
   }
   return (x,y)=>{
     const i=Math.min(h-1,Math.floor(y*h))*stride+1+b*Math.min(w-1,Math.floor(x*w)),a=b===4?p[i+3]/255:1
+    if(opaqueOnly&&a<1)return
     return [0,1,2].map(k=>255-(255-p[i+k])*a)
   }
 }
+// Inspect the *visible crop*. Transparent whitespace belongs to the paper,
+// not to the image. Limit decompression across a deck and never save pixels.
+export function whitePaperReview(paper){
+  let pixelsLeft=32_000_000
+  const seen=new Map()
+  const prefix='data:image/png;base64,'
+  if(!paper||paper==='FFFFFF')return ()=>false
+  return v=>{
+    if(v?.type!=='picture'||v.zoom||v.w*v.h<1280*720*.052||!v.image?.startsWith(prefix))return false
+    const key=(v.crop||[]).join(',')
+    if(seen.get(v.image)?.has(key))return seen.get(v.image).get(key)
+    let match=false
+    try{
+      const {w,h}=imageSize(atob(v.image.slice(prefix.length,prefix.length+48)))
+      if(!w||!h||w*h>pixelsLeft||w*h>10000000||w<48||h<32)return false
+      if(v.crop&&(v.imageWidth!==w||v.imageHeight!==h))return false
+      const [x,y,cw,ch]=v.crop||[0,0,w,h]
+      if(cw<48||ch<32||x<0||y<0||x+cw>w||y+ch>h)return false
+      pixelsLeft-=w*h
+      const sample=raster(Buffer.from(v.image.slice(prefix.length),'base64'),true)
+      if(!sample)return false
+      const at=(i,j)=>sample((x+i*cw)/w,(y+j*ch)/h)
+      // Uniform bright margins + a non-blank field. A single white
+      // foreground patch in a photo is not evidence of a white frame.
+      const nearWhite=c=>c&&Math.min(...c)>=252
+      let dark=0,white=0
+      const edges=[0,0,0,0]
+      for(let n=0;n<40;n++){
+        const t=(n+.5)/40
+        for(const [j,c] of [at(t,.013),at(.987,t),at(t,.987),at(.013,t)].entries())if(nearWhite(c))edges[j]++
+        for(let m=0;m<24;m++){
+          const c=at(t,(m+.5)/24)
+          if(nearWhite(c))white++
+          else if(c&&luma(c)<205)dark++
+        }
+      }
+      match=Math.min(...edges)>=34&&white>480&&dark>=9
+    }catch{return false}
+    if(!seen.has(v.image))seen.set(v.image,new Map())
+    seen.get(v.image).set(key,match)
+    return match
+  }
+}
+
 function columns(px,paper){
   // Use an interior gutter only when it exists. Omit the title band and sources.
   // Four quantiles dampen the effect of isolated punctuation and bullet tails.
@@ -317,7 +363,7 @@ function figureInk(px,box,scale){
   const bounds=[x+a[0]*w/W,y+b[0]*h/H,a[1]*w/W,b[1]*h/H]
   return {source,...(crop?{crop}:{}),frame:[x,y,w,h].map(rnd),bounds:bounds.map(rnd),coverage:[rnd(a[1]/W),rnd(b[1]/H)]}
 }
-export function inspectInk(buf,areas=[],cover,figure,column){
+export function inspectInk(buf,areas=[],cover,figure,column,rows){
   let px
   try{px=raster(buf)}catch{return null}
   if(!px)return null
@@ -342,7 +388,9 @@ export function inspectInk(buf,areas=[],cover,figure,column){
   const lines=center>215&&light/n>.62?lineEnds(px,areas,center,opening?cover:undefined):[]
   const profile=figure&&center>220&&light/n>.70?figureInk(px,figure,buf.readUInt32BE(16)/1280):undefined
   const right=column&&center>220&&light/n>.70&&buf.readUInt32BE(16)>=640?columnInk(px,column,center):undefined
-  return {...(right?{rightColumn:right}:{}),...(profile?{figure:profile}:{}),...(opening?{opening}:{}),...(lines.length?{lines}:{}),rgb:avg.map(Math.round),brightness:Math.round(lum),dark:rnd(dark/n),saturated:rnd(strong/n),light:rnd(light/n),...(halves?{columns:halves}:{})}
+  const interval=rows&&center>215&&light/n>.62&&Math.abs(buf.readUInt32BE(16)*9-buf.readUInt32BE(20)*16)<=16?
+    intervalInk((x,y)=>x>=0&&x<1280&&y>=0&&y<720&&center-luma(px(x/1280,y/720))>65,rows,buf.readUInt32BE(16)/1280):undefined
+  return {...(interval?{interval}:{}),...(right?{rightColumn:right}:{}),...(profile?{figure:profile}:{}),...(opening?{opening}:{}),...(lines.length?{lines}:{}),rgb:avg.map(Math.round),brightness:Math.round(lum),dark:rnd(dark/n),saturated:rnd(strong/n),light:rnd(light/n),...(halves?{columns:halves}:{})}
 }
 function figureNote(f,page){
   if(!f||![f.coverage,f.frame,f.bounds,f.source].every(Array.isArray))return
@@ -382,6 +430,8 @@ export function compareInk(frames){
     if(peak)i++
   }
   for(const [i,m] of frames.entries()){
+    const interval=intervalNote(m?.interval,i+1)
+    if(interval)candidates.push(interval)
     const note=figureNote(m?.figure,i+1)
     if(note)candidates.push(note)
     const h=i===0&&m?.opening

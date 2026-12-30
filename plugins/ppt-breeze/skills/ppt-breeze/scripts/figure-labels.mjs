@@ -28,14 +28,41 @@ export function safeLabels(items,media,crop){
   })
 }
 const arrows={E:[1,0],W:[-1,0],S:[0,1],N:[0,-1],NE:[1,-1],SE:[1,1],NW:[-1,-1],SW:[-1,1]}
+const symbols=['ring','dot','arrow','dash','line','square','bar']
+const hex=v=>typeof v==='string'&&/^[\da-f]{6}$/i.test(v)
+// These are optional observations about the source. Keep them separate from
+// the projected key so a discrepancy can be reviewed without altering the art.
+function sourceMark(m){
+  check(m&&typeof m==='object'&&!Array.isArray(m)&&Object.keys(m).length&&
+    Object.keys(m).every(k=>['symbol','color','axis','unit'].includes(k)),'sourceMark 仅记录原图的 symbol、color、axis 或 unit，至少填写一项')
+  const out={}
+  if(Object.hasOwn(m,'symbol')){
+    check(symbols.includes(m.symbol),'sourceMark.symbol 需为支持的图例符号')
+    out.symbol=m.symbol
+  }
+  if(Object.hasOwn(m,'color')){
+    check(hex(m.color),'sourceMark.color 应为 6 位十六进制')
+    out.color=m.color.toUpperCase()
+  }
+  if(Object.hasOwn(m,'axis')){
+    check(['left','right'].includes(m.axis),'sourceMark.axis 取 left 或 right')
+    out.axis=m.axis
+  }
+  if(Object.hasOwn(m,'unit')){
+    check(typeof m.unit==='string'&&m.unit.trim()&&m.unit.length<=40&&!/[\p{Cc}\p{Cf}\p{Cs}\u2028\u2029\ufffe\uffff]/u.test(m.unit),'sourceMark.unit 需要单行单位，最多 40 个字符')
+    out.unit=m.unit.trim()
+  }
+  return out
+}
 export function safeLegend(p){
   const spec=caption(p,14,48,25),symbol=p.symbol
   check(typeof p.of==='string'&&p.of.trim(),'图例须用 of 指明图片 id')
-  check(['ring','dot','arrow','dash','line'].includes(symbol),'图例仅支持空心圆、实心点、箭头、虚线或实线')
-  if(p.color!=null)check(typeof p.color==='string'&&/^[\da-f]{6}$/i.test(p.color),'图例颜色应为 6 位十六进制')
+  check(symbols.includes(symbol),'图例仅支持空心圆、实心点、箭头、虚线、实线、方块或柱形')
+  if(p.color!=null)check(hex(p.color),'图例颜色应为 6 位十六进制')
   if(symbol==='arrow')check(typeof p.direction==='string'&&Object.hasOwn(arrows,p.direction),'请用 N、NE、E、SE、S、SW、W、NW 指定箭头方向')
   else check(p.direction==null,'只有箭头可指定方向')
   if(p.bold!=null)check(typeof p.bold==='boolean','bold 需要布尔值')
+  if(p.sourceMark!==undefined)spec.sourceMark=sourceMark(p.sourceMark)
   return {...spec,of:p.of,symbol,...(p.color?{color:p.color.toUpperCase()}:{}),...(p.direction?{direction:p.direction}:{}),bold:p.bold??true}
 }
 function typography({text,size,bold=true},t){
@@ -70,15 +97,23 @@ export function planLegend(p,t,index){
   if(p.symbol==='ring'||p.symbol==='dot'){
     const r=fs*(p.symbol==='dot'?.32:.44)
     a.circle={x:cx-r,y:cy-r,w:2*r,h:2*r,fill:p.symbol==='dot'?color:null,color,stroke}
+  }else if(p.symbol==='square'||p.symbol==='bar'){
+    const bar=p.symbol==='bar',w=fs*(bar?.46:.72),h=fs*(bar?1.04:.72)
+    a.box={x:cx-w/2,y:cy-h/2,w,h,fill:color}
   }else{
     const [dx,dy]=p.direction?arrows[p.direction]:[1,0],r=fs*(dy?.54:.63)
     a.line={x:cx-dx*r,y:cy-dy*r,x2:cx+dx*r,y2:cy+dy*r,stroke,color,dash:p.symbol==='dash',arrow:p.symbol==='arrow'}
   }
-  return {type:'legend',of:p.of,text:p.text,symbol:p.symbol,direction:p.direction,color,x,y:a.y,w:a.x+a.w-x,h:a.h,name:'Legend '+(index+1),labels:[a]}
+  return {type:'legend',of:p.of,text:p.text,symbol:p.symbol,direction:p.direction,color,
+    ...(p.sourceMark?{sourceMark:p.sourceMark}:{}),x,y:a.y,w:a.x+a.w-x,h:a.h,name:'Legend '+(index+1),labels:[a]}
 }
 export function guidesSVG(g){
   let out=''
   for(const n of g.labels){
+    if(n.box){
+      const {x,y,w,h,fill}=n.box
+      out+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="#'+fill+'"/>'
+    }
     if(n.circle){
       const a=n.circle
       out+='<circle cx="'+(a.x+a.w/2)+'" cy="'+(a.y+a.h/2)+'" r="'+a.w/2+'" fill="'+(a.fill?'#'+a.fill:'none')+'" stroke="#'+a.color+'" stroke-width="'+a.stroke+'"/>'
@@ -107,13 +142,14 @@ function groupXML(g,start=0){
   let id=start
   const tag=(suffix='')=>'<p:cNvPr id="'+id+++'" name="'+g.name+suffix+'"/>'
   let out='<p:grpSp><p:nvGrpSpPr>'+tag()+'<p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr>'+bounds(g,true)+'</p:grpSpPr>'
-  function draw(k,o,shape,body=''){
-    out+='<p:sp><p:nvSpPr>'+tag(' '+shape+' '+k)+'<p:cNvSpPr'+(body?' txBox="1"':'')+'/><p:nvPr/></p:nvSpPr><p:spPr>'+bounds(o)+
+  function draw(k,o,shape,body='',name=shape){
+    out+='<p:sp><p:nvSpPr>'+tag(' '+name+' '+k)+'<p:cNvSpPr'+(body?' txBox="1"':'')+'/><p:nvPr/></p:nvSpPr><p:spPr>'+bounds(o)+
       '<a:prstGeom prst="'+shape+'"><a:avLst/></a:prstGeom>'+fill(o.fill)+'<a:ln w="'+emu(o.stroke||0)+'">'+fill(o.color)+
       (o.dash?'<a:prstDash val="dash"/>':'')+(o.arrow?'<a:tailEnd type="triangle"/>':'')+'</a:ln></p:spPr>'+body+'</p:sp>'
   }
   for(const [k,n] of g.labels.entries()){
-    draw(k+1,n.circle||n.line,n.circle?'ellipse':'line')
+    if(n.box)draw(k+1,n.box,'rect','',g.symbol)
+    else draw(k+1,n.circle||n.line,n.circle?'ellipse':'line')
     const face=esc(n.font)
     draw(k+1,n,'rect','<p:txBody><a:bodyPr anchor="ctr" wrap="none" lIns="0" rIns="0" tIns="0" bIns="0"><a:noAutofit/></a:bodyPr><a:lstStyle/>'+
       '<a:p><a:pPr algn="'+n.align+'" marL="0" indent="0"><a:spcBef><a:spcPts val="0"/></a:spcBef><a:spcAft><a:spcPts val="0"/></a:spcAft><a:buNone/></a:pPr>'+

@@ -70,7 +70,7 @@ node scripts/ppt-breeze.mjs embed sketch.jpg image.json
 {"type":"interval","title":"准确率（%）","rowTitle":"秩 r","categories":["r = 2","r = 8","r = 64"],"values":[73.3,73.8,73.5],"unit":"%","digits":1,"steps":3,"min":73,"max":74.5,"band":[73.3,74.3],"bandLabel":"灰带覆盖 73.3% 至 74.3%，按模型的典型波动标出","highlights":[1,2]}
 ```
 
-已知每个点的对称误差时可用 [errors](errors.md)，无须提供公共参考带。带状点图为横向原生 XY 散点图，类别一行一个。`rowTitle` 放在行名上，真实指标名在横轴下方。`highlights` 从 0 开始。`band` 仅是一对有出处的参考界限，须在数轴内。避免把它说成未测量的逐点误差。图中数据点和类目引用 Excel 工作簿。灰带是绘图区的分段填充，E2、F2 记录上下限，单独修改这两个单元格不能移动灰带。修改 JSON 的 band 和 bandLabel 再生成。图表旁不设额外侧栏。
+`interval` 每类一行，`rowTitle` 放在行名上，指标名在横轴下方。`highlights` 从 0 起。`band` 是轴内共用参考范围。各点有对称误差时填 `errors`，可不设参考带。`intervalMode` 默认 `portable`，另可选 `native`。详见[误差、工作簿与兼容显示](errors.md)。
 
 ## 按正文顺序提取 Word 图片
 

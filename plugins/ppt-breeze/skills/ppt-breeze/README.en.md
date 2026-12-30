@@ -1,6 +1,6 @@
 # PPT Breeze
 
-[中文说明](README.md) · [v0.4.0](https://github.com/gzlll0124/ppt-breeze/releases/tag/v0.4.0) · [Download the skill](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip) · [Authoring guide](SKILL.md) · [Privacy](PRIVACY.md)
+[中文说明](README.md) · [v0.5.0](https://github.com/gzlll0124/ppt-breeze/releases/tag/v0.5.0) · [Authoring guide](SKILL.md) · [Privacy](PRIVACY.md)
 
 **Turn papers, notes and data into editable PowerPoint presentations in English or Chinese.** PPT Breeze is a Codex skill for research talks. It pairs each claim with evidence, lays out charts and equations, and puts derivations and supporting details in speaker notes. It also supports teaching, training and business presentations.
 
@@ -43,24 +43,24 @@ Open a new conversation and choose PPT Breeze in the skills list. The plugin’s
 | Stage | What happens |
 | --- | --- |
 | 1. Read the material | Identify the audience and purpose. Check numbers, units and sources. |
-| 2. Plan the argument | Give each slide a clear point. Read the titles in sequence to check the logic. |
+| 2. Plan the argument | Read the titles in sequence. Merge redundant steps and close with the main finding that answers the opening question. |
 | 3. Edit the text | Keep key numbers and essential conditions on screen. Move derivations and supporting detail into the notes. |
 | 4. Test the design | Use real content on the cover, the hardest slide and the close. Check the size of a short title and the space above its supporting sentence before settling on type and color. |
-| 5. Build each slide | Let text wrap naturally. Explain one unit of a complex diagram first. Highlight [one row, a pair or a shared measure](references/turns.md#表格留多少空间) as the argument requires. Keep charts and equations editable where possible. |
-| 6. Critique | Check each claim against its figure. Review labels, line breaks and spacing. View the opening, penultimate slide and close together to see how the talk resolves its opening question. |
+| 5. Build each slide | Place labels near their evidence. [Extract the relevant panels](references/panels.md), highlight the [comparison](references/turns.md#表格留多少空间) and keep tables, charts and equations editable where possible. |
+| 6. Critique | Check claims against visible evidence. Review repeated figures, disconnected numbers, equation proportions and paper color. Decide which suggestions apply. |
 | 7. Polish | Revise the affected material and [revisit earlier feedback](references/review.md#让每条意见有下文) using both renders. Preserve intentional asymmetry. |
-| 8. Check delivery | Verify notes, chart data and the final state of each reveal. Check fonts, line breaks, overlaps and [transparent edges](references/panels.md) in the presentation app when available. |
+| 8. Check delivery | Open the exported file in the target app. Check the text, [error bars and labels](references/errors.md), equations, [transparent edges](references/panels.md), notes and final reveal. |
 
 ## Deliverables
 
-- **Editable PPTX** with text, tables, native charts and supported equations. Original photographs and screenshots remain images.
+- **Editable PPTX** with text, tables, charts and supported equations. [Interval plots](references/errors.md) include a native chart for PowerPoint and an editable drawing for compatible fallback readers. Photos and screenshots stay as images.
 - **Speaker notes and an offline preview**. Open `preview.html` to read the talk alongside the slides. Edit `deck.json` to rebuild the deck.
 - **Optional staged presentation** with click-driven reveals, a complete static deck and a version that expands each step onto a separate slide.
 
 ## Three decisions in a research talk
 
 - **Does the chart support the headline?** [Bind a comparison](references/format.md) to the two readings on screen. Check units, direction, relative changes and rounding. For a trend, [check the variables and readings in the figure](references/art-direction.md). Verify fitted estimates against the paper.
-- **Will the audience see the detail?** [Enlarge a region](references/zoom.md) beside its overview at the original aspect ratio. Use [editable labels and keys](references/figure-labels.md) to identify objects or [draw their connections](references/relations.md) when the audience needs to trace a path. PowerPoint crops retain the full source image.
+- **Can the audience see the evidence?** [Isolate the relevant panels](references/panels.md). Use a detail view only if the audience needs the overview too. Keep [labels and keys](references/figure-labels.md) close to the marks they identify.
 - **What makes a reference slide work?** [Study its composition](references/layout-study.md) to identify what draws the eye and what needs a shared baseline. Use your own evidence to [compare two layouts](references/compare-layouts.md). Reuse the opening composition if it makes the answer easier to see. Give a final comparison room to stand on its own when needed.
 
 ## Requirements
@@ -78,7 +78,7 @@ Use **Node.js 18 or later**, preferably a supported LTS version. The export tool
 
 [File formats and commands](references/format.md) · [Editing](references/editing.md) · [Typography and color](references/style.md) · [Charts](references/series.md) · [Equations](references/equations.md) · [Diagrams](references/routes.md) · [Reveals](references/motion.md) · [Review](references/review.md)
 
-Each slide can contain one native data chart. Grouped column and line charts support two to four series on shared axes. Office Math covers common fractions, subscripts, superscripts and operators. Rebuilding an existing presentation changes the layout. After editing data in PowerPoint, check the related headlines, labels and source file. The detailed guides and most diagnostics are in Chinese.
+Each slide can contain one native data chart. Grouped column and line charts support two to four series on shared axes. [Office Math](references/equations.md) supports common fractions, scripts, upright function names and short upright labels. Check type and color in the target viewer. Rebuilding an existing presentation changes the layout. After editing data in PowerPoint, check the related headlines, labels and source file. The detailed guides and most diagnostics are in Chinese.
 
 ## Credits
 

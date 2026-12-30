@@ -1,17 +1,19 @@
 // A small, closed expression language shared by Node and the offline preview.
 // The only user strings which reach a math run are recognized glyphs/numbers.
+import {romanWidth,mathFrame} from './equation-office.mjs'
 const greek='αβγδεζηθικλμνξοπρστυφχψω'
+const functions=new Set(['\\ln','\\log','\\exp'])
 const names='alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega'.split(' ')
 const commands=new Map(Object.entries({
   times:'×',cdot:'·',div:'÷',pm:'±',le:'≤',leq:'≤',ge:'≥',geq:'≥',ne:'≠',neq:'≠',
-  approx:'≈',to:'→',infty:'∞',varepsilon:'ε',varphi:'ϕ',vartheta:'ϑ'
+  approx:'≈',to:'→',infty:'∞',star:'⋆',varepsilon:'ε',varphi:'ϕ',vartheta:'ϑ'
 }))
 names.forEach((name,i)=>{
   commands.set(name,greek[i])
   commands.set(name[0].toUpperCase()+name.slice(1),greek[i].toUpperCase())
 })
 const variable=/^[a-zA-Zα-ωϕϑ]$/u
-const upright=/^[Α-ΡΣ-Ω∞]$/u
+const upright=/^[Α-ΡΣ-Ω∞⋆]$/u
 const op=/^[+−±×·÷/=≈≠≤≥→,]$/u
 const fail=msg=>{throw Error('公式'+msg)}
 
@@ -25,7 +27,16 @@ export function parseEquation(expr){
     if(!match)fail('不支持换行')
     const raw=match[0]
     let value=raw==='-'?'−':raw
-    if(raw.startsWith('\\')&&raw!=='\\frac'){
+    if(raw==='\\mathrm'){
+      // Match the entire literal before dropping any spaces. Do not make
+      // \mathrm a second expression language or a free-form text channel.
+      const roman=/^\\mathrm *\{([A-Za-z]{1,24})\}/u.exec(expr.slice(i))
+      if(!roman)fail('命令 \\mathrm 只支持花括号内 1 至 24 个英文字母')
+      tokens.push({kind:'letter',value:roman[1],italic:false,roman:true})
+      i+=roman[0].length
+      continue
+    }
+    if(raw.startsWith('\\')&&raw!=='\\frac'&&!functions.has(raw)){
       value=commands.get(raw.slice(1))
       if(!value)fail('不支持命令 '+raw.slice(0,25))
     }
@@ -36,7 +47,11 @@ export function parseEquation(expr){
   const peek=()=>tokens[pos]
   const take=()=>tokens[pos++]
   const number=v=>/^[0-9]/.test(v)
-  function symbol(v){
+  function symbol(v,depth){
+    if(v?.roman){
+      if(depth>=8)fail('嵌套超过 8 层，请拆成几步')
+      return v
+    }
     if(number(v))return {kind:'number',value:v}
     if(variable.test(v)||upright.test(v))return {kind:'letter',value:v,italic:variable.test(v)}
     fail('缺少变量、数字或分组，或含不支持的字符（第 '+pos+' 项）')
@@ -61,21 +76,32 @@ export function parseEquation(expr){
       let item
       if(token==='\\frac'){
         item={kind:'fraction',num:group(depth),den:group(depth)}
+      }else if(functions.has(token)){
+        item={kind:'letter',value:token.slice(1),italic:false,roman:true}
       }else if(token==='('||token==='['){
         const close=token==='('?')':']'
         item={kind:'fenced',open:token,close,body:row(close,depth+1)}
       }else{
         if(number(token)&&items.at(-1)?.kind==='number')fail('数字间缺少运算符')
-        item=symbol(token)
+        item=symbol(token,depth)
       }
       if(peek()==='_'||peek()==='^'){
         item={kind:'script',base:item}
         while(peek()==='_'||peek()==='^'){
           const attr=take()==='_'?'sub':'sup'
           if(item[attr])fail('同一项不能重复指定上标或下标')
-          const arg=peek()==='{'?group(depth):symbol(take())
+          const arg=peek()==='{'?group(depth):symbol(take(),depth)
           item[attr]=arg.kind==='row'&&arg.items.length===1?arg.items[0]:arg
         }
+      }
+      const prior=items.at(-1)
+      // A coefficient and a named function, or a measurement and its
+      // upright unit, need a thin space without making one text run.
+      if(!expect&&(functions.has(token)||token.roman&&(prior.base??prior).kind==='number'))prior.spaceAfter=true
+      if(functions.has(token)){
+        if(!peek()||op.test(peek())||[')',']','}'].includes(peek()))fail(token+' 后需要参数')
+        // Keep a bare argument visually distinct, including after a log base.
+        if(peek()!=='('&&peek()!=='[')item.spaceAfter=true
       }
       items.push(item)
       expect=false
@@ -104,7 +130,7 @@ function linearEquation(n){
   const script=(name,z)=>z?name+'{'+linearEquation(z)+'}':''
   const operand=z=>z.kind==='fraction'?'('+linearEquation(z)+')':linearEquation(z)
   switch(n.kind){
-    case 'row':return n.items.map((z,i)=>n.items[i-1]?.value==='/'?operand(z):linearEquation(z)).join('')
+    case 'row':return n.items.map((z,i)=>(n.items[i-1]?.value==='/'?operand(z):linearEquation(z))+(z.spaceAfter?' ':'')).join('')
     case 'fraction':return '('+linearEquation(n.num)+')/('+linearEquation(n.den)+')'
     case 'script':return operand(n.base)+script('_',n.sub)+script('^',n.sup)
     case 'fenced':return n.open+linearEquation(n.body)+n.close
@@ -112,13 +138,13 @@ function linearEquation(n){
   }
 }
 
-// Reserve the declared rectangle for Office. This em estimate catches gross
-// overflow before export, but exact glyph advances depend on the renderer.
+// Keep the existing conservative layout reservation and the actual Office
+// object distinct. The slot is still used for overlap and slide boundaries.
 function extent(n){
   if(!n)return {w:0,h:0}
   if(n.kind==='row'){
     const boxes=n.items.map(extent)
-    return {w:boxes.reduce((w,b)=>w+b.w,0),h:Math.max(...boxes.map(b=>b.h))}
+    return {w:boxes.reduce((w,b,i)=>w+b.w+(n.items[i].spaceAfter ? .167 : 0),0),h:Math.max(...boxes.map(b=>b.h))}
   }
   if(n.kind==='fenced'){
     const body=extent(n.body)
@@ -133,6 +159,7 @@ function extent(n){
     return {w:a.w+.78*Math.max(l.w,u.w)+.1,h:a.h+.38*(l.h+u.h)}
   }
   if(n.kind==='number')return {w:n.value.length*.59,h:1}
+  if(n.roman)return {w:romanWidth(n.value),h:1}
   if(n.kind==='operator')return {w:n.value===',' ? .5 : 1.25,h:1}
   return {w:/[MWmwΩ∞]/.test(n.value)?1:/[A-ZΑ-Ω]/u.test(n.value) ? .79 : .64,h:1}
 }
@@ -141,14 +168,13 @@ export function planEquation(p,color,index){
   const tree=parseEquation(p.expr),[x,y,w,h]=p.rect,fs=p.size
   const box=extent(tree),minW=Math.ceil((box.w+.12)*fs),minH=Math.ceil((box.h+.18)*fs)
   if(w<minW||h<minH)fail('放不下，按当前字号请至少预留约 '+minW+' × '+minH+'，或拆开长式')
-  return {type:'equation',name:'Equation '+(index+1),tree,raw:linearEquation(tree),x,y,w,h,fs,align:p.align,color}
+  return {type:'equation',name:'Equation '+(index+1),tree,raw:linearEquation(tree),x,y,w,h,fs,align:p.align??'center',color}
 }
 
 // The estimated ink can occupy much less of a wide Office frame. Only flag
 // close neighbours at the ink edge. A real baseline still needs a render.
 export function equationSpace(v,words){
-  const box=extent(v.tree),w=box.w*v.fs,h=box.h*v.fs
-  const x=v.x+(v.w-w)*({left:0,center:.5,right:1}[v.align]),y=v.y+(v.h-h)/2
+  const {x,y,w,h}=mathFrame(v)
   for(const t of words){
     if(t.type!=='text'||t.name==='Title'||!['Annotation','Subtitle','Body'].includes(t.name))continue
     const gap=Math.min(t.fs,v.fs)*.4
@@ -165,7 +191,7 @@ export function equationSpace(v,words){
 function mathML(n){
   const render=mathML
   switch(n.kind){
-    case 'row':return '<mrow>'+n.items.map(render).join('')+'</mrow>'
+    case 'row':return '<mrow>'+n.items.map(v=>render(v)+(v.spaceAfter?'<mspace width="0.167em"/>':'')).join('')+'</mrow>'
     case 'fraction':return '<mfrac>'+render(n.num)+render(n.den)+'</mfrac>'
     case 'fenced':return '<mrow><mo>'+n.open+'</mo>'+render(n.body)+'<mo>'+n.close+'</mo></mrow>'
     case 'script':{

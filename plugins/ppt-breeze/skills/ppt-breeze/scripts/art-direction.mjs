@@ -71,12 +71,12 @@ export function reviewBrief(spec,d,plans){
     brief.figures=spec.figures.map(f=>{
       only(f,['page','task','of','anchors','by'])
       const v={page:page(f.page,d),task:f.task}
-      ok(typeof v.task==='string'&&Object.hasOwn(figureTask,v.task),'图证 task 选 trend、compare、relation、path 或 detail')
+      ok(typeof v.task==='string'&&Object.hasOwn(figureTask,v.task),'图证 task 选 trend、compare、relation、path、appearance 或 detail')
       if(f.of!==undefined){
         ok(typeof f.of==='string'&&/^[\p{L}][\p{L}\p{N}_.-]{0,47}$/u.test(f.of),'of 需要本页图表或插图的 id')
         v.of=f.of
       }
-      ok(Array.isArray(f.anchors)&&f.anchors.length>=(v.task==='detail'?1:2)&&f.anchors.length<=12,'列出图中要找的 anchors，最多 12 项。detail 至少 1 项，其他任务至少 2 项')
+      ok(Array.isArray(f.anchors)&&f.anchors.length>=(['detail','appearance'].includes(v.task)?1:2)&&f.anchors.length<=12,'列出图中要找的 anchors，最多 12 项。detail 和 appearance 至少 1 项，其他任务至少 2 项')
       v.anchors=f.anchors.map(t=>sentence(t,'anchors'))
       ok(v.task!=='trend'||v.anchors.length===2,'trend 按顺序填变化量和指标两项')
       const names=v.anchors.map(shown)

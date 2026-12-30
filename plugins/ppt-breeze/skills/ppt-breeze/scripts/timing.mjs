@@ -11,7 +11,9 @@ function wipe(n){
 }
 function shapeMap(xml,plan){
   // The internal writer emits a single top-level group per complete sketch.
-  const shapes=[...xml.matchAll(/<p:(sp|cxnSp|pic|grpSp|graphicFrame)\b[^>]*>[\s\S]*?<\/p:\1>/g)]
+  // Both interval branches use the same target id. Count it only once.
+  const primary=xml.replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/g,'')
+  const shapes=[...primary.matchAll(/<p:(sp|cxnSp|pic|grpSp|graphicFrame)\b[^>]*>[\s\S]*?<\/p:\1>/g)]
   const m=new Map()
   let j=0
   for(const n of plan.nodes){

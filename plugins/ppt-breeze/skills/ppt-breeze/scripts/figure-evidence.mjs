@@ -1,7 +1,8 @@
 // Check an authored reading against one panel. Do not infer the claim from
 // prose or make a screenshot, alt text or hidden workbook count as data.
+export {figureScopeReview} from './figure-scope.mjs'
 export const figureTask=Object.freeze({
-  trend:'变量与读数',compare:'对照标签',relation:'相关对象',path:'直接连接',detail:'图中细节'
+  trend:'变量与读数',compare:'对照标签',relation:'相关对象',path:'直接连接',appearance:'外观与可见差异',detail:'图中细节'
 })
 export const shown=s=>s.normalize('NFC').trim().replace(/\s+/gu,' ')
 const panels=new Set(['chart','interval','table','sketch','relations','picture','lattice'])
@@ -67,7 +68,11 @@ function pictureLabels(v,nodes,want){
   }
   // An inset can omit a feature visible in its parent. Only its own key counts.
   const legends=v.partId?nodes.filter(n=>n.type==='legend'&&n.of===v.partId):[]
-  return describe('图上标注',v.labels||[])+describe('对应图例',legends)
+  const found=describe('图上标注',v.labels||[])+describe('对应图例',legends)
+  if(!found)return ''
+  const visible=new Set([...(v.labels||[]),...legends].map(q=>q.text).filter(Boolean).map(shown))
+  const rest=want.filter(s=>!visible.has(s))
+  return found+(rest.length?'另请看原图内能否辨认「'+rest.join('、')+'」。':'')
 }
 
 export function checkFigure(f,nodes){
@@ -76,6 +81,15 @@ export function checkFigure(f,nodes){
   const warn=(code,priority,evidence,impact,fix)=>({
     page,code,priority,track:'logic',source:'图证核对',where:figureTask[task]+(of?' · '+of:''),evidence,impact,fix
   })
+  if(task==='appearance'){
+    // A score and an example of a method's output answer different questions.
+    // A single image may already contain a valid paired comparison.
+    const examples=pick.filter(v=>['picture','sketch','lattice','relations'].includes(v.type))
+    if(!examples.length)return warn('figure-example','P2','本页要求辨认「'+anchors.join('、')+'」，没有对应的图像或示意图。',
+      '统计量能说明差距，听众仍看不到它长什么样。','对照同一输入下的输出，或把主张收窄到可核对的读数。')
+    return warn('figure-view','P3','请在成图上指出「'+anchors.join('、')+'」。',
+      '仅凭图名、文件数量或备注无法确认这些细节可见。','按同一尺度核对对象、参照和结果。已能辨认就保留，别为凑对而加图。')
+  }
   if(pick.length!==1)return warn('figure-target','P2',
     pick.length?'本页有多幅图表，尚未指定要看的那一幅。':'未找到指定的图表或示意图。',
     '无法确定判断依据属于哪一幅图。','核对页码，为要看的图表设置 id 并在 of 中指定。跨图比较时分别核对。')
@@ -83,11 +97,12 @@ export function checkFigure(f,nodes){
   if(v.type==='picture'||v.type==='lattice'||task==='detail'||(v.type==='sketch'&&task==='trend')||
      (task==='path'&&v.type!=='relations')){
     const rel=task==='relation'||task==='path',local=rel&&!!(v.zoom||v.crop)
-    const evidence=(local?'指定的图只展示局部。':'')+pictureLabels(v,nodes,want)||'需要看放映画面。'
-    return warn('figure-view',local?'P2':'P3',evidence+'请在图中核对「'+anchors.join('、')+'」。',
+    const evidence=(local?'指定的图只展示局部。':'')+(pictureLabels(v,nodes,want)||'请在图中核对「'+anchors.join('、')+'」。')
+    const edge=v.type==='picture'&&v.crop?'放大看四边、轴名与单位，清理残留的子图字母或杂点。裁去共用图例时补回必要的颜色与形状映射。':''
+    return warn('figure-view',local?'P2':'P3',evidence,
       rel?'单看标签或局部可能漏掉相邻节点的连接。':'图注、题名和替代文字无法证明画面中的细节或读数。',
-      rel?'沿连线核对每一端。局部就能说明时保留，否则换总览或补一幅简化连接图。':
-      task==='trend'?'对照原图的两轴、单位和每组取值。看不到变化过程时，保留曲线或分组原表。':'对照原件核查裁切、标记所指、尺度与可读性。')
+      (rel?'沿连线核对每一端。局部就能说明时保留，否则换总览或补一幅简化连接图。':
+      task==='trend'?'对照原图的两轴、单位和每组取值。看不到变化过程时，保留曲线或分组原表。':'对照原件核查标记所指、尺度与可读性。')+edge)
   }
   if(task==='trend'){
     if(!varies(v,want,by))return warn('figure-variable','P1',

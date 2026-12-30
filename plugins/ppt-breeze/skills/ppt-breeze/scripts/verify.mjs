@@ -332,7 +332,11 @@ function verifyTextStyle(shape,v,msg){
 }
 // Compare the complete formula and its frame. Concatenating m:t alone would
 // miss a missing fraction bar, a swapped sub/sup or an invisible duplicate.
-function verifyEquations(tree,page,msg){
+function usesNewMath(n){
+  return n.roman||n.value==='⋆'||n.items?.some(usesNewMath)||
+    ['base','sub','sup','num','den','body'].some(k=>n[k]&&usesNewMath(n[k]))
+}
+function verifyEquations(tree,page,msg,frames){
   const expected=page.nodes.filter(v=>v.type==='equation')
   const actual=children(tree,'p:sp').filter(sp=>descendants(sp,'a14:m').length)
   check(actual.length===expected.length&&descendants(tree,'a14:m').length===actual.length&&
@@ -344,7 +348,13 @@ function verifyEquations(tree,page,msg){
   for(const [i,v] of expected.entries()){
     const id=child(child(actual[i],'p:nvSpPr'),'p:cNvPr')?.a.id
     const fail=msg+'原生公式 '+(v.partId||v.name)+' 的结构、内容、样式或位置不一致'
-    check(/^[1-9]\d*$/.test(id)&&JSON.stringify(actual[i])===JSON.stringify(parsePart(equationShape(v,id),v.name)),fail)
+    // Require exactly one complete writer convention across the deck.
+    // Changing just the box to the old reservation must not verify.
+    const legacy=child(child(actual[i],'p:txBody'),'a:bodyPr')?.a.vert===undefined
+    frames.add(legacy?'legacy':'natural')
+    check(/^[1-9]\d*$/.test(id)&&frames.size===1&&!(legacy&&usesNewMath(v.tree)),fail)
+    const ref=equationShape(legacy?{...v,legacyEquationFrame:true}:v,id)
+    check(JSON.stringify(actual[i])===JSON.stringify(parsePart(ref,v.name)),fail)
   }
   return new Set(actual)
 }
@@ -551,7 +561,7 @@ export async function verify(input,doc,JSZip){
   const n=Object.keys(z.files).filter(v=>/^ppt\/slides\/slide\d+\.xml$/.test(v)).length
   check(n===pages.length&&ids.length===n,'导出页数发生变化')
   let charts=0,tables=0,notes=0,drawings=0,texts=0,pictures=0,equations=0
-  const books=new Set()
+  const books=new Set(),equationFrames=new Set(),intervalFrames=new Set()
   for(const [i,s] of d.slides.entries()){
     const msg='第 '+(i+1)+' 页'
     const path=related(links,ids[i].a['r:id'],'slide','slides',msg)
@@ -565,6 +575,19 @@ export async function verify(input,doc,JSZip){
     const sketches=verifySketches(markup,pages[i],msg)
     for(const verifyGroups of [verifyLattices,verifyRelations,verifyGuides])
       for(const name of verifyGroups(markup,pages[i],msg))sketches.add(name)
+    if(s.chart?.type==='interval'){
+      const file=await intervals.verifyInterval(z,i+1,{...pages[i].nodes.find(n=>n.type==='interval'),cite:s.cite,link:safeLink(s.link)},JSZip,t,intervalFrames)
+      check(file&&!books.has(file),msg+'点图缺少独立数据源')
+      books.add(file)
+      // Both branches have already been verified. Inspect the native frame
+      // once. Fallback markers are not additional circles on the slide.
+      if(s.chart.intervalMode!=='native'&&intervalFrames.has('portable')){
+        const groups=children(tree,'mc:AlternateContent').filter(n=>descendants(n,'c:chart').length)
+        const frame=descendants(groups[0],'p:graphicFrame')
+        check(groups.length===1&&frame.length===1,msg+'兼容点图没有唯一的图表')
+        tree.children[tree.children.indexOf(groups[0])]=frame[0]
+      }
+    }
     const expectedCells=pages[i].nodes.filter(v=>v.type==='cell')
     if(expectedCells.length){
       const cells=descendants(tree,'p:grpSp').filter(g=>!sketches.has(descendants(g,'p:cNvPr')[0]?.a.name)).flatMap(g=>children(g,'p:sp'))
@@ -582,7 +605,7 @@ export async function verify(input,doc,JSZip){
     drawings+=result.marks.size
     verifyRules(tree,pages[i],msg)
     verifyBounds(tree,width,height,msg,result.exempt,sketches,pages[i])
-    const math=verifyEquations(tree,pages[i],msg)
+    const math=verifyEquations(tree,pages[i],msg,equationFrames)
     equations+=math.size
     const shapes=children(tree,'p:sp').filter(node=>!math.has(node)&&child(node,'p:txBody'))
     const visible=shapes.map(n=>compact(textOf(child(n,'p:txBody'))))
@@ -608,15 +631,13 @@ export async function verify(input,doc,JSZip){
     }
     if(s.rows){verifyTable(tree,s.rows,msg,pages[i].nodes.find(n=>n.type==='table'),t);tables++}
     if(s.chart){
-      if(s.chart.type==='interval'){
-        const file=await intervals.verifyInterval(z,i+1,{...pages[i].nodes.find(n=>n.type==='interval'),cite:s.cite,link:safeLink(s.link)},JSZip,t)
-        check(file&&!books.has(file),msg+'点图缺少独立数据源')
-        books.add(file)
-      }else await verifyChart(z,tree,rels,s,JSZip,msg,books,pages[i].nodes.find(n=>n.type==='chart'),t)
+      if(s.chart.type!=='interval')await verifyChart(z,tree,rels,s,JSZip,msg,books,pages[i].nodes.find(n=>n.type==='chart'),t)
       charts++
     }
   }
   const count=Object.keys(z.files).filter(v=>/^ppt\/embeddings\/.*\.xlsx$/.test(v)).length
   check(count===books.size,'内嵌工作簿数量不一致')
-  return {slides:n,editableText:texts,nativeTables:tables,nativeCharts:charts,...(equations?{nativeEquations:equations}:{}),notes,pictures,drawings,workbooks:count}
+  return {slides:n,editableText:texts,nativeTables:tables,nativeCharts:charts,...(equations?{nativeEquations:equations}:{}),
+    ...(intervalFrames.has('legacy')?{legacyIntervalFrames:true}:{}),
+    ...(equationFrames.has('legacy')?{legacyEquationFrames:true}:{}),notes,pictures,drawings,workbooks:count}
 }
