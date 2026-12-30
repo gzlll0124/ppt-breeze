@@ -1,3 +1,6 @@
+import {units} from './model.mjs'
+import {mathFrame} from './equation-office.mjs'
+
 // Compare a pair of like-sized evidence blocks. The rendered bounds are only
 // a cue for a second look. They cannot tell us where a bitmap's data lie.
 const right=v=>v.x+v.w
@@ -9,7 +12,7 @@ const large=v=>v.w>=260&&v.h>=140
 
 // Repeated column positions and numeric rows distinguish a text-built table
 // from a caption, a staggered explanation, or two columns of prose.
-function textTable(cells){
+function textTable(cells,minRows=4){
   const rows=[]
   for(const v of cells.slice().sort((a,b)=>middle(a)-middle(b))){
     if(!rows.length||middle(v)-middle(rows.at(-1)[0])>8)rows.push([])
@@ -22,12 +25,40 @@ function textTable(cells){
     if(head.length<2)continue
     let j=i+1
     while(j<rows.length&&aligned(head,rows[j])&&rows[j].some(v=>/[0-9０-９]/.test(v.raw)))j++
-    if(j-i<4)continue
+    if(j-i<minRows)continue
     const grid=rows.slice(i,j).flat()
     const x=Math.min(...grid.map(v=>v.x)),y=Math.min(...grid.map(v=>v.y))
     return {type:'table',x,y,w:Math.max(...grid.map(right))-x,h:Math.max(...grid.map(bottom))-y}
   }
   return null
+}
+// Count the reading task, including mirrored layouts and native equations.
+// A legend, an inset or a second panel is not a column of interpretation.
+const sideArt=new Set(['picture','table','interval','chart','sketch','lattice','relations'])
+const peripheral=new Set(['Title','Subtitle','Source','Page number','Kicker','Legend','Caption','Axis title'])
+export function sideReading(nodes){
+  const plots=nodes.filter(v=>sideArt.has(v.type)&&large(v))
+  if(plots.length!==1)return
+  const plot=plots[0],left=centre(plot)<640
+  const gap=v=>left?v.x-right(plot):plot.x-right(v)
+  const side=nodes.filter(v=>(v.type==='equation'||v.type==='text'&&!peripheral.has(v.name)&&!v.fill&&v.w>=100)&&
+    gap(v)>=-1&&middle(v)>=plot.y&&middle(v)<=bottom(plot))
+  if(!side.length||textTable(side.filter(v=>v.type==='text'),3))return
+  const linked=nodes.some(v=>v.type==='rule'&&v.arrow||v.type==='legend')
+  if(linked||plot.type==='table'||side.length>4)return {detached:false}
+  // Look at ink rather than the generous alignment box around a short value.
+  const readings=side.filter(v=>/^\s*[≈~+−±<>≤≥-]*\d[\d.,\s×+−±^_{}%‰–-]*(?:\p{L}{1,7})?\s*$/u.test(v.raw))
+  if(readings.length!==2||side.some(v=>v.lines?.length>1))return {detached:false}
+  const [a,b]=readings
+  const distance=v=>{
+    if(v.type==='equation')return gap(v.tree?mathFrame(v):v)
+    const room=Math.max(0,v.w-units(v.raw)*v.fs)
+    const inward=v.align==='center' ? .5 : Number((v.align==='right')===left)
+    return gap(v)+room*inward
+  }
+  const size=Math.max(a.fs,b.fs)
+  return {detached:Math.abs(middle(a)-middle(b))>size*3&&ratio(a.fs,b.fs)>.9&&
+    a.color===b.color&&Math.min(distance(a),distance(b))>size*3}
 }
 function includeHeading(v,labels){
   if(!['picture','chart'].includes(v.type))return v

@@ -1,6 +1,6 @@
 # PPT Breeze
 
-[English](README.en.md) · [v0.4.0](https://github.com/gzlll0124/ppt-breeze/releases/tag/v0.4.0) · [下载安装包](https://github.com/gzlll0124/ppt-breeze/releases/latest/download/ppt-breeze.zip) · [制作规范](SKILL.md) · [隐私说明](PRIVACY.md)
+[English](README.en.md) · [v0.5.0](https://github.com/gzlll0124/ppt-breeze/releases/tag/v0.5.0) · [制作规范](SKILL.md) · [隐私说明](PRIVACY.md)
 
 **把论文、笔记和数据做成可编辑的中英文 PowerPoint。** PPT Breeze 是面向学术报告的 Codex 技能。它先梳理每页的结论和证据，再安排图表、公式与讲解顺序。推导和补充说明留在演讲者备注中。也可用于教学、培训和业务汇报。
 
@@ -43,24 +43,24 @@ codex plugin add ppt-breeze@ppt-breeze-github
 | 阶段 | 具体工作 |
 | --- | --- |
 | ① 阅读材料 | 确认听众和汇报目标，核对数据、单位与出处。 |
-| ② 组织内容 | 逐页提炼结论，连读标题，检查论证是否连贯。 |
+| ② 组织内容 | 让研究问题决定取舍。连读标题，合并重复步骤，用主发现回答开场的问题。 |
 | ③ 精简正文 | 保留关键数字和必要条件，把推导、边界条件和补充解释写入备注。 |
 | ④ 试排 | 先试封面、最难的内页和结尾。核对[短标题的大小和说明间距](references/turns.md#封面题名和说明)，再确定字体、配色与视觉重点。 |
-| ⑤ 逐页制作 | 让正文自然换行，复杂图先讲清一个单元。按[比较对象](references/turns.md#表格留多少空间)突出一行、两行或同一指标，保留可编辑的图表与公式。 |
-| ⑥ 审阅 · Critique | 核对结论与图表，检查图注、断行和留白。连看[开场、收尾前一页和收尾](references/turns.md#收尾时改变阅读任务)，确认最后一页回答了开场的问题。 |
+| ⑤ 逐页制作 | 让说明靠近证据。按讲述范围[拆出论文子图](references/panels.md)，按[比较对象](references/turns.md#表格留多少空间)标出重点，保留原生表、图表和公式。 |
+| ⑥ 审阅 · Critique | 核对条件与图面。复看次要局限占题、机械分栏、同图复用、公式比例与底色。每项提示由作者判断。 |
 | ⑦ 打磨 · Polish | 修正具体问题。用两次放映结果[复核旧意见](references/review.md#让每条意见有下文)，保留有意的非对称。 |
-| ⑧ 放映验收 | 核对讲稿、图表和分步终态。有放映环境时检查字形、断行、遮挡与[透明轮廓](references/panels.md)。 |
+| ⑧ 放映验收 | 在目标软件中逐页核对字形、[误差棒与读数](references/errors.md)、公式、[透明轮廓](references/panels.md)、讲稿和分步终态。 |
 
 ## 交付内容
 
-- **可编辑的 PPTX**。文字、表格、原生图表和支持的公式可以继续编辑。原始照片和截图仍是图片。
+- **可编辑的 PPTX**。文字、表格、图表和支持的公式可继续编辑。[区间图](references/errors.md)同时提供 PowerPoint 原生图表与可编辑图形，阅读器择一显示。照片和截图保留为图片。
 - **演讲者备注与离线预览**。打开 `preview.html` 可连看页面和讲稿。用 `deck.json` 继续修改或重新生成。
 - **可选放映版**。流程和推导可分步呈现，同时保留完整静态稿和逐步展开的兼容版。
 
 ## 研究报告里的三个常见问题
 
 - **标题和图表里的数字能对上吗？** 把关键比较[绑定到两端读数](references/format.md#防止标题和数据脱节)，复核单位、方向、相对变化与舍入。若结论涉及趋势，核对[图上可见的变量和读数](references/art-direction.md)。拟合结果仍需回原文核对。
-- **论文图缩小后看不清怎么办？** 在总览中框出细节，[等比放大](references/zoom.md)到旁边。要认出对象时加[可编辑的标注和图例](references/figure-labels.md)。要讲清连接关系时，可据原图画[关系图](references/relations.md)。PowerPoint 原图裁切会保留图外内容。
+- **观众能看见关键证据吗？** 先[拆出要讲的面板](references/panels.md)。整图仍需保留时才加[放大窗](references/zoom.md)。按实际点线、单位和分组补齐[可编辑的标注和图例](references/figure-labels.md)。
 - **喜欢一份报告的构图，怎么借鉴？** 用[参考稿分析](references/layout-study.md)看哪张图先吸引视线、哪些对象需要对读。换成自己的材料，[并排比较两种构图](references/compare-layouts.md)。首尾可以沿用同一构图，也可以根据最后需要观众做的判断重新安排。
 
 ## 环境要求
@@ -78,7 +78,7 @@ codex plugin add ppt-breeze@ppt-breeze-github
 
 [命令与文件格式](references/format.md) · [内容编辑](references/editing.md) · [字体与配色](references/style.md) · [图表](references/series.md) · [公式](references/equations.md) · [手绘流程图](references/routes.md) · [分步放映](references/motion.md) · [审稿与打磨](references/review.md)
 
-每页最多一张原生数据图。分组柱图和折线图支持 2–4 个共用量程的系列。公式支持常见分式、上下标和运算符。导入旧稿主要提取内容，重建会改变版式。在 PowerPoint 中修改数据后，需同步核对标题、标注和源稿。
+每页最多一张原生数据图。分组柱图和折线图支持 2–4 个共用量程的系列。[原生公式](references/equations.md)支持常见分式、上下标、正体函数名与简短正体标记。不同软件的字形和颜色可能有差别，交付前用目标软件放映。导入旧稿主要提取内容，重建会改变版式。在 PowerPoint 中修改数据后，需同步核对标题、标注和源稿。
 
 ## 参考与依赖
 

@@ -3,6 +3,8 @@
 import {headingPeriod,titleTrial} from './title-case.mjs'
 import {units} from './model.mjs'
 import {equationSpace} from './equations.mjs'
+import {sharedReading,continuity} from './continuity.mjs'
+import {sideReading} from './balance.mjs'
 import {subjectIndex,reuseNotes} from './subjects.mjs'
 
 const trim=t=>String(t||'').normalize('NFC').replace(/\s+/gu,' ').trim()
@@ -65,7 +67,7 @@ function summarize(slide,plan,index,imageId){
  return {page:index+1,title:heading(slide.title),...(trial?{titleTrial:trial}:{}),view,bodyUnits:Math.round(body),recite,
   cramped,tail:shortTail.map(n=>trim(n.lines.at(-1))),visuals:visual.length,
   small:body<12&&!visual.length&&!items.some(v=>['cell','bar','rule'].includes(v.type)),
-  key:JSON.stringify([read,items.filter(v=>v.type==='picture').map(q=>[imageId(q.image),q.crop,q.marks,q.labels?.map(l=>l.text)]),items.filter(v=>v.type==='rule'&&(v.arrow||(v.x!==v.x2&&v.y!==v.y2))).map(v=>[v.x,v.y,v.x2,v.y2,v.arrow]),slide.flow,slide.waffle,slide.matrix,items.filter(v=>v.type==='table').map(v=>[v.emphasisRow,v.emphasis,...(v.rowPair||[])]),slide.parts?.filter(p=>['sketch','relations','legend'].includes(p.type)),slide.chart,slide.emphasis])}
+  key:JSON.stringify([read,items.filter(v=>v.type==='picture').map(q=>[imageId(q.image),q.crop,q.marks,q.labels?.map(l=>[l.text,l.line?.x,l.line?.y])]),items.filter(v=>v.type==='rule'&&(v.arrow||(v.x!==v.x2&&v.y!==v.y2))).map(v=>[v.x,v.y,v.x2,v.y2,v.arrow]),slide.flow,slide.waffle,slide.matrix,items.filter(v=>v.type==='table').map(v=>[v.emphasisRow,v.emphasis,...(v.rowPair||[])]),slide.parts?.filter(p=>['sketch','relations','legend'].includes(p.type)).map(({sourceMark,...visible})=>visible),slide.chart&&{...slide.chart,intervalMode:undefined},slide.emphasis])}
 }
 // Flag structure, never rewrite the speaker's claim. A real audience
 // question, quotation or legend may be the entire purpose of this page.
@@ -73,6 +75,64 @@ const generic=/^(?:研究背景|实验结果|研究方法|数据分析|核心发
 const sticker=/^(?:(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)(?:\p{Emoji_Modifier}|\uFE0F|\u200D)?\s*){1,5}$/u
 const badge=/^(?:overview|key insights?|key takeaways?|highlights?|核心观点|重点提示|关键洞察|本页小结)$/iu
 const labelText=t=>trim(t).replace(/[：:。.!！]$/u,'').trim()
+// A caption can do a title's job in an exercise. Only flag labels that do
+// little more than identify a drawing or repeat its most visible geometry.
+const captionOnly=/^(?:(?:figure|fig\.?|table|chart|plot|diagram)\s*[0-9a-z.-]*\s+(?:shows?|displays?|lists?)\s+(?:the\s+)?(?:data|results?|values?|measurements?|comparison|trends?)|(?:the\s+)?(?:line|curve|bars?|points?)\s+(?:go(?:es)? (?:up|down)|rises?|rose|falls?|fell|differ in height|are (?:higher|lower))|[图表]\s*\d*\s*(?:展示|显示|列出|给出)(?:了)?(?:实验|测量|统计)?(?:数据|结果|数值|趋势)|(?:图中)?(?:折线|曲线|柱子|条形|柱形)(?:向上|向下|上升|下降|高低不一|高度不同))$/iu
+const proseNodes=new Set(['Title','Subtitle','Annotation','Body','Finding','Interpretation','Reading note','Point'])
+function dataSentences(plan){
+  const phrases=plan.nodes.filter(v=>v.type==='text'&&proseNodes.has(v.name))
+    .flatMap(v=>trim(v.raw).split(/(?<=[。！；;])|(?<=[.!])\s+(?=\p{Lu})/u)).map(labelText)
+  return phrases.filter(t=>/\d/u.test(t)&&!/[?？]$/u.test(t)&&
+    ((t.match(/[A-Za-z]+/gu)||[]).length>=4||(t.match(/\p{Script=Han}/gu)||[]).length>=6))
+}
+// Look for the same quantity across two very small steps, not two unrelated
+// equations that happen to use a common index. Never change the page count.
+function shortStep(p,s,plan){
+  if(!plan||p.bodyUnits>38||p.visuals>1||s.animation_beats?.length||/[?？]$/u.test(p.title))return
+  if(p.visuals===1){
+    const eq=plan.nodes.find(v=>v.type==='equation')
+    if(eq)return {eq:trim(eq.raw).replace(/\s+/gu,'')}
+  }
+  if(p.visuals===0&&s.kind==='metric'&&/^\d+\s*(?:\p{L}{1,20})?$/u.test(trim(s.metric)))return {count:true}
+}
+function relatedSteps(a,b,left,right){
+  if(!a||!b||left.cite&&right.cite&&trim(left.cite)!==trim(right.cite))return false
+  if(a.eq&&b.eq){
+    const lhs=a.eq.split(/[=≈]/u)[0],[next,...tail]=b.eq.split(/[=≈]/u),rhs=tail.join('=')
+    if(a.eq===b.eq||!lhs||!rhs||lhs===a.eq)return false
+    if(lhs.length>1&&(rhs.includes(lhs)||lhs!==next&&next.includes(lhs)))return true
+    return (lhs.match(/\p{L}_\{[\p{L}\d]+\}/gu)||[]).some(v=>rhs.includes(v))
+  }
+  if(!a.count)return false
+  const terms=v=>[v.title,v.metricLabel,v.metric].join(' ').toLowerCase().match(/[a-z]{5,}|\p{Script=Han}{2,}/gu)||[]
+  const next=new Set(terms(right))
+  return terms(left).some(t=>next.has(t)&&!/^(?:total|count|number|results?|sample|model|group|value|数据|数量|总数)$/u.test(t))
+}
+function manuscriptCues(pages,slides,plans,report,findings,sameTask){
+  const stop=slides.findIndex(s=>s.kind==='closing')
+  const end=stop>0?stop:pages.length-1
+  const inner=pages.slice(1,end).filter(p=>p.view!=='封面')
+  const side=[],sentences=new Map()
+  let previous
+  for(const p of inner){
+    const k=p.page-1,s=slides[k],plan=plans[k]
+    const columns=plan&&sideReading(plan.nodes)
+    if(columns)side.push(p)
+    if(columns?.detached)report(p,p,'detached-readings','图旁的读数','图旁两处短读数相距较远，字号和颜色相近。','听众可能看不出它们对应图中哪一处，或哪一个是新结果。','试把读数标回目标处。讲精度变化时可共用一条数轴，保留真正并列的结果。','P3','art')
+    if(plan)for(const phrase of dataSentences(plan))sentences.set(phrase,p)
+    const step=shortStep(p,s,plan)
+    if(pages[k-1].view!=='封面'&&relatedSteps(previous,step,slides[k-1],s)&&pages[k-1].key!==p.key)
+      report(pages[k-1],p,'split-step','相邻步骤','连续两页各展示一个简短读数或等式，涉及同一对象。','读者可能要来回翻页才能把步骤连在一起。','先试把读数、推导和它解释的变化放在同一视野。若有独立证据或需要停下来提问，可继续分讲。','P3')
+    previous=step
+  }
+  if(side.length>=3&&side.length>inner.length/2&&!side.every(p=>sameTask(side[0],p))){
+    const list=side.map(p=>p.page).join('、')
+    report(side[0],side.at(-1),'side-concentration','整稿的图文关系','全稿 '+inner.length+' 张内页中有 '+side.length+' 张把图表和侧文分栏（第 '+list+' 页）。','不同论点可能都被读成图旁的并列摘要。','保留需要连续比较的页面。选一张转折页，试把解释就地标在图上，或用全宽图、上下连读呈现前后关系。','P3','art')
+  }
+  if(!plans[end]||!inner.length||findings.some(f=>f.code==='repeat-page'&&f.end>=end))return
+  const echo=dataSentences(plans[end]).find(t=>sentences.has(t))
+  if(echo)report(pages[end],pages[end],'closing-data-echo','收尾的答案','与第 '+sentences.get(echo).page+' 页重复了「'+echo.slice(0,68)+'」。','听众可能只记住一次测量，漏掉它回答的问题。','整合本次证据能支持的核心发现。若特意回扣同一个数值，可保留数字并说明其意义。','P3')
+}
 function editorialCues(s,p,plan,report){
   if(!plan)return
   const data=['chart','table','metric','compare'].includes(s.kind)||plan.nodes.some(v=>['chart','interval','table'].includes(v.type))
@@ -81,6 +141,8 @@ function editorialCues(s,p,plan,report){
   if(s.kind!=='cover'&&data&&(/[?？]$/u.test(title)||generic.test(title))){
     report(p,p,'title-claim','标题与结果','「'+p.title.slice(0,60)+'」下方已有对照数据。','只读标题时可能漏掉结果。','研究或决策页写清谁和谁相比、结果如何。原题、引语和需要现场作答的练习可以保留。')
   }
+  if(s.kind!=='cover'&&(data||p.visuals)&&captionOnly.test(title))
+    report(p,p,'title-description','图表页的标题','「'+title+'」只交代图形或趋势。','读者仍需猜测变量和变化的含义。','用可核对的对象、条件和结果改写。读图练习、引语和原图题名可以保留。','P3')
   if(headingPeriod(s.title))report(p,p,'heading-stop','英文题名','英文题名以句号收尾。','读起来可能像一段讲稿。','自拟标题试省去句末句号，讲清一个意思。保留缩写、原题和引语。','P3')
   const token=text.find(v=>v.name!=='Title'&&(badge.test(labelText(v.raw))||sticker.test(trim(v.raw))))
   if(token)report(p,p,'ornament','短标签','有独立的「'+trim(token.raw).slice(0,28)+'」。','额外的视觉落点可能争夺注意力。','遮住后仍能理解就删去。保留有用途的导航、图例和被讨论的符号。','P3')
@@ -109,17 +171,20 @@ function streak(rows,compare,min,act){
    i=j
  }
 }
-export function sequenceReview(slides,plans){
+export function sequenceReview(slides,plans,brief){
+ const sameTask=sharedReading(brief)
  const images=new Map()
  const imageId=v=>{if(!images.has(v))images.set(v,images.size);return images.get(v)}
  const pages=slides.map((s,i)=>summarize(s,plans[i],i,imageId)),findings=[]
- const report=(a,b,code,where,observed,impact,fix,priority='P2')=>{
+ const report=(a,b,code,where,observed,impact,fix,priority='P2',track)=>{
     const section=a.page===b.page?'第 '+a.page+' 页':'第 '+a.page+'–'+b.page+' 页'
-    findings.push({page:a.page,end:b.page,priority,code,source:'整稿连读',where,evidence:section+'，'+observed,impact,fix})
+    findings.push({page:a.page,end:b.page,priority,code,...(track?{track}:{}),source:'整稿连读',where,evidence:section+'，'+observed,impact,fix})
  }
  streak(pages,(a,b)=>!!a.key&&a.key===b.key,2,(a,b)=>report(a,b,'repeat-page','信息推进','可见文案与主要素材相同。','连看时可能误以为没有翻页。','对照讲稿和强调位置。若没有演示变化或刻意回扣，合并重复页。'))
+ continuity(pages,slides,plans,brief,report)
  streak(pages,(a,b)=>a.view===b.view&&!['封面','未排出'].includes(a.view),3,(a,b)=>{
-   if(findings.some(f=>f.code==='repeat-page'&&f.page===a.page&&f.end===b.page))return
+   if(findings.some(f=>['repeat-page','table-thread','derivation-thread'].includes(f.code)&&f.page<=a.page&&f.end>=b.page))return
+   if(pages.slice(a.page-1,b.page).every(p=>sameTask(a,p)))return
    const label=a.view
    const choice=label==='图表与侧文'?'若有一页是讲步骤，试把动作贴到图上。若展示变化，考虑保持同一轴和位置。':
      ['整段文字','双栏文字','短题','分层文字','分行讲解'].includes(label)?'连读标题，合并对同一问题的回答。讲操作可换成实际例子，保留需要逐步揭示的画面。':
@@ -137,8 +202,9 @@ export function sequenceReview(slides,plans){
    if(k>0&&k+1<pages.length&&p.bodyUnits>102&&pages[k-1].small&&pages[k+1].small)
      report(p,p,'pace','前后页密度','这页解释集中，紧邻两页文字很少。','可能把连续内容挤在一处。','先判断邻页是否有意停顿，再考虑把条件前移或让结果占下页。不要配无关图片。','P3')
  }
+ manuscriptCues(pages,slides,plans,report,findings,sameTask)
  const subjects=subjectIndex(slides,plans)
- findings.push(...reuseNotes(subjects))
+ findings.push(...reuseNotes(subjects,findings))
  return {pages:pages.map(({key,small,tail,cramped,...r})=>r),findings,subjects}
 }
 export function titleList(pages){

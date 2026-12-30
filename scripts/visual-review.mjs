@@ -61,6 +61,7 @@ export async function readWall(dir,count,pptx,metrics=[],last=count){
   const copy=new Map(metrics.filter(m=>m.prose?.length).map(m=>[m.page,m.prose]))
   const figures=new Map(metrics.filter(m=>m.figure).map(m=>[m.page,m.figure]))
   const columns=new Map(metrics.filter(m=>m.rightColumn).map(m=>[m.page,m.rightColumn]))
+  const intervals=new Map(metrics.filter(m=>m.interval?.length).map(m=>[m.page,m.interval]))
   const renders=[],cards=[],frames=[]
   let total=0
   for(let i=1;i<=count;i++){
@@ -73,7 +74,7 @@ export async function readWall(dir,count,pptx,metrics=[],last=count){
     check(type==='png'?(/\.png$/i.test(file)&&raw.subarray(-8).toString('hex')==='49454e44ae426082'):(/\.jpe?g$/i.test(file)&&raw.readUInt16BE(raw.length-2)===0xffd9),'图片截断或扩展名不符 '+file)
     check(w>=320&&w<=8192&&Math.abs(w*9-h*16)<=16,'需要完整 16:9 放映图 '+file)
     check(!renders.length||renders[0].width===w&&renders[0].height===h,'请在同一尺寸导出整套静态稿')
-    frames.push(type==='png'?inspectInk(raw,copy.get(i),i===1?metrics.find(m=>m.page===1)?.opening:undefined,figures.get(i),columns.get(i)):null)
+    frames.push(type==='png'?inspectInk(raw,copy.get(i),i===1?metrics.find(m=>m.page===1)?.opening:undefined,figures.get(i),columns.get(i),intervals.get(i)):null)
     renders.push({page:i,file,width:w,height:h,sha256:createHash('sha256').update(raw).digest('hex')})
     const size=sizes.get(i)
     const caption=size?'<small>题名 '+size.join(' / ')+' 磅</small>':''

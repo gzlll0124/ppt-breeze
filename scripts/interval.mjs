@@ -3,6 +3,7 @@
 // The reference band is a step fill on the plot itself, never a per-dot CI.
 import {errorPositions,errorText,intervalHeaders,labelFormula} from './errors.mjs'
 import {valueFormat} from './series.mjs'
+import {portableInterval,checkIntervalFrame} from './interval-compat.mjs'
 import {interfaceText} from './voices.mjs'
 const check=(ok,msg)=>{if(!ok)throw Error('点图'+msg)}
 const xml=s=>String(s).replace(/[<>&'"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c]))
@@ -18,6 +19,7 @@ function precision(values,d){
     if(new Set(values.map(n=>nfmt(n,places))).size===values.length)return places
   throw Error('点图刻度过密，请换用更合适的单位')
 }
+const chars=s=>Array.from(s).reduce((a,b)=>a+(/[\u3000-\u9fff\uff00-\uffef]/.test(b)?1:.55),0)
 function geometry(v,t={}){
   const {chart:c,w,h}=v
   check(c&&Array.isArray(c.values)&&Array.isArray(c.categories)&&c.values.length===c.categories.length&&c.values.length>=2,'需要配对的数值和类目')
@@ -28,7 +30,6 @@ function geometry(v,t={}){
   const bandDigits=band?precision(band,d):d
   const label=band?c.bandLabel||(t.language==='en'?'Reference range ':'灰带范围 ')+nfmt(band[0],bandDigits)+unit+' – '+nfmt(band[1],bandDigits)+unit:''
   const hi=new Set(c.highlights||[])
-  const chars=s=>Array.from(s).reduce((a,b)=>a+(/[\u3000-\u9fff\uff00-\uffef]/.test(b)?1:.55),0)
   const steps=c.steps??3
   check(Number.isInteger(steps)&&steps>0&&steps<=10,'刻度数应在 1 至 10 之间')
   const ticks=Array.from({length:steps+1},(_,i)=>min+(max-min)*i/steps)
@@ -45,7 +46,24 @@ function geometry(v,t={}){
   const fraction=x=>(x-min)/(max-min)
   const positions=c.errors?errorPositions(c,bw,bh,w,chars):undefined
   const side=positions?positions.map(p=>p.pos):c.values.map(y=>(1-fraction(y))*bw<chars(nfmt(y,d)+unit)*23+28?'l':'r')
-  return {c,n,d,unit,label,hi,steps,tickDigits,split,colors,bw,bh,left,right,top,bottom,fraction,side,positions}
+  return {c,n,d,unit,label,hi,steps,tickDigits,split,colors,bw,bh,left,right,top,bottom,fraction,side,positions,headW,errorW:chars(c.errorLabel||'')*22}
+}
+// One set of coordinates for the chart, printable fallback and projection review.
+function rows(v,g){
+  const {c,hi,d,unit,left:room,bw,bh,top,n,side,positions,fraction}=g
+  const x0=v.x+room,x1=x0+bw,step=bh/n
+  return c.values.map((value,i)=>{
+    const x=x0+fraction(value)*bw,y=v.y+top+(i+.5)*step,strong=hi.has(i)
+    const err=c.errors?.[i]||0,half=err*bw/(c.max-c.min)
+    const rad=(c.errors?(strong?10:8):(strong?14:12))*2/3
+    const label=positions?.[i].label??nfmt(value,d)+unit
+    const dx=(positions?.[i].dx||0)*v.w
+    return {i,x,y,x0,x1,left:x-half,right:x+half,rad,err,value,side:side[i],dx,
+      width:chars(label)*24+17,room,step,label,strong}
+  })
+}
+export function intervalProbes(v,t){
+  return rows(v,geometry(v,t))
 }
 export function intervalReadings(v,t){
   const {c,label,positions}=geometry(v,t)
@@ -213,11 +231,15 @@ export async function patchInterval(zip,slideNumber,v,t,JSZip){
   }
   zip.file(bookName,await book.generateAsync({type:'uint8array',compression:'DEFLATE'}))
   zip.file(path,chartPart(v,t,rid))
+  if(!v.legacyIntervalFrame&&c.intervalMode!=='native'){
+    const key='ppt/slides/slide'+slideNumber+'.xml',g=geometry(v,t)
+    zip.file(key,portableInterval(await part(zip,key),v,t,g,rows(v,g)))
+  }
 }
 
 const decode=s=>s.replace(/&(amp|lt|gt|quot|apos|#39);/g,(_,k)=>({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",'#39':"'"}[k]))
-export async function verifyInterval(zip,slideNumber,v,JSZip,t={}){
-  const {current:chart,bookName}=await resources(zip,slideNumber)
+export async function verifyInterval(zip,slideNumber,v,JSZip,t={},frames=new Set()){
+  const {current:chart,bookName,rid}=await resources(zip,slideNumber)
   const g=geometry(v,t),{n,c,hi,label}=g
   const series=[...chart.matchAll(/<c:ser>([\s\S]*?)<\/c:ser>/g)].map(m=>m[1])
   check(series.length===2&&chart.includes('<c:scatterStyle val="marker"/>'),'必须为无连线的横向散点图')
@@ -299,6 +321,15 @@ export async function verifyInterval(zip,slideNumber,v,JSZip,t={}){
   if(c.band)check(cells.get('E2')===c.band[0]&&cells.get('F2')===c.band[1],'工作簿参考带不一致')
   else check(!cells.has('E2')&&!cells.has('F2'),'工作簿出现额外的参考带')
   if(v.cite)check(cells.get('A'+(n+3))?.includes(v.cite),'工作簿缺少来源')
+  check(chart===chartPart(v,t,rid),'标记、图内位置或坐标与源数据不一致')
+  const slide=await part(zip,'ppt/slides/slide'+slideNumber+'.xml')
+  const mode=checkIntervalFrame(slide,v,t,g,rows(v,g))
+  if(c.intervalMode==='native')check(mode==='legacy','应保留原生点图')
+  else{
+    if(c.intervalMode==='portable')check(mode==='portable','缺少指定的兼容图形')
+    frames.add(mode)
+    check(frames.size===1,'不能混用两种区间图导出方式')
+  }
   return bookName
 }
 

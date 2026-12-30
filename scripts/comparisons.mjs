@@ -4,6 +4,67 @@ import {isRateUnit,seriesNumber,seriesPoint} from './series.mjs'
 const assert=(v,m)=>{if(!v)throw Error(m)}
 const ref=/^(?:cell\.[0-7]\.[0-5]|point\.(?:[0-3]\.)?[0-9]|part\.\d{1,3})$/
 const percentUnit=v=>['个百分点','pp','percentage point','percentage points'].includes(v)
+// A separate, read-only index for the editorial pass. Two numbers in the
+// same paragraph are not a pair. Keep direction, signs and complete units.
+const quantity=String.raw`([+-]?\d+(?:\.\d+)?)(?:\s*(%|‰|[A-Za-zμµ]{1,8}(?:\/[A-Za-z]{1,3})?|个百分点|毫秒|分钟|小时|秒|天|次|人|件|元|倍))?`
+const scalar=new RegExp('^'+quantity+'$','u')
+const transition=String.raw`(?:→|->|⇒|(?:升|增|降|减|提高|提升|下降|降低|增长)?[至到]|\b[Tt][Oo]\b)`
+const interval=new RegExp(String.raw`(?<![\w%+±<>≤≥/.-]|\d,)`+quantity+'\\s*'+transition+'\\s*'+quantity+
+  String.raw`(?![\w%‰⁰-⁹²³]|[.,]\d|\s*[±/^]|·[A-Za-zμµ])`,'gu')
+const cleanReading=t=>String(t??'').replace(/％/g,'%').replace(/−/g,'-').trim()
+const decimalKey=v=>v.includes('.')?v.replace(/0+$/u,'').replace(/\.$/u,''):v
+export function pairedReadings(s,copy){
+  const out=[]
+  function add(field,a,b,left='',right='',context={}){
+    if(left!==right||!left&&(!a.includes('.')||!b.includes('.')))return
+    const x=decimalKey(a),y=decimalKey(b)
+    if(x===y)return
+    out.push({field,key:x+'→'+y,unit:left,...context})
+  }
+  for(const [field,content] of copy){
+    for(const clause of cleanReading(content).split(/[。！？；;]|(?<=[.!?])\s+/u)){
+      for(const [text,a,left,b,right] of clause.matchAll(interval)){
+        if(!left&&right&&/^(?:in|on|to|for|from|under|after|before|by|at|with|and|or|of|as|than|while|is|was)$/iu.test(right))continue
+        add(field,a,b,left||right,right,{clause:clause.replace(text,''),text})
+      }
+    }
+  }
+  const rows=Array.isArray(s.rows)?s.rows:[]
+  const columnUnit=j=>cleanReading(rows[0]?.[j]).match(/[（(]([^（）()]+)[）)]$/u)?.[1]?.trim()||''
+  const group=(i,j,k,declared='',end=i)=>{
+    const a=cleanReading(rows[i]?.[j]).match(scalar),b=cleanReading(rows[end]?.[k]).match(scalar)
+    if(!a||!b)return
+    const u=a[2]||columnUnit(j)||declared,v=b[2]||columnUnit(k)||declared
+    if([a[2],b[2],columnUnit(j),columnUnit(k),declared].some(t=>t&&t!==u))return
+    const vertical=i!==end
+    const labels=vertical?[rows[i][0],rows[end][0]]:[rows[0]?.[j],rows[0]?.[k]]
+    add('rows.'+i+'.'+j+' / rows.'+end+'.'+k,a[1],b[1],u,v,
+      {row:i,vertical,labels,text:a[0]+' → '+b[0]})
+  }
+  for(const [i,row] of rows.entries())if(i&&Array.isArray(row)){
+    for(let j=0;j+1<row.length;j++)group(i,j,j+1)
+  }
+  // Transposed recap tables must also match the two original labels.
+  if(rows.length===3&&Array.isArray(rows[0]))for(let j=1;j<rows[0].length;j++)group(1,j,j,'',2)
+  // Non-adjacent or reordered columns need an explicit binding.
+  for(const q of Array.isArray(s.comparisons)?s.comparisons:[]){
+    const a=/^cell\.(\d+)\.(\d+)$/u.exec(q?.from),b=/^cell\.(\d+)\.(\d+)$/u.exec(q?.to)
+    if(a&&b&&a[1]===b[1]&&+a[1]>0&&typeof q.unit==='string')group(+a[1],+a[2],+b[2],percentUnit(q.unit)?'%':q.unit)
+  }
+  // Only two visibly labelled points of a named series. Never connect the
+  // last value of one series to the first value of another.
+  const chart=s.chart
+  if(Array.isArray(chart?.series))chart.series.forEach((series,i)=>{
+    if(!Array.isArray(series?.labelsAt)||series.labelsAt.length!==2)return
+    const [j,k]=series.labelsAt.slice().sort((a,b)=>a-b)
+    const endpoints=[series.values?.[j],series.values?.[k]]
+    if(!endpoints.every(Number.isFinite))return
+    const unit=chart.unit??'',d=chart.digits
+    const [a,b]=endpoints.map(v=>Number.isInteger(d)&&d>=0&&d<=4?seriesNumber(v,d):String(v))
+    add('chart.series.'+i,a,b,unit,unit,{series:series.name,text:a+unit+' → '+b+unit})
+  })
+  return out
+}
 // Never accept just the numerator, even for unsupported notation (e.g. m/s²).
 const continuesUnit=tail=>/^[%％‰/／∕⁄·⋅^⁰¹²³⁴-⁹⁺⁻]/u.test(tail)
 function checkUnitLabel(text,suffix,checkSimple){

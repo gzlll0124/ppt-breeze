@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import lib from '../vendor/office.cjs'
-import {parseEquation} from '../scripts/equations.mjs'
+import {parseEquation,planEquation,equationSVG} from '../scripts/equations.mjs'
+import {mathFrame,equationShape} from '../scripts/equation-office.mjs'
 import {normalize} from '../scripts/model.mjs'
 import {compileStory} from '../scripts/editor.mjs'
 import {previewDocument,review} from '../scripts/preview.mjs'
@@ -41,6 +42,76 @@ test('解析封闭语法，保留下标、分式、运算顺序和字形',()=>{
   const d=normalize(fixture())
   assert.deepEqual(normalize(d),d)
   assert.equal(d.slides[0].parts[1].expr,ratio)
+})
+
+test('函数和多字母正体上下标在原生数学和预览中一致，普通相邻变量的语义保持不变',async()=>{
+  const expr='\\ln F_L(t)=\\ln F_0+t\\ln(1-2\\epsilon)'
+  const d=fixture({expr,size:21})
+  for(const e of ['\\log_2(x)+\\exp(-t)','P_{\\mathrm{err}}^{\\mathrm{fit}}=R_\\star','P_\\mathrm{err}=\\frac{x}{y}'])
+    d.slides.push(fixture({expr:e,size:25}).slides[0])
+  const data=await bytes(d),z=await JSZip.loadAsync(data),html=previewDocument(d)
+  assert.equal((await verify(data,d,JSZip)).nativeEquations,4)
+  const plain=parseEquation('ln(x)').items.slice(0,2)
+  assert.deepEqual(plain.map(n=>[n.value,n.italic]),[['l',true],['n',true]])
+  assert.deepEqual(parseEquation('R_⋆'),parseEquation('R_\\star'))
+  for(const [page,word] of [[1,'ln'],[2,'exp'],[2,'log'],[3,'err'],[3,'fit'],[3,'⋆'],[4,'err']]){
+    const xml=await slide(z,page)
+    const run=xml.match(/<m:r>.*?<\/m:r>/g).find(v=>v.includes('<m:t>'+word+'</m:t>'))
+    assert.match(run,/<m:sty m:val="p"/)
+    assert.ok(html.includes('<mi mathvariant="normal">'+word+'</mi>'))
+  }
+  assert.match(await slide(z,1),/<m:t>\u2009<\/m:t>/)
+  assert.match(html,/<mi mathvariant="normal">ln<\/mi><mspace width="0.167em"\/><msub>/)
+  assert.match(html,/<msub><mi mathvariant="normal">log<\/mi><mn>2<\/mn>/)
+  assert.match(html,/<msubsup><mi>P<\/mi><mi mathvariant="normal">err<\/mi><mi mathvariant="normal">fit<\/mi>/)
+  assert.match(html,/aria-label="ln F_\{L\}\(t\)=ln F_\{0\}\+t ln\(1−2ε\)"/)
+  assert.match(previewDocument(fixture({expr:'20^{+15}_{-6}\\mathrm{d}'})),/<\/msubsup><mspace width="0.167em"\/><mi mathvariant="normal">d<\/mi>/)
+})
+
+test('正体命令只允许受限字母，函数后缺项、伪造旧标记、注入与宏均拒绝',()=>{
+  for(const expr of ['\\ln','x+\\log','\\log_2','\\exp(-t)+\\ln=2','\\ln()','(\\exp)','\\lnx',
+    '\\mathrm','\\mathrm{}','\\mathrm{a b}','\\mathrm{a1}','\\mathrm{a_b}','\\mathrm{a^b}',
+    '\\mathrm{'+('a'.repeat(25))+'}','\\mathrm{\\frac{x}{y}}','\\mathrm{a\u200bb}','\\mathrm{a}{b}',
+    '\\mathrm{<m:t/>}','\\mathrm{a"&b}','\\mathrm{χ}','\\text{err}','\\operatorname{log}(x)','R_★',
+    '('.repeat(8)+'\\mathrm{x}'+')'.repeat(8)])
+    assert.throws(()=>normalize(fixture({expr})),/公式/,expr)
+  assert.throws(()=>normalize(fixture({legacyEquationFrame:true})),/公式/)
+})
+
+test('预留区不随实际数学框缩小，左中右和垂直中点准确，稀疏区域不改变形状与字号',()=>{
+  const shape=(expr,rect,align='center',size=28)=>planEquation({expr,rect,size,align},'222222',0)
+  const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' vs '+b)
+  for(const expr of ['20^{+15}_{-6}\\mathrm{d}','18.767^{+0.004}_{-0.003}\\mathrm{d}',
+    '\\ln F_L(t)\\approx\\ln F_0-2\\epsilon t','1/\\Lambda_{3/5}=\\epsilon_5/\\epsilon_3',
+    '\\delta\\approx(\\frac{R_p}{R_\\star})^2','1.7\\times10^{-6}','P_{\\mathrm{err}}']){
+    const reference=mathFrame(shape(expr,[12,7,802,216]))
+    for(const [align,a] of [['left',0],['center',.5],['right',1]]){
+      const rect=[64,120,1148,460],v=shape(expr,rect,align),box=mathFrame(v)
+      assert.deepEqual([v.x,v.y,v.w,v.h],rect)
+      near(box.w,reference.w);near(box.h,reference.h)
+      near(box.x+a*box.w,v.x+a*v.w);near(box.y+.5*box.h,v.y+.5*v.h)
+      assert.ok(box.w<v.w&&box.h<v.h)
+      const xml=equationShape(v,3)
+      const m=xml.match(/<a:off x="(\d+)" y="(\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"\/>/)
+      for(const [i,px] of [box.x,box.y,box.w,box.h].entries())assert.ok(Math.abs(px*9525-Number(m[i+1]))<=1)
+      assert.match(xml,/sz="2100"/)
+      assert.match(equationSVG(v),/x="64" y="120" width="1148" height="460"/)
+    }
+  }
+  const aspect=v=>{const b=mathFrame(v);return b.w/b.h}
+  assert.ok(aspect(shape('\\frac{a}{b}',[64,120,450,210]))<aspect(shape('a/b',[64,120,450,210])))
+  const height=expr=>mathFrame(shape(expr,[64,120,750,225])).h
+  assert.ok(height('x^{+a}_{-b}')>height('x^{+a}'))
+  assert.ok(height('(a+b)^t')>height('x^t'))
+  assert.ok(height('\\frac{x_1}{y_2}')>height('\\frac{x}{y}'))
+  assert.equal(height('1.7\\times10^{-6}'),height('1.6\\times10^{-7}'))
+  // Older valid slots sometimes have room for the glyph but not the extra
+  // padding. Never change point size, or start refusing these documents.
+  const compact=shape('x',[30.5,50.5,31,48],'right',40)
+  near(aspect(compact),aspect(shape('x',[30,50,500,220],'right',40)))
+  assert.ok(mathFrame(compact).w<=31)
+  assert.match(equationShape(compact,1),/sz="3000"/)
+  assert.throws(()=>shape('x',[30,50,30,48],'right',40),/公式放不下/)
 })
 
 test('拒绝原始 XML、外部命令、不完整标记、过深嵌套与未知字段',()=>{
@@ -163,4 +234,63 @@ test('公开样例含双标和数值分式，点击整式，分步版和预演�
   p.effect='focus'
   p.animation_beats=[{cue:'观察分母。'},{cue:'关注整个算式。',highlight:['ratio']}]
   assert.throws(()=>prepareBeats(d,beats),/聚焦/)
+})
+
+// Recreate the exact pre-tightening transforms independently of mathFrame.
+async function reserveFrames(data,d,{guide,onlyPage,boxOnly=false}={}){
+  const z=await JSZip.loadAsync(data)
+  for(const file of z.file(/^ppt\/slides\/slide\d+\.xml$/)){
+    const slide=Number(file.name.match(/slide(\d+)\.xml$/)[1])
+    const page=guide?guide[slide-1].page:slide
+    if(onlyPage&&page!==onlyPage)continue
+    const xml=await file.async('string')
+    z.file(file.name,xml.replace(/<p:sp>[\s\S]*?<\/p:sp>/g,sp=>{
+      if(!sp.includes('<a14:m '))return sp
+      const n=Number(sp.match(/name="Equation (\d+)"/)[1])
+      const [x,y,w,h]=d.slides[page-1].parts[n-1].rect.map(v=>Math.round(9525*v))
+      const pos='<a:xfrm><a:off x="'+x+'" y="'+y+'"/><a:ext cx="'+w+'" cy="'+h+'"/></a:xfrm>'
+      const old=sp.replace(/<a:xfrm>.*?<\/a:xfrm>/,pos)
+      return boxOnly?old:old.replace(' vert="horz"','')
+    }))
+  }
+  return z.generateAsync({type:'uint8array'})
+}
+
+test('只接受整套准确的旧版公式框，拒绝新版回填大框、跨页混用、替换分步文件和旧版不支持的语法',async()=>{
+  const d=compileStory(example('story')),score=example('beats')
+  const current=await bytes(d)
+  assert.equal((await verify(current,d,JSZip)).legacyEquationFrames,undefined)
+  assert.equal((await verify(await reserveFrames(current,d),d,JSZip)).legacyEquationFrames,true)
+  for(const opt of [{onlyPage:2},{boxOnly:true}]){
+    const changed=await reserveFrames(current,d,opt)
+    await assert.rejects(verify(changed,d,JSZip),/原生公式/)
+  }
+  for(const expr of ['\\ln(x)','P_{\\mathrm{err}}','R_\\star']){
+    const next=fixture({expr}),bad=await reserveFrames(await bytes(next),next)
+    await assert.rejects(verify(bad,next,JSZip),/原生公式/)
+  }
+  const now=await makePresentation(d,score,PptxGenJS,JSZip)
+  const old={pptx:await reserveFrames(now.pptx,d),
+    steps:await reserveFrames(now.steps,d,{guide:now.report.guide}),html:now.html}
+  const validate=files=>checkPresentation(d,score,files,PptxGenJS,JSZip)
+  assert.ok((await validate(old)).verified)
+  await assert.rejects(validate({...now,steps:old.steps}),/兼容分步版/)
+  await assert.rejects(validate({...old,steps:now.steps}),/不符/)
+  await assert.rejects(validate({...old,html:old.html+'x'}),/不符/)
+})
+
+test('同一放映包可同时沿用旧公式框和旧换行，但不能换入自动换行预演',async()=>{
+  const d=compileStory(example('story')),score=example('beats')
+  const p=d.slides[0].parts[1]
+  Object.assign(p,{text:'The distance from the target is measured in centimetres. Measure first along the horizontal axis, then along the vertical axis.',
+    rect:[66,132,1080,114],size:27,min:24,maxLines:3})
+  const fixed=structuredClone(d)
+  fixed.slides[0].parts[1].wrap='fixed'
+  const old=await makePresentation(fixed,score,PptxGenJS,JSZip)
+  const auto=await makePresentation(d,score,PptxGenJS,JSZip)
+  assert.notEqual(auto.html,old.html)
+  const files={pptx:await reserveFrames(old.pptx,d),
+    steps:await reserveFrames(old.steps,d,{guide:old.report.guide}),html:old.html}
+  assert.ok((await checkPresentation(d,score,files,PptxGenJS,JSZip)).verified)
+  await assert.rejects(checkPresentation(d,score,{...files,html:auto.html},PptxGenJS,JSZip),/不符/)
 })

@@ -59,13 +59,32 @@ export async function checkPresentation(doc,score,files,PptxGenJS,JSZip){
   const pack=prepareBeats(doc,score)
   const ref=await exportPackage(pack,PptxGenJS,JSZip)
   try{await compare(ref)}catch(err){
-    // A pre-native-wrap presentation must match the complete old set.
-    // Never mix an old storyboard with a new slide or an edited step.
-    if(!pack.base.pages.some(p=>p.nodes.some(n=>n.nativeWrap)))throw err
-    const old=prepareBeats(doc,score)
-    for(const p of [...old.native.pages,...old.frames.pages])
-      for(const n of p.nodes)delete n.nativeWrap
-    try{await compare(await exportPackage(old,PptxGenJS,JSZip))}catch{throw err}
+    // Every native slide, step and storyboard must match a single full
+    // build. Legacy frame selection requires a verified native package.
+    const hasWrap=pack.base.pages.some(p=>p.nodes.some(n=>n.nativeWrap))
+    let legacy=false,oldPlot=false
+    if(ref.report.package.nativeEquations||pack.native.pages.some(p=>p.nodes.some(n=>n.type==='interval'))){
+      try{
+        const saved=await verify(files.pptx,pack.native.d,JSZip)
+        legacy=!!saved.legacyEquationFrames
+        oldPlot=!!saved.legacyIntervalFrames
+      }
+      catch{throw err}
+    }
+    const wrapModes=[]
+    if(legacy||oldPlot)wrapModes.push('current')
+    if(hasWrap)wrapModes.push('fixed')
+    let matched=false
+    for(const wrap of wrapModes){
+      const old=prepareBeats(doc,score)
+      for(const p of [...old.native.pages,...old.frames.pages])for(const n of p.nodes){
+        if(wrap==='fixed')delete n.nativeWrap
+        if(legacy&&n.type==='equation')n.legacyEquationFrame=true
+        if(oldPlot&&n.type==='interval')n.legacyIntervalFrame=true
+      }
+      try{await compare(await exportPackage(old,PptxGenJS,JSZip));matched=true;break}catch{}
+    }
+    if(!matched)throw err
   }
   return {logical:ref.report.logical,animated:ref.report.animated,clicks:ref.report.clicks,physical:ref.report.physical,verified:true}
 }

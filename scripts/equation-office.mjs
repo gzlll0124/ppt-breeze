@@ -14,7 +14,7 @@ function mathBody(v){
   const element=(tag,body)=>'<m:'+tag+'>'+body+'</m:'+tag+'>'
   function render(n){
     switch(n.kind){
-      case 'row':return n.items.map(render).join('')
+      case 'row':return n.items.map(v=>render(v)+(v.spaceAfter?render({kind:'operator',value:'\u2009'}):'')).join('')
       case 'fraction':
         return element('f',element('fPr','<m:type m:val="bar"/>'+control)+element('num',render(n.num))+element('den',render(n.den)))
       case 'fenced':
@@ -30,15 +30,82 @@ function mathBody(v){
     }
   }
   const align={left:'l',center:'ctr',right:'r'}[v.align]
-  return '<p:txBody><a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"><a:noAutofit/></a:bodyPr>'+
+  // Older formula frames left the text direction implicit. Preserve their
+  // exact body only for whole-file checks of pre-natural-frame exports.
+  const direction=v.legacyEquationFrame?'':' vert="horz"'
+  return '<p:txBody><a:bodyPr wrap="none"'+direction+' lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"><a:noAutofit/></a:bodyPr>'+
     '<a:lstStyle/><a:p><a:pPr algn="'+align+'"><a:buNone/></a:pPr>'+
     '<a14:m xmlns:a14="'+ns14+'"><m:oMathPara xmlns:m="'+nsMath+'">'+
     '<m:oMathParaPr><m:jc m:val="'+v.align+'"/></m:oMathParaPr><m:oMath>'+render(v.tree)+
     '</m:oMath></m:oMathPara></a14:m></a:p></p:txBody>'
 }
+// Frame estimates are in em. Only the renderer knows the exact glyph metrics.
+// Use script sizes, unary signs and the shape of a fraction rather than the
+// length of its linear transcription. A/B and a stacked fraction differ.
+const advances=new Map([
+  ['ι',.27],['ilΙ',.34],['jtIJ',.405],['cerszεζτ',.49],['⋆',.52],
+  ['bfhnopqvxyγδηνξορχκυμLSΓΖΡΣΞΧΕ',.565],['adgkuαβθπσϑΑΒΔΛΤΥ',.62],
+  ['ABCEFGPRTVXYZΚΘΟΠΝΗΩ',.66],['DHKNOQUφϕψ',.73],['wωΦΨΜ',.77],['mM∞',.85],['W',.97]
+].flatMap(([letters,w])=>[...letters].map(c=>[c,w])))
+// Approximate Cambria Math upright advances, including narrow i/l and wide m.
+export function romanWidth(text){
+  let w=0
+  for(const c of text)w+=/[ilj]/u.test(c) ? .275 : /[ftIJ]/u.test(c) ? .32 : /[crsz]/u.test(c) ? .43 :
+    /[aegvxy]/u.test(c) ? .49 : /[mwMW]/u.test(c) ? .83 : /[A-Z]/u.test(c) ? .625 : .55
+  return w
+}
+function naturalSize(n,script=false,unary=false){
+  if(!n)return {w:0,h:0}
+  switch(n.kind){
+    case 'row':{
+      const terms=n.items.map((v,i)=>naturalSize(v,script,i===0||n.items[i-1].kind==='operator'))
+      return {w:terms.reduce((s,v,i)=>s+v.w+(n.items[i].spaceAfter ? .167 : 0),0),h:Math.max(...terms.map(v=>v.h))}
+    }
+    case 'fraction':{
+      const top=naturalSize(n.num),bottom=naturalSize(n.den)
+      const extra=v=>v.kind==='script'?(v.sub&&v.sup ? .26 : .195):
+        v.kind==='row'?Math.max(0,...v.items.map(extra)):0
+      return {w:Math.max(top.w,bottom.w)+.045,h:top.h+bottom.h-.155+extra(n.num)+extra(n.den)}
+    }
+    case 'script':{
+      const base=naturalSize(n.base,script),high=naturalSize(n.sup,true),low=naturalSize(n.sub,true)
+      const tail=n.sub&&(n.sub.kind==='script'||/[gjpqyβμρφψ]/u.test(n.sub.value||'')||
+        n.sub.items?.some(v=>v.value==='/'||/[gjpqyβμρφψ]/u.test(v.value||'')))
+      // A power on parentheses sits higher than a power on a digit.
+      // Separate upper and lower bounds need space on both sides of the baseline.
+      const h=Math.max(0,high.h-1.2,low.h-1.2)*.67
+      const lift=!n.sup ? 0 : base.h>1.29 ? .21 : n.base.kind==='fenced' ? .15 : n.sub ? 0 : .045
+      return {w:base.w+.7*Math.max(high.w,low.w)+(n.sub?.kind==='letter' ? .06 : .093),
+        h:base.h+h+(n.sub&&n.sup ? .18 : tail ? .097 : 0)+lift}
+    }
+    case 'fenced':{
+      const body=naturalSize(n.body,script)
+      const nested=n.body.items.some(i=>i.kind==='fenced')
+      return {w:body.w+.83*Math.sqrt(body.h/1.2),h:body.h+(body.h>=1.29 ? .11 : nested ? .153 : 0)}
+    }
+    case 'number':return {w:n.value.length*.556-(n.value.includes('.') ? .35 : 0),h:1.2}
+    case 'operator':return {w:n.value===',' ? .21 : n.value==='/' ? .49 : n.value==='·' ? .73 :
+      (unary||script)&&/^[+−±]$/u.test(n.value) ? .755 : /^[=≈≠≤≥→]$/u.test(n.value) ? 1.3 : 1.19,h:1.2}
+    case 'letter':return {w:n.roman?romanWidth(n.value):(advances.get(n.value)??.60),h:1.2}
+    default:throw Error('公式结构不受支持')
+  }
+}
+export function mathFrame(v){
+  const size=naturalSize(v.tree)
+  size.w+=.238
+  // planEquation already checks the reserved area. Fit the padded frame
+  // with a single ratio, including tight legacy slots; do not resize type.
+  const k=Math.min(1.04,v.w/(size.w*v.fs),v.h/(size.h*v.fs))
+  const w=size.w*k*v.fs,h=size.h*k*v.fs
+  return {x:v.x+(v.w-w)*({left:0,center:.5,right:1}[v.align]),y:v.y+(v.h-h)/2,w,h}
+}
 export function equationShape(v,id=0){
+  const box=v.legacyEquationFrame?v:mathFrame(v)
+  const x=emu(box.x),y=emu(box.y)
+  const w=v.legacyEquationFrame?emu(box.w):Math.min(emu(box.w),emu(v.x+v.w)-x)
+  const h=v.legacyEquationFrame?emu(box.h):Math.min(emu(box.h),emu(v.y+v.h)-y)
   return '<p:sp><p:nvSpPr><p:cNvPr id="'+id+'" name="'+v.name+'" descr="'+esc(v.raw)+'"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>'+
-    '<p:spPr><a:xfrm><a:off x="'+emu(v.x)+'" y="'+emu(v.y)+'"/><a:ext cx="'+emu(v.w)+'" cy="'+emu(v.h)+'"/></a:xfrm>'+
+    '<p:spPr><a:xfrm><a:off x="'+x+'" y="'+y+'"/><a:ext cx="'+w+'" cy="'+h+'"/></a:xfrm>'+
     '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></p:spPr>'+mathBody(v)+'</p:sp>'
 }
 export function installEquations(xml,page){

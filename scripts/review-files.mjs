@@ -67,7 +67,7 @@ export async function preparePolish(d,flags){
   const result=polish(d,selected,before?.preserve??[],before?.brief??undefined)
   // Re-evaluate current closing evidence once. Older reports without the
   // brief can only carry their original findings forward for human review.
-  const manual=before?.findings?.filter(f=>measuredText.has(f.code)||['human','file','route','page-transition','text-limit','figure-profile'].includes(f.code)||
+  const manual=before?.findings?.filter(f=>measuredText.has(f.code)||['human','file','route','page-transition','text-limit','figure-profile','interval-ink'].includes(f.code)||
     (!before.brief?.closing&&['closing-axis','closing-anchor'].includes(f.code)))||[]
   const data={input:fingerprint(d),output:fingerprint(result.doc),selected,applied:result.applied,skipped:result.skipped,
     remaining:[...manual,...result.after.findings],preserve:before?.preserve||[],brief:before?.brief,pages:d.slides.length}

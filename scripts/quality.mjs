@@ -1,5 +1,8 @@
 import {reviewTurns} from './page-turns.mjs'
+import {figureScopeReview} from './figure-evidence.mjs'
+import {inPageReview} from './in-page-review.mjs'
 import {readingBox,coverPair,figureBox,rightColumn} from './ink.mjs'
+import {intervalMetrics} from './interval-ink.mjs'
 import {runningText} from './prose.mjs'
 // Review is read-only. Repair is intentionally narrow: no inferred data,
 // re-authored claims, replaced artwork, or deck-wide restyling.
@@ -64,7 +67,7 @@ export function critique(input,firstLook=[],spec=undefined){
   const d=normalize(input),t=colors(d)
   const comments=manual(firstLook,d.slides.length),metrics=[],rendered=[]
   const findings=comments.filter(c=>c.action!=='keep'),preserve=comments.filter(c=>c.action==='keep')
-  for(const f of layerPass(d).findings)findings.push({page:f.page,priority:f.block?'P0':'P2',source:'内容分层',code:f.code,where:f.field,evidence:f.text,impact:['anchor','scope'].includes(f.code)?'容易把两个不同的比较读成同一个结论。':'会分散对主要发现的注意力。',fix:f.fix})
+  for(const f of layerPass(d).findings)findings.push({page:f.page,priority:f.block?'P0':(f.priority??'P2'),source:'内容分层',code:f.code,where:f.field,evidence:f.text,impact:f.impact??(['anchor','scope'].includes(f.code)?'容易把两个不同的比较读成同一个结论。':'会分散对主要发现的注意力。'),fix:f.fix})
   for(const [i,s] of d.slides.entries()){
     const report=(priority,code,where,evidence,impact,fix,auto=false)=>findings.push({page:i+1,priority,code,where,evidence,impact,fix,auto,source:'结构检查'})
     const facts=comparisonProblems(s)
@@ -167,6 +170,7 @@ export function critique(input,firstLook=[],spec=undefined){
       .map(readingBox)
     const opening=i===0&&['cover','spread'].includes(s.kind)?coverPair(plan.nodes):undefined
     const figure=figureBox(s,plan.nodes)
+    const interval=intervalMetrics(boxes,t)
     const column=i>0&&!['cover','closing'].includes(s.kind)?rightColumn(plan.nodes,s.parts):undefined
     // Review short, dominant headings against their supporting text. Do not
     // automatically shrink a type-led cover or apply a universal font cap.
@@ -175,16 +179,18 @@ export function critique(input,firstLook=[],spec=undefined){
       (title.lines.length===2&&title.h>720*.3&&title.h>opening.lead*4.5)))
       report('P3','cover-scale','封面短题','短题名占据的高度明显超过下方说明。','标题可能挤走主图或抢过副标题。','比较原稿与略小一档的题名，保留原有字形和断行。标题本身就是主视觉时可保留。')
     metrics.push({page:i+1,...(opening?{opening}:{}),...(targets.length?{targets}:{}),...(zooms.length?{zooms}:{}),...(prose.length?{prose}:{}),titleSize:title?.fs??null,titlePoints:titlePoints(title),largestNumericText:b.length?Math.max(...b.map(v=>v.fs)):null,...(equations?{equations}:{}),
-      charts:boxes.filter(v=>['interval','chart'].includes(v.type)).length,images:boxes.filter(v=>v.type==='picture').length,...(figure?{figure}:{}),...(column?{rightColumn:column}:{}),
+      charts:boxes.filter(v=>['interval','chart'].includes(v.type)).length,images:boxes.filter(v=>v.type==='picture').length,...(figure?{figure}:{}),...(column?{rightColumn:column}:{}),...(interval?{interval}:{}),
       ...(s.rows?.slice(1).some(r=>r.some(v=>/\d/u.test(v)))?{numericTable:true}:{}),checks:s.comparisons?.length||0})
     for(const msg of inspectPage(plan)){
       if(msg.includes('数字字号')&&findings.some(f=>f.page===i+1&&f.code==='type-scale'))continue
       report('P0','geometry','版面',msg,'内容可能重叠或无法辨认。','用实际投影图定位，再改位置或换结构。')
     }
   }
-  const sequence=sequenceReview(d.slides,rendered)
   const {brief:artBrief,items}=reviewBrief(spec,d,rendered)
+  const sequence=sequenceReview(d.slides,rendered,artBrief)
   findings.push(...sequence.findings,...items,...reviewTurns(d,rendered,artBrief?.closing))
+  findings.push(...figureScopeReview(d.slides,rendered,artBrief))
+  findings.push(...inPageReview(d,rendered,t.paper))
   for(const note of editorialReview(d.slides)){
     const page=Number(note.match(/\d+/)?.[0])
     if(!page||/数字大于|标题与结论重复|参考带表示/.test(note))continue
@@ -272,6 +278,8 @@ export function critiqueText(report){
     if(report.ink){
       const n=report.ink.frames.filter(Boolean).length
       list.push('相邻页色面抽样覆盖 '+n+' 页。换底、全幅照片和章节切换请结合叙事判断。','')
+      const plots=(report.metrics||[]).filter(m=>m.interval?.length)
+      if(plots.length)list.push('点图共 '+plots.length+' 页，其中 '+plots.filter(m=>report.ink.frames[m.page-1]?.interval).length+' 页可按预期点位抽样。笔迹只能提示可能的缺失，仍需逐页核对行名、读数、单位和误差棒。','')
       for(const [i,m] of report.ink.frames.entries()){
         const c=m?.columns
         if(!c||Math.abs(c.difference)<38)continue
