@@ -1,5 +1,6 @@
 // These checks surface relative differences for the reader. None can
 // rewrite the author's text, change a colour or move a shape.
+import {labelCollision} from './routes.mjs'
 import {mathFrame} from './equation-office.mjs'
 import {emphasisTargets} from './emphasis.mjs'
 import {whitePaperReview} from './ink.mjs'
@@ -120,23 +121,96 @@ function figureReadings(nodes,pics){
     -column(a.p,b.p)<.7*Math.min(a.p.w,b.p.w)&&Math.abs(a.p.y+a.p.h-b.p.y-b.p.h)<.1*Math.min(a.p.h,b.p.h)&&
     Math.min(a.p.w,b.p.w)>.72*Math.max(a.p.w,b.p.w)&&Math.min(a.n.fs,b.n.fs)>.8*Math.max(a.n.fs,b.n.fs)))
 }
-// Ask about meaning only for a strict comparison with an unambiguous
-// metric. A deliberately highlighted failure is a valid editorial choice.
-function adverseFocus(t){
-  if(!t?.emphasisRow||t.rowPair||t.emphasis!=null||t.rows.length!==3||t.rows[0].length!==2)return
-  const [[,label],...r]=t.rows
-  const lower=/(?:\berrors?\b|\blatency\b|错误率|误差|延迟)/iu.test(label)
-  const higher=/(?:\baccuracy\b|\bsuccess rate\b|准确率|正确率|成功率)/iu.test(label)
-  if(lower===higher||/\b(?:change|drop|gain|difference|reduction|improvement)\b|变化|变动|改善|差值|下降|提升|降低/iu.test(label))return
-  const vals=r.map(([,x])=>/^([0-9]+(?:\.[0-9]+)?)\s*(%|％|ms|s)?$/u.exec(x.trim()))
-  if(!vals.every(Boolean)||vals[0][2]!==vals[1][2])return
-  const first=t.emphasisRow-1
-  if((+vals[first][1]- +vals[1-first][1])*(lower?1:-1)>0)
-    return '「'+label+'」的单行强调落在「'+r[first][0]+'」的 '+r[first][1]+' 上，另一行是 '+r[1-first][1]+'。'
+// Ask about colour, never re-rank the author's choices. A greater loss can
+// itself be the point. Don't guess the direction of a difference or index.
+function metricDirection(label){
+  if(/\b(?:change|drop|gain|difference|reduction|improvement|delta|increase|decrease|gap)\b|变化|变动|改善|差值|下降|提升|降低|增幅|Δ/iu.test(label))return 0
+  const lower=/(?:\b(?:errors?|latency|rmse|mae|wer)\b|错误率|误差|延迟|↓)/iu.test(label)
+  const higher=/(?:\b(?:accuracy|acc|success rate|solve rate|fidelity|recall)\b|准确率|正确率|成功率|保真度|召回率|↑)/iu.test(label)
+  if(lower||higher)return lower===higher?0:lower?-1:1
+}
+function sameScale(cells){
+  const parsed=cells.map(x=>/^([+-]?\d+(?:\.\d+)?)\s*(%|ms|s|pp)?$/u.exec(x.trim().replace('％','%').replace('−','-')))
+  if(parsed.every(x=>x&&x[2]===parsed[0][2]&&Number.isFinite(+x[1])))return parsed.map(x=>+x[1])
+}
+function adverseFocus(t,s){
+  if(!t?.emphasisRow||t.rowPair||t.emphasis!=null||!t.rows||t.rows.length<3||t.emphasisRow>=t.rows.length)return
+  const [head,...rows]=t.rows,k=t.emphasisRow-1,focus=rows[k]
+  const name=focus[0]?'「'+focus[0]+'」':'第 '+(k+1)+' 行'
+  const baseline=/^(?:standard|baseline|reference|control|before|原始|基准|基线|对照组?|之前)$/iu
+  // A row may itself compare two methods under the same named metric.
+  // A local metric outranks a more general headline. A changed denominator,
+  // unmatched unit or benefit on another axis makes this a judgement call.
+  const labels=head.map(v=>v.trim().toLowerCase().split(/\s*[·:：|]\s*/u))
+  const rowMetrics=[]
+  let paired=false
+  for(let j=1;j<labels.length;j++){
+    const label=labels[j],scope=label.slice(0,-1).join(' ')
+    if(!baseline.test(label.at(-1)))continue
+    const peers=labels.map((_,i)=>i).filter(i=>i>0&&i!==j&&labels[i].slice(0,-1).join(' ')===scope)
+    if(peers.length!==1||(!scope&&head.length!==3))continue
+    const other=peers[0]
+    if(metricDirection(labels[other].at(-1))!==undefined)continue
+    paired=true
+    const dir=metricDirection(scope)??metricDirection(focus[0])??metricDirection(head[0])??
+      metricDirection([s.title,s.body,s.take,s.detail].filter(Boolean).join(' '))
+    const pair=sameScale([focus[j],focus[other]])
+    if(!dir||!pair||(pair[1]-pair[0])*dir>0)return
+    if(pair[1]!==pair[0])rowMetrics.push('「'+head[j]+'」为 '+focus[j]+'，「'+head[other]+'」为 '+focus[other])
+  }
+  if(paired)return rowMetrics.length?'强调行'+name+'中，'+rowMetrics.join('。另有')+'。请复核变化方向。':undefined
+  // Compare each explicit metric across rows. With several metrics, never
+  // call a trade-off a regression. With no named baseline, only flag an
+  // unambiguously worst row, not every method which is short of first place.
+  // With multiple candidate controls require agreement across the table.
+  const refs=rows.flatMap((r,i)=>baseline.test(r[0].trim())?[i]:[])
+  const ref=refs.length===1?refs[0]:-1
+  const metrics=[]
+  for(let j=1;j<head.length;j++){
+    const dir=metricDirection(head[j])
+    if(!dir)continue
+    const values=sameScale(rows.map(row=>row[j]))
+    if(!values)return
+    const delta=values.map(x=>(values[k]-x)*dir)
+    const peers=ref>=0&&ref!==k?[ref]:rows.map((_,i)=>i).filter(i=>i!==k)
+    if(peers.some(i=>delta[i]>0))return
+    const other=peers.find(i=>delta[i]<0)
+    if(other!==undefined)metrics.push('「'+head[j]+'」为 '+focus[j]+'，'+(rows[other][0]||'第 '+(other+1)+' 行')+'为 '+rows[other][j])
+  }
+  if(metrics.length)return '强调行'+name+'的'+metrics.join('。另有')+'。'
+}
+
+// Compare only what is on the slide. Speaker notes can explain an estimate
+// but cannot tell a reader which trials or examples a highlighted rate keeps.
+function visibleReadings(nodes){
+  return nodes.flatMap(v=>v.type==='table'?(v.rows||[]).flat():v.type==='legend'?[v.text]:
+    v.type==='text'&&!['Source','Page number','Kicker'].includes(v.name)?[v.raw]:[]).filter(Boolean)
+}
+function extraFilter(words){
+  const text=words.join(' ')
+  if(!/(?:\b(?:extra|further|additional|stricter|tighter|also)\b.{0,38}\b(?:post[- ]?select\w*|filter\w*|discard\w*|reject\w*|exclud\w*|dropp\w*)\b|(?:额外|进一步|再|更严).{0,8}(?:筛选|后选择|剔除|排除|丢弃))/iu.test(text))return false
+  if(/\b(?:fewer|retention|acceptance|coverage|yield|sample size|pass rate|surviving|fraction (?:kept|retained)|out of \d+)\b|保留率|接受率|通过率|覆盖率|更少|减少|样本量|仅剩/iu.test(text))return false
+  // A reported uncertainty is part of one reading. Avoid treating an
+  // optical or signal filter as a change in which observations were kept.
+  const values=text.replace(/\s*±\s*\d+(?:\.\d+)?\s*[%％]?/gu,'')
+  const distinct=new Set(values.match(/\d+(?:\.\d+)?\s*[%％]|\d+\.\d+/gu)?.map(v=>v.replace(/\s/g,'')))
+  const selection=/\b(?:post[- ]?select\w*|trials?|runs?|samples?|cases?|participants?|patients?|examples?|events?|observations?)\b|样本|患者|轮次|试验|实验组|个案|受试者|后选择/iu.test(text)
+  if(!selection&&/\b(?:signal|image|low[- ]pass|high[- ]pass|noise|optical|kernel|bandpass)\b|滤光|滤波|卷积/iu.test(text))return false
+  return distinct.size>=(selection?2:3)
+}
+function checkNotation(pages,hits){
+  const compact=pages.filter(v=>v.compact),explicit=pages.filter(v=>v.explicit)
+  if(!compact.length||!explicit.length)return
+  const a=compact[0],b=explicit[0]
+  const ids=pages.map(x=>x.page)
+  hits.push({code:'uncertainty-style',priority:'P3',track:'logic',source:'版面复看',page:Math.max(a.page,b.page),pages:ids,
+    where:'测量不确定度',evidence:'第 '+b.page+' 页有 '+b.explicit+(a.page===b.page?'，同页还有 ':'，第 '+a.page+' 页有 ')+a.compact+'。',
+    impact:'读者需要在两种误差写法间切换。',
+    fix:'同类读数尽量统一记法。先核对括号对应的末位、单位和误差类型，不把置信区间或标准误直接改成标准差。'})
 }
 
 export function inPageReview(d,plans,paper){
-  const hits=[],rim=whitePaperReview(paper)
+  const hits=[],notations=[],rim=whitePaperReview(paper)
   let paperNote
   for(const [i,s] of d.slides.entries()){
     if(!plans[i])continue
@@ -146,6 +220,16 @@ export function inPageReview(d,plans,paper){
       return f
     }
     const nodes=plans[i].nodes,labels=nodes.filter(words),eqs=nodes.filter(n=>n.type==='equation')
+    const clash=nodes.filter(n=>n.type==='sketch'&&n.layers).map(n=>labelCollision(n.layers)).find(Boolean)
+    if(clash)add('route-label','分支标注','「'+clash+'」的文字范围可能与节点或连接线相交。','听众可能读错分支。','在渲染图上确认这行字指向哪条路。必要时把标注移到线旁留白处。')
+    const visible=visibleReadings(nodes),readings=visible.join('\n')
+    const compact=readings.match(/(?:^|[^a-zA-Z\d.])(\d+\.\d+\(\d{1,3}\))(?![a-zA-Z\d])/u)?.[1]
+    const explicit=readings.match(/\d+\.\d+ *± *\d+\.\d+/u)?.[0]
+    if(compact||explicit)notations.push({page:i+1,compact,explicit})
+    if(extraFilter(visible))add('selection-basis','额外筛选的代价',
+      '同页并列多项读数并提到额外筛选，未找到保留量或覆盖变化。',
+      '听众可能以为各组按相同的纳入条件得到。',
+      '先比同条件结果，再说明谁被筛掉、还保留多少或方向如何。没有统计就不估算比例。','logic')
     if(manualMath(s,nodes))
       add('math-text','数学记号','正文或表内出现紧连的脚标、上下偏差或黑五星。','下标范围或星号含义容易读错。','核对变量和单位。用正式上下标或原生公式，星号用 ⋆ 或 *。保留真正表示等级或名称的符号。','logic')
     if(needsPrecision(s,labels))
@@ -153,7 +237,7 @@ export function inPageReview(d,plans,paper){
     if(unpairedEmphasis(s))
       add('comparison-weight','正文中成对的数字','同口径形式的两端只有一项加了强调。','读者可能只注意到单边数值。','需要对读时试强调两端或只标差值。主角确实是新结果时可以保留。')
     if(s.kind==='cover'||s.kind==='closing')continue
-    const adverse=adverseFocus(nodes.find(v=>v.type==='table'))
+    const adverse=nodes.filter(v=>v.type==='table').map(v=>adverseFocus(v,s)).find(Boolean)
     if(adverse)add('metric-emphasis','对比的颜色含义',adverse,
       '若同一强调色在前文表示收益，听众可能把较差读数当成推荐。','核对指标方向和整套配色。需要解释损失时可突出变化量或明示代价。若颜色始终跟踪同一对象，可保留。')
     const pair=inlineMismatch(eqs,labels)
@@ -175,6 +259,7 @@ export function inPageReview(d,plans,paper){
       paperNote.pages.push(i+1)
     }
   }
+  checkNotation(notations,hits)
   if(paperNote)paperNote.evidence='第 '+paperNote.pages.slice(0,8).join('、')+(paperNote.pages.length>8?' 等':'')+' 页有图像四周采样近白，页面底色为 #'+paper+'。'
   return hits
 }

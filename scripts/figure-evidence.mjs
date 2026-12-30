@@ -1,5 +1,6 @@
 // Check an authored reading against one panel. Do not infer the claim from
 // prose or make a screenshot, alt text or hidden workbook count as data.
+import {captionWords,nodeWords} from './sketch-type.mjs'
 export {figureScopeReview} from './figure-scope.mjs'
 export const figureTask=Object.freeze({
   trend:'变量与读数',compare:'对照标签',relation:'相关对象',path:'直接连接',appearance:'外观与可见差异',detail:'图中细节'
@@ -10,7 +11,7 @@ const panels=new Set(['chart','interval','table','sketch','relations','picture',
 function labels(v){
   if(v.type==='table')return v.rows.flat()
   if(v.type==='relations')return v.vertices.map(q=>q.label)
-  if(v.type==='sketch')return v.layers.map(q=>q.text).filter(Boolean)
+  if(v.type==='sketch')return v.layers.map(captionWords).filter(Boolean)
   const c=v.chart
   if(!c)return []
   // A scale tick matching a hidden value does not make it a data label.
@@ -60,6 +61,21 @@ function connected(v,want){
   return ids.slice(1).every((b,i)=>v.edges.some(e=>
     e.from===ids[i]&&e.to===b||e.to===ids[i]&&e.from===b))
 }
+// Check authored graph edges only. Free strokes or repeated labels cannot
+// establish a unique path, so leave those cases for inspection on screen.
+function sketchPath(layers,want){
+  const nodes=layers.filter(u=>u.kind==='node'),edges=layers.filter(u=>u.kind==='link')
+  if(!edges.length)return
+  const ids=[]
+  for(const key of want){
+    const found=nodes.filter(n=>shown(captionWords(n))===key)
+    if(found.length!==1)return
+    ids.push(found[0].id)
+  }
+  const match=ids.slice(1).every((b,i)=>edges.some(e=>
+    e.from===ids[i]&&e.to===b||e.arrow===false&&e.from===b&&e.to===ids[i]))
+  if(match||!layers.some(u=>['arrow','stroke','dash'].includes(u.kind)))return match
+}
 function pictureLabels(v,nodes,want){
   if(v.type!=='picture')return ''
   const describe=(name,items)=>{
@@ -93,7 +109,13 @@ export function checkFigure(f,nodes){
   if(pick.length!==1)return warn('figure-target','P2',
     pick.length?'本页有多幅图表，尚未指定要看的那一幅。':'未找到指定的图表或示意图。',
     '无法确定判断依据属于哪一幅图。','核对页码，为要看的图表设置 id 并在 of 中指定。跨图比较时分别核对。')
-  const v=pick[0],want=anchors.map(shown)
+  const v=pick[0],want=anchors.map(s=>shown(v.type==='sketch'?nodeWords(s):s))
+  if(v.type==='sketch'&&task==='path'){
+    const linked=sketchPath(v.layers,want)
+    if(linked)return
+    if(linked===false)return warn('figure-path','P1','「'+anchors.join(' → ')+'」缺少相应方向的直接连接。',
+      '箭头可能反向，或跳过了一个必要步骤。','按原文逐段核对节点顺序、from 和 to。无向关系才用 arrow:false。')
+  }
   if(v.type==='picture'||v.type==='lattice'||task==='detail'||(v.type==='sketch'&&task==='trend')||
      (task==='path'&&v.type!=='relations')){
     const rel=task==='relation'||task==='path',local=rel&&!!(v.zoom||v.crop)

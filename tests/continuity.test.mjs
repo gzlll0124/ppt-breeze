@@ -48,7 +48,8 @@ test('表格方向只标出明确的单行反向强调，允许作者强调代�
   assert.equal(flagged([a,b],'Error reduction').length,0)
   assert.equal(flagged([a,b],'Cost').length,0)
   assert.equal(flagged([a,['Response','7%']],'Error (%)').length,0)
-  assert.equal(flagged([a,b,c],'Latency').length,0)
+  assert.equal(flagged([a,b,c],'Latency').length,1)
+  assert.equal(flagged([['A','4'],b,c],'Latency',{emphasisRow:3}).length,0)
   assert.equal(flagged([a,b],'Error (%)',{emphasisRow:1}).length,0)
 })
 test('跨页找到单行子表与原表，基线重复时每组只建议一次，不自动改页',()=>{

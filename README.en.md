@@ -1,6 +1,6 @@
 # PPT Breeze
 
-[中文说明](README.md) · [v0.5.0](https://github.com/gzlll0124/ppt-breeze/releases/tag/v0.5.0) · [Authoring guide](SKILL.md) · [Privacy](PRIVACY.md)
+[中文说明](README.md) · [v0.5.1](https://github.com/gzlll0124/ppt-breeze/releases/tag/v0.5.1) · [Authoring guide](SKILL.md) · [Privacy](PRIVACY.md)
 
 **Turn papers, notes and data into editable PowerPoint presentations in English or Chinese.** PPT Breeze is a Codex skill for research talks. It pairs each claim with evidence, lays out charts and equations, and puts derivations and supporting details in speaker notes. It also supports teaching, training and business presentations.
 
@@ -46,7 +46,7 @@ Open a new conversation and choose PPT Breeze in the skills list. The plugin’s
 | 2. Plan the argument | Read the titles in sequence. Merge redundant steps and close with the main finding that answers the opening question. |
 | 3. Edit the text | Keep key numbers and essential conditions on screen. Move derivations and supporting detail into the notes. |
 | 4. Test the design | Use real content on the cover, the hardest slide and the close. Check the size of a short title and the space above its supporting sentence before settling on type and color. |
-| 5. Build each slide | Place labels near their evidence. [Extract the relevant panels](references/panels.md), highlight the [comparison](references/turns.md#表格留多少空间) and keep tables, charts and equations editable where possible. |
+| 5. Build each slide | Use [editable branches](references/routes.md) to explain decisions. [Extract the relevant panels](references/panels.md), highlight the [comparison](references/turns.md#表格留多少空间) and keep tables, charts and equations editable where possible. |
 | 6. Critique | Check claims against visible evidence. Review repeated figures, disconnected numbers, equation proportions and paper color. Decide which suggestions apply. |
 | 7. Polish | Revise the affected material and [revisit earlier feedback](references/review.md#让每条意见有下文) using both renders. Preserve intentional asymmetry. |
 | 8. Check delivery | Open the exported file in the target app. Check the text, [error bars and labels](references/errors.md), equations, [transparent edges](references/panels.md), notes and final reveal. |
@@ -72,13 +72,13 @@ Use **Node.js 18 or later**, preferably a supported LTS version. The export tool
 | Read a PDF text layer | Python 3.9+ with a compatible version of `pypdf`. Scans need OCR first. |
 | Extract figures from Word | Python 3.9+ standard library. Node.js alone handles text extraction from DOCX and PPTX. |
 | [Split figures or crop illustrations](references/panels.md) | `jpegtran` or `sharp` depending on the source. Making a transparent curved edge requires `sharp`. Embedding an existing PNG needs neither. |
-| Export slide images automatically | Windows, PowerShell and desktop PowerPoint. On other systems, use the offline preview or supply rendered slides. |
+| Export slide images automatically | Desktop PowerPoint with PowerShell on Windows, or [LibreOffice and Poppler](references/art-direction.md#从实际-pptx-复看) locally. |
 
 ## Guides and limitations
 
 [File formats and commands](references/format.md) · [Editing](references/editing.md) · [Typography and color](references/style.md) · [Charts](references/series.md) · [Equations](references/equations.md) · [Diagrams](references/routes.md) · [Reveals](references/motion.md) · [Review](references/review.md)
 
-Each slide can contain one native data chart. Grouped column and line charts support two to four series on shared axes. [Office Math](references/equations.md) supports common fractions, scripts, upright function names and short upright labels. Check type and color in the target viewer. Rebuilding an existing presentation changes the layout. After editing data in PowerPoint, check the related headlines, labels and source file. The detailed guides and most diagnostics are in Chinese.
+Each slide can contain one native data chart. Grouped column and line charts support two to four series on shared axes. [Office Math](references/equations.md) supports fractions, scripts, square roots, sums, norms, common functions and short upright labels. Check type and color in the target viewer. Rebuilding an existing presentation changes the layout. After editing data in PowerPoint, check the related headlines, labels and source file. The detailed guides and most diagnostics are in Chinese.
 
 ## Credits
 

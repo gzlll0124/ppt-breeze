@@ -68,9 +68,9 @@ test('函数和多字母正体上下标在原生数学和预览中一致，普�
   assert.match(previewDocument(fixture({expr:'20^{+15}_{-6}\\mathrm{d}'})),/<\/msubsup><mspace width="0.167em"\/><mi mathvariant="normal">d<\/mi>/)
 })
 
-test('正体命令只允许受限字母，函数后缺项、伪造旧标记、注入与宏均拒绝',()=>{
+test('正体命令只允许受限标签，函数后缺项、伪造旧标记、注入与宏均拒绝',()=>{
   for(const expr of ['\\ln','x+\\log','\\log_2','\\exp(-t)+\\ln=2','\\ln()','(\\exp)','\\lnx',
-    '\\mathrm','\\mathrm{}','\\mathrm{a b}','\\mathrm{a1}','\\mathrm{a_b}','\\mathrm{a^b}',
+    '\\mathrm','\\mathrm{}','\\mathrm{a b}','\\mathrm{a-}','\\mathrm{3--D}','\\mathrm{_2}','\\mathrm{a_b}','\\mathrm{a^b}',
     '\\mathrm{'+('a'.repeat(25))+'}','\\mathrm{\\frac{x}{y}}','\\mathrm{a\u200bb}','\\mathrm{a}{b}',
     '\\mathrm{<m:t/>}','\\mathrm{a"&b}','\\mathrm{χ}','\\text{err}','\\operatorname{log}(x)','R_★',
     '('.repeat(8)+'\\mathrm{x}'+')'.repeat(8)])
@@ -116,7 +116,7 @@ test('预留区不随实际数学框缩小，左中右和垂直中点准确，�
 
 test('拒绝原始 XML、外部命令、不完整标记、过深嵌套与未知字段',()=>{
   for(const expr of [1,null,{},['x'],'',' ','x'.repeat(257),'x\n+y','x\t+y','x\u2028+y','x\u200By',
-    '<m:r/>','<script>alert(1)</script>','x&y','\\input{x}','\\sqrt{2}','\\sum_i','\\href{a}{b}',
+    '<m:r/>','<script>alert(1)</script>','x&y','\\input{x}','\\sqrt{}','\\sum_i','\\href{a}{b}',
     '\\frac','\\frac{a}','\\frac{a}{}','\\frac{a}{b','\\frac{a}b','(x+y]','x_{d+2','x^','x_{2}_1','x^2^4',
     'x_{}','_x','x^+','x++','x==2','2.3.4','1 2','x×÷2','x²','{}','('.repeat(9)+'x'+')'.repeat(9)])
     assert.throws(()=>normalize(fixture({expr})),/part\.1 ratio，公式/,String(expr))
@@ -265,7 +265,7 @@ test('只接受整套准确的旧版公式框，拒绝新版回填大框、跨�
     const changed=await reserveFrames(current,d,opt)
     await assert.rejects(verify(changed,d,JSZip),/原生公式/)
   }
-  for(const expr of ['\\ln(x)','P_{\\mathrm{err}}','R_\\star']){
+  for(const expr of ['\\ln(x)','P_{\\mathrm{err}}','R_\\star','\\sqrt{a}','\\sum_i x_i','\\|x\\|','\\nabla f','\\partial x']){
     const next=fixture({expr}),bad=await reserveFrames(await bytes(next),next)
     await assert.rejects(verify(bad,next,JSZip),/原生公式/)
   }

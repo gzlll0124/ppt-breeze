@@ -1,6 +1,5 @@
 import {reviewTurns} from './page-turns.mjs'
-import {figureScopeReview} from './figure-evidence.mjs'
-import {inPageReview} from './in-page-review.mjs'
+import {pageReview} from './page-review.mjs'
 import {readingBox,coverPair,figureBox,rightColumn} from './ink.mjs'
 import {intervalMetrics} from './interval-ink.mjs'
 import {runningText} from './prose.mjs'
@@ -8,8 +7,8 @@ import {runningText} from './prose.mjs'
 // re-authored claims, replaced artwork, or deck-wide restyling.
 import {normalize,normalizeSlide,units} from './model.mjs'
 import {layerPass} from './layers.mjs'
-import {sequenceReview,titleList} from './sequence.mjs'
-import {reviewBrief,splitReview,briefText,trackFor} from './art-direction.mjs'
+import {titleList} from './sequence.mjs'
+import {splitReview,briefText,trackFor} from './art-direction.mjs'
 import {balanceReview} from './balance.mjs'
 import {colors} from './colors.mjs'
 import {seriesLabelColor} from './series-plan.mjs'
@@ -186,11 +185,8 @@ export function critique(input,firstLook=[],spec=undefined){
       report('P0','geometry','版面',msg,'内容可能重叠或无法辨认。','用实际投影图定位，再改位置或换结构。')
     }
   }
-  const {brief:artBrief,items}=reviewBrief(spec,d,rendered)
-  const sequence=sequenceReview(d.slides,rendered,artBrief)
-  findings.push(...sequence.findings,...items,...reviewTurns(d,rendered,artBrief?.closing))
-  findings.push(...figureScopeReview(d.slides,rendered,artBrief))
-  findings.push(...inPageReview(d,rendered,t.paper))
+  const {brief:artBrief,items,sequence,findings:pageFindings}=pageReview(d,rendered,t.paper,spec)
+  findings.push(...sequence.findings,...items,...reviewTurns(d,rendered,artBrief?.closing),...pageFindings)
   for(const note of editorialReview(d.slides)){
     const page=Number(note.match(/\d+/)?.[0])
     if(!page||/数字大于|标题与结论重复|参考带表示/.test(note))continue
@@ -275,6 +271,7 @@ export function critiqueText(report){
     const rc=report.renderCheck
     const origin=rc?.status==='matched'?rc.renderer+' '+rc.engineVersion+' 导出记录与 PPTX、页序和逐图指纹一致。':rc?.status==='images-only'?'图片与导出清单一致。没有核对 PPTX 原文件。':'未提供导出清单。请核实图像的页序和对应版本。'
     list.push('提供了 '+report.renders.length+' 张放映图，见同目录 [缩略与原尺寸](wall.html)。'+origin,'')
+    if(rc?.textAlertsAvailable===false)list.push('此导出未测量 PowerPoint 文字边界。请复看换行、字号、公式和图表读数。','')
     if(report.ink){
       const n=report.ink.frames.filter(Boolean).length
       list.push('相邻页色面抽样覆盖 '+n+' 页。换底、全幅照片和章节切换请结合叙事判断。','')

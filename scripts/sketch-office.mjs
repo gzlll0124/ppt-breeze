@@ -8,6 +8,16 @@ function transform(x,y,w,h,group=false,flip=''){
   return '<a:xfrm'+flip+'><a:off'+position+'<a:ext'+size+(group?'<a:chOff'+position+'<a:chExt'+size:'')+'</a:xfrm>'
 }
 function caption(k,scale){
+  if(k.rows){
+    const pt=x=>Math.round(x*scale*75)
+    const spacing=k.rows.length===1?'':'<a:lnSpc><a:spcPts val="'+pt(k.lead)+'"/></a:lnSpc>'
+    const run=r=>'<a:r><a:rPr lang="'+r.lang+'" sz="'+pt(k.size)+'" b="'+Number(r.bold)+'"'+(r.italic?' i="1"':'')+'>'+fill(k.color)+
+      '<a:latin typeface="'+esc(r.font)+'"/><a:ea typeface="'+esc(r.ea)+'"/></a:rPr><a:t>'+esc(r.text)+'</a:t></a:r>'
+    const rows=k.rows.map(row=>'<a:p><a:pPr algn="ctr">'+spacing+
+      '<a:spcBef><a:spcPts val="0"/></a:spcBef><a:spcAft><a:spcPts val="0"/></a:spcAft></a:pPr>'+
+      row.map(run).join('')+'</a:p>').join('')
+    return '<p:txBody><a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"><a:noAutofit/></a:bodyPr><a:lstStyle/>'+rows+'</p:txBody>'
+  }
   return '<p:txBody><a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"><a:noAutofit/></a:bodyPr><a:lstStyle/><a:p><a:pPr algn="ctr"><a:spcBef><a:spcPts val="0"/></a:spcBef><a:spcAft><a:spcPts val="0"/></a:spcAft></a:pPr>'+
     '<a:r><a:rPr lang="zh-CN" sz="'+Math.round(k.size*scale*75)+'" b="1">'+fill(k.color)+'<a:latin typeface="'+k.font+'"/><a:ea typeface="KaiTi"/></a:rPr><a:t>'+esc(k.text)+'</a:t></a:r></a:p></p:txBody>'
 }

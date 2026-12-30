@@ -1,5 +1,6 @@
 // Inspect authored copy, not notes, alt text, URLs or XML. A phrase matcher
 // can flag a suspect sentence. It cannot decide whether a claim is true.
+import {captionWords} from './sketch-type.mjs'
 import {comparisonProblems,pairedReadings} from './comparisons.mjs'
 const arr=v=>Array.isArray(v)?v:[]
 export function visible(s){
@@ -11,7 +12,7 @@ export function visible(s){
   }
   for(const [i,p] of arr(s.parts).entries()){
     add('part.'+i,p.text??p.seriesKey);add('caption.'+i,p.caption)
-    arr(p.items).forEach((k,j)=>add('drawing.'+i+'.'+j,k.text))
+    arr(p.items).forEach((k,j)=>add('drawing.'+i+'.'+j,captionWords(k)))
     if(p.type==='image')arr(p.labels).forEach((k,j)=>add('label.'+i+'.'+j,k?.text))
     if(p.type==='relations')arr(p.vertices).forEach((k,j)=>add('vertex.'+i+'.'+j,k?.label))
   }

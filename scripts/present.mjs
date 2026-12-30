@@ -62,23 +62,25 @@ export async function checkPresentation(doc,score,files,PptxGenJS,JSZip){
     // Every native slide, step and storyboard must match a single full
     // build. Legacy frame selection requires a verified native package.
     const hasWrap=pack.base.pages.some(p=>p.nodes.some(n=>n.nativeWrap))
-    let legacy=false,oldPlot=false
+    let legacy=false,oldPlot=false,oldSpacing=false
     if(ref.report.package.nativeEquations||pack.native.pages.some(p=>p.nodes.some(n=>n.type==='interval'))){
       try{
         const saved=await verify(files.pptx,pack.native.d,JSZip)
         legacy=!!saved.legacyEquationFrames
         oldPlot=!!saved.legacyIntervalFrames
+        oldSpacing=!!saved.legacySpacing
       }
       catch{throw err}
     }
     const wrapModes=[]
-    if(legacy||oldPlot)wrapModes.push('current')
+    if(legacy||oldPlot||oldSpacing)wrapModes.push('current')
     if(hasWrap)wrapModes.push('fixed')
     let matched=false
     for(const wrap of wrapModes){
       const old=prepareBeats(doc,score)
       for(const p of [...old.native.pages,...old.frames.pages])for(const n of p.nodes){
         if(wrap==='fixed')delete n.nativeWrap
+        if(oldSpacing&&['interval','equation'].includes(n.type))n.legacySpacing=true
         if(legacy&&n.type==='equation')n.legacyEquationFrame=true
         if(oldPlot&&n.type==='interval')n.legacyIntervalFrame=true
       }

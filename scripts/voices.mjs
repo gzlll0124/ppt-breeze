@@ -33,6 +33,19 @@ export function interfaceText(t){
   return t?.language==='en'?{lang:'en-US',notes:'Speaker notes',source:'Source',caption:n=>'Slide '+n+' · Notes and sources'}:
     {lang:'zh-CN',notes:'讲稿',source:'来源',caption:n=>'第 '+n+' 页　讲稿与来源'}
 }
+export function cssFont(face){
+  if(face==='STXingkai')return 'STXingkai,华文行楷,STKaiti,KaiTi,Kaiti SC,serif'
+  if(face==='STKaiti')return 'STKaiti,KaiTi,Kaiti SC,serif'
+  if(face.startsWith('Noto Serif SC'))return face+',Noto Serif SC,STZhongsong,Songti SC,SimSun,serif'
+  if(face==='Segoe UI Semibold')return 'Segoe UI Semibold,Segoe UI,Aptos,Helvetica,Arial,sans-serif'
+  if(face==='Baskerville Old Face')return 'Baskerville Old Face,Baskerville,Garamond,Georgia,serif'
+  if(face==='Garamond')return 'Garamond,EB Garamond,Baskerville,Georgia,serif'
+  if(face==='STZhongsong')return 'STZhongsong,STSong,Songti SC,Noto Serif SC,SimSun,serif'
+  if(face==='Georgia')return 'Georgia,Times New Roman,serif'
+  if(face==='Cambria Math')return 'Cambria Math,Georgia,serif'
+  return face+',Aptos,Microsoft YaHei,PingFang SC,Noto Sans SC,Cambria Math,STIX Two Math,Noto Sans Math,Arial,sans-serif'
+}
+
 export function resolveFaces(t,sets){
   const k=t.typography, f=t.faces
   const base=sets[k]||(f&&sets.folio)

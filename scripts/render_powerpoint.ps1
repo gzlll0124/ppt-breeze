@@ -13,6 +13,34 @@ if($dest.StartsWith('\\') -or (Test-Path -LiteralPath $dest)){throw 'Use a new l
 $parent=Get-Item -LiteralPath ([IO.Path]::GetDirectoryName($dest))
 if(-not $parent.PSIsContainer -or ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Choose a local parent folder.'}
 function Get-ReviewDigest([string]$File){(Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash.ToLowerInvariant()}
+# Preserve the top-level index expected by render.json, including for captions
+# inside grouped sketches. Children of rotated groups have a different frame.
+function Get-ReviewTextAlert($Box,[int]$ShapeIndex){
+  try {
+    if ([math]::Abs($Box.Rotation) -gt 0.01){return}
+    if ($Box.Type -eq 6){
+      $children=$Box.GroupItems
+      for ($child=1;$child -le $children.Count;$child++){
+        Get-ReviewTextAlert -Box ($children.Item($child)) -ShapeIndex $ShapeIndex
+      }
+      return
+    }
+    if ($Box.HasTextFrame -ne -1 -or $Box.TextFrame.HasText -ne -1){return}
+    $whole=$Box.TextFrame.TextRange
+    # TextRange can include an invisible end mark in BoundWidth. Measure all
+    # actual characters, including internal breaks, without changing alignment.
+    $r=$whole
+    if ($whole.Length -gt 0){
+      $chars=$whole.Characters(1,$whole.Length)
+      if ($chars.Length -eq $whole.Length -and $chars.BoundWidth -gt 0 -and $chars.BoundHeight -gt 0){$r=$chars}
+    }
+    $dx=[math]::Max($Box.Left-$r.BoundLeft,$r.BoundLeft+$r.BoundWidth-$Box.Left-$Box.Width)
+    $dy=[math]::Max($Box.Top-$r.BoundTop,$r.BoundTop+$r.BoundHeight-$Box.Top-$Box.Height)
+    if ($dx -gt 3 -or $dy -gt 4){
+      [pscustomobject]@{shape=$ShapeIndex;dx=[math]::Round([math]::Max(0.0,[double]$dx),1);dy=[math]::Round([math]::Max(0.0,[double]$dy),1)}
+    }
+  }catch{[pscustomobject]@{shape=$ShapeIndex;unchecked=$true}}
+}
 $initial=Get-ReviewDigest $src.FullName
 New-Item -Path $dest -ItemType Directory -ErrorAction Stop | Out-Null
 $app=$null
@@ -31,19 +59,11 @@ try {
     $slide=$deck.Slides.Item($i)
     $slide.Export($target,'PNG',$Width,$height)
     # Keep only shape indices and distances. Do not copy talk text or notes.
-    $alerts=@()
-    for($j=1;$j -le $slide.Shapes.Count;$j++){
-      $box=$slide.Shapes.Item($j)
-      try{
-        if($box.HasTextFrame -ne -1 -or $box.TextFrame.HasText -ne -1 -or [math]::Abs($box.Rotation) -gt 0.01){continue}
-        $r=$box.TextFrame.TextRange
-        $dx=[math]::Max($box.Left-$r.BoundLeft,$r.BoundLeft+$r.BoundWidth-$box.Left-$box.Width)
-        $dy=[math]::Max($box.Top-$r.BoundTop,$r.BoundTop+$r.BoundHeight-$box.Top-$box.Height)
-        if($dx -gt 3 -or $dy -gt 4){
-          $alerts+=[pscustomobject]@{shape=$j;dx=[math]::Round([math]::Max(0.0,[double]$dx),1);dy=[math]::Round([math]::Max(0.0,[double]$dy),1)}
-        }
-      }catch{$alerts+=[pscustomobject]@{shape=$j;unchecked=$true}}
-    }
+    $alerts=@(
+      for($j=1;$j -le $slide.Shapes.Count;$j++){
+        Get-ReviewTextAlert -Box ($slide.Shapes.Item($j)) -ShapeIndex $j
+      }
+    )
     $frames+=[pscustomobject]@{page=$i;file=$name;sha256=(Get-ReviewDigest $target);textAlerts=$alerts}
   }
 }finally{
