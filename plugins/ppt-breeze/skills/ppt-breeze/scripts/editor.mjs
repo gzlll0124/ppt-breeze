@@ -1,5 +1,6 @@
 /* The writer supplies a claim and evidence. The compiler controls placement,
    not meaning. It never tries to infer causation or rewrite measured values. */
+import {captionWords,nodeWords} from './sketch-type.mjs'
 import {normalize,normalizeSlide,clean,units,compactMeasures,startsWithUnit} from './model.mjs'
 import {comparisonProblems} from './comparisons.mjs'
 import {layoutSlide} from './layout.mjs'
@@ -133,11 +134,13 @@ export function compileStory(input){
     if(p.keep!=null){
       if(!Array.isArray(p.keep))throw Error('keep 必须为文字数组')
       const drawn=layoutSlide(s,i,colors(input),input.theme||'journal')
-      const visible=drawn.nodes.flatMap(v=>v.type==='text'&&!['Source','Page number'].includes(v.name)?v.raw:v.type==='table'?v.rows.flat():v.type==='relations'?v.vertices.map(n=>n.label):v.type==='picture'&&v.labels?v.labels.map(l=>l.text):v.type==='legend'?[v.text]:v.type==='sketch'?v.layers.flatMap(r=>r.text?[r.text]:[]):v.visibleLabels?v.visibleLabels:['chart','interval'].includes(v.type)?[v.chart.title,v.chart.bandLabel||'',...v.chart.categories,...v.chart.values.map(y=>y.toFixed(v.chart.digits)+v.chart.unit)]:[]).join('\n')
+      const visible=drawn.nodes.flatMap(v=>v.type==='text'&&!['Source','Page number'].includes(v.name)?v.raw:v.type==='table'?v.rows.flat():v.type==='relations'?v.vertices.map(n=>n.label):v.type==='picture'&&v.labels?v.labels.map(l=>l.text):v.type==='legend'?[v.text]:v.type==='sketch'?v.layers.map(captionWords).filter(Boolean):v.visibleLabels?v.visibleLabels:['chart','interval'].includes(v.type)?[v.chart.title,v.chart.bandLabel||'',...v.chart.categories,...v.chart.values.map(y=>y.toFixed(v.chart.digits)+v.chart.unit)]:[]).join('\n')
       // Match an entire authored equation, never use an isolated exponent or
       // subscript to satisfy a promised measurement elsewhere on the slide.
       const equations=new Set(drawn.nodes.filter(v=>v.type==='equation').map(v=>s.parts[v.partIndex].expr))
-      for(const key of p.keep)if(!equations.has(key)&&!containsVisible(visible,key))throw Error('第 '+(i+1)+' 页漏掉关键口径或数据「'+key+'」')
+      const captions=drawn.nodes.filter(n=>n.type==='sketch').flatMap(n=>n.layers.filter(k=>k.kind==='node').map(captionWords))
+      const inCaption=key=>typeof key==='string'&&/[\r\n]/u.test(key)&&captions.some(t=>containsVisible(t,nodeWords(key)))
+      for(const key of p.keep)if(!equations.has(key)&&!containsVisible(visible,key)&&!inCaption(key))throw Error('第 '+(i+1)+' 页漏掉关键口径或数据「'+key+'」')
     }
     if((['chart','table','metric'].includes(s.kind)||s.rows||s.chart)&&!(s.cite||s.link))throw Error('第 '+(i+1)+' 页必须给出数字出处或注明模拟算例。')
     return s

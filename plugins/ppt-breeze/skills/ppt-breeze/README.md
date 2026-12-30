@@ -1,6 +1,6 @@
 # PPT Breeze
 
-[English](README.en.md) · [v0.5.0](https://github.com/gzlll0124/ppt-breeze/releases/tag/v0.5.0) · [制作规范](SKILL.md) · [隐私说明](PRIVACY.md)
+[English](README.en.md) · [v0.5.1](https://github.com/gzlll0124/ppt-breeze/releases/tag/v0.5.1) · [制作规范](SKILL.md) · [隐私说明](PRIVACY.md)
 
 **把论文、笔记和数据做成可编辑的中英文 PowerPoint。** PPT Breeze 是面向学术报告的 Codex 技能。它先梳理每页的结论和证据，再安排图表、公式与讲解顺序。推导和补充说明留在演讲者备注中。也可用于教学、培训和业务汇报。
 
@@ -46,7 +46,7 @@ codex plugin add ppt-breeze@ppt-breeze-github
 | ② 组织内容 | 让研究问题决定取舍。连读标题，合并重复步骤，用主发现回答开场的问题。 |
 | ③ 精简正文 | 保留关键数字和必要条件，把推导、边界条件和补充解释写入备注。 |
 | ④ 试排 | 先试封面、最难的内页和结尾。核对[短标题的大小和说明间距](references/turns.md#封面题名和说明)，再确定字体、配色与视觉重点。 |
-| ⑤ 逐页制作 | 让说明靠近证据。按讲述范围[拆出论文子图](references/panels.md)，按[比较对象](references/turns.md#表格留多少空间)标出重点，保留原生表、图表和公式。 |
+| ⑤ 逐页制作 | 用[可编辑的分支图](references/routes.md)说明条件与去向。按讲述范围[拆出论文子图](references/panels.md)，按[比较对象](references/turns.md#表格留多少空间)标出重点，保留原生表、图表和公式。 |
 | ⑥ 审阅 · Critique | 核对条件与图面。复看次要局限占题、机械分栏、同图复用、公式比例与底色。每项提示由作者判断。 |
 | ⑦ 打磨 · Polish | 修正具体问题。用两次放映结果[复核旧意见](references/review.md#让每条意见有下文)，保留有意的非对称。 |
 | ⑧ 放映验收 | 在目标软件中逐页核对字形、[误差棒与读数](references/errors.md)、公式、[透明轮廓](references/panels.md)、讲稿和分步终态。 |
@@ -72,13 +72,13 @@ codex plugin add ppt-breeze@ppt-breeze-github
 | 提取 PDF 文字 | Python 3.9+ 与兼容的 `pypdf`。扫描件需先做 OCR。 |
 | 提取 Word 插图 | Python 3.9+ 标准库。只提取 Word 或 PPTX 文字时用 Node.js 即可。 |
 | [拆分论文拼图或处理插画轮廓](references/panels.md) | 按格式选用 `jpegtran` 或 `sharp`。生成透明弧边需要 `sharp`，嵌入已有 PNG 无需安装。 |
-| 自动导出放映图 | Windows、PowerShell 和桌面版 PowerPoint。其他系统可用离线预览或导入自行导出的逐页图。 |
+| 自动导出放映图 | Windows 可用桌面版 PowerPoint 与 PowerShell。也可用本机 LibreOffice 和 Poppler [导出逐页图](references/art-direction.md#从实际-pptx-复看)。 |
 
 ## 文档与限制
 
 [命令与文件格式](references/format.md) · [内容编辑](references/editing.md) · [字体与配色](references/style.md) · [图表](references/series.md) · [公式](references/equations.md) · [手绘流程图](references/routes.md) · [分步放映](references/motion.md) · [审稿与打磨](references/review.md)
 
-每页最多一张原生数据图。分组柱图和折线图支持 2–4 个共用量程的系列。[原生公式](references/equations.md)支持常见分式、上下标、正体函数名与简短正体标记。不同软件的字形和颜色可能有差别，交付前用目标软件放映。导入旧稿主要提取内容，重建会改变版式。在 PowerPoint 中修改数据后，需同步核对标题、标注和源稿。
+每页最多一张原生数据图。分组柱图和折线图支持 2–4 个共用量程的系列。[原生公式](references/equations.md)支持分式、上下标、平方根、求和、范数和常用函数与短标签。不同软件的字形和颜色可能有差别，交付前用目标软件放映。导入旧稿主要提取内容，重建会改变版式。在 PowerPoint 中修改数据后，需同步核对标题、标注和源稿。
 
 ## 参考与依赖
 

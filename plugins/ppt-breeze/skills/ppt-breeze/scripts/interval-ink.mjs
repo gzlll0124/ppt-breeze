@@ -56,8 +56,8 @@ export function intervalInk(dark,rows,scale){
     // native label offset. Look beyond the whisker and above/below it.
     const top=side==='t',dir=side==='r'?1:-1
     const start=x+dx+dir*(rad+8),end=start+dir*(width+6)
-    const a=top?x-width*.6:Math.min(start,end)-6
-    const b=top?x+width*.6:Math.max(start,end)+6
+    const a=top?x+dx-width*.6:Math.min(start,end)-6
+    const b=top?x+dx+width*.6:Math.max(start,end)+6
     const xa=Math.max(x0,a),xb=Math.min(x1,b)
     const blank=top?empty(xa,y-Math.min(49,step*.49),xb,y-rad-4):empty(xa,y-h,xb,y+h)
     if(blank){

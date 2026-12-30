@@ -67,7 +67,7 @@
 | `trend` | 依次填变化量和结果，共两项 | 横轴题名 `xTitle` 或点图行名 `rowTitle` 与可见图题。表格填两个列名，分组时加 `"by":"组别列名"`，查每组是否至少有两种设置与对应读数 |
 | `compare` | 组名、标签或读数 | 在同一张表、图表或图解里逐个找。刻度和工作簿里未标出的点不作为数据标签 |
 | `relation` | 需要定位的对象 | 核对标签同图可见。只给了局部图时，提醒复看相邻对象能否找全 |
-| `path` | 按顺序填节点标签，如 `["输入","开关","输出"]` | 原生关系图中每对相邻节点须有直接连线，按无向连接核对。只要定位对象时用 `relation` |
+| `path` | 按顺序填节点标签，如 `["输入","开关","输出"]` | 原生关系图按无向边核对。[手绘流程](routes.md)按 `link` 方向逐段核对，`arrow:false` 可逆向。自由笔迹、重名或不明确的端点留给人工复看。只定位对象时用 `relation` |
 | `appearance` | 要从实物、样本或图解认出的特征 | 仅有文字、读数或表格时提醒补可见样例。放映时由人确认特征确实看得见 |
 | `detail` | 指出要辨认的细节 | 写进人工复查清单，放映时对照原图确认 |
 
@@ -83,6 +83,15 @@ node scripts/ppt-breeze.mjs compose story.json draft
 node scripts/ppt-breeze.mjs critique draft/deck.json review --pptx draft/slides.pptx --renders renders
 node scripts/ppt-breeze.mjs polish draft/deck.json revised --review review/critique.json
 ```
+
+有 LibreOffice 和 Poppler 的 `pdftoppm` 时，也可用以下命令处理可信的本地 16∶9 静态稿。它会在新目录写入连续编号的 PNG 和 `render.json`。能核对画面、页序与文件版本，无法测量 PowerPoint 专有文字边界。
+
+```sh
+node scripts/render_libreoffice.mjs draft/slides.pptx renders-lo
+node scripts/ppt-breeze.mjs critique draft/deck.json review-lo --pptx draft/slides.pptx --renders renders-lo
+```
+
+程序不在搜索路径时用 `--soffice` 或 `--pdftoppm` 指定可执行文件。`--width` 控制图宽，`--timeout` 按秒限制单步时间。仍需用目标软件核对换行、字体、公式与误差棒。
 
 其他环境可以把静态稿导出成等大 16∶9 PNG 或 JPEG，按 `page-01.png` 起顺序命名，使用同一个 `--renders`。总览 `wall.html` 内嵌本地图片，包含原文内容，切勿当成公开素材自动分发。`render.json` 存在时核对图像清单、尺寸与逐页指纹，配合 `--pptx` 还会核对原文件指纹。没有清单时记录为待确认。指纹防止混用版本，无法证实人工修改后的清单或替代看图。审放映稿请另跑 `check-present`。
 

@@ -1,7 +1,7 @@
 import {resolveFaces} from './voices.mjs'
 // Resolve local family names per role. Existing documents keep their selected set.
 // Cover, section heading, prose and data may have different voices. Never
-// force italic on CJK. Formulae and hand-lettered labels keep their own fonts.
+// force italic on CJK. Formulae and legacy hand-lettered labels keep their own fonts.
 export const typeSets=Object.freeze({
   folio:{name:'书页',title:['Noto Serif SC Black','Georgia'],cover:'Georgia',italic:true,sub:['Noto Serif SC SemiBold','Georgia'],body:['Noto Sans SC','Corbel'],data:'Segoe UI'},
   journal:{name:'研究刊',title:['Noto Sans SC','Gill Sans MT'],cover:'Gill Sans MT',sub:['Noto Serif SC','Constantia'],body:['Noto Sans SC','Corbel'],data:'Bahnschrift'},
@@ -72,6 +72,9 @@ export function tableFont(t,value,isNumeric,header=false){
   if(set)return reading(value)||(!header&&isNumeric&&!cn)?set.data:set.body[cn?0:1]
   return !header&&isNumeric&&!cn?'Segoe UI':'Microsoft YaHei'
 }
+export function subheadItalic(t,text){
+  return t.typography==='lecture'&&!t.faces?.latin?.subhead&&!cjk(text)&&!/[0-9]/.test(text)
+}
 export function applyType(s,nodes,t,i){
   const family=resolveFaces(t,typeSets)
   if(!family)return
@@ -91,7 +94,7 @@ export function applyType(s,nodes,t,i){
       else if(t.typography==='lecture'&&!cn&&!t.faces?.latin?.title&&!(isCover&&t.faces?.latin?.cover))v.bold=true
     }else if(subhead){
       v.font=family.sub[k]
-      v.italic=!cn&&!t.faces?.latin?.subhead&&t.typography==='lecture'&&!/\d/.test(v.raw)
+      v.italic=subheadItalic(t,v.raw)
       if(cn&&t.typography==='folio'&&!t.faces?.cjk?.subhead)v.bold=false
     }else if(['number','mono'].includes(v.role)&&!cn){
       v.font=family.data

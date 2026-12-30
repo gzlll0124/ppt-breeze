@@ -108,10 +108,22 @@ function relatedSteps(a,b,left,right){
   const next=new Set(terms(right))
   return terms(left).some(t=>next.has(t)&&!/^(?:total|count|number|results?|sample|model|group|value|数据|数量|总数)$/u.test(t))
 }
+// One optional trial for a text-only decision with two explicit outcomes.
+// The absence of a sketch, the genre and the amount of whitespace are not signals.
+function decisionInProse(p,plan){
+  if(!plan||p.visuals||!['短题','整段文字','双栏文字','分层文字','分行讲解'].includes(p.view))return false
+  const copy=plan.nodes.filter(n=>n.type==='text'&&n.name!=='Title'&&!guide.has(n.name)).map(n=>trim(n.raw)).join(' ').replace(/(\d)\.(?=\d)/gu,'$1·')
+  if(/\b(?:circuits?|optical paths?|pulse sequences?|timing diagrams?)\b|电路|光路|时序图/iu.test(p.title+' '+copy))return false
+  return /(?:^|[.?!]\s+)if\s+[^.?!]{3,140}[,:]\s*[^.?!]{2,120}[.;,]\s*(?:otherwise|else)\b[,:]?\s+\S/iu.test(copy)||
+    /(?:^|[。！？]\s*)(?:如果|若|当)[^。！？]{2,72}[，,][^。！？]{1,62}[。；，,;]\s*否则[，,]?\S/u.test(copy)
+}
 function manuscriptCues(pages,slides,plans,report,findings,sameTask){
   const stop=slides.findIndex(s=>s.kind==='closing')
   const end=stop>0?stop:pages.length-1
   const inner=pages.slice(1,end).filter(p=>p.view!=='封面')
+  const branch=inner.find(p=>decisionInProse(p,plans[p.page-1]))
+  if(branch)report(branch,branch,'route-trial','条件分支','两条处理路径都写在正文里。',
+    '听众可能得回读条件才能选对动作。','试在分叉旁标条件，用随主题字体的节点或手绘箭头指向结果。短句更清楚就保留原文。','P3','art')
   const side=[],sentences=new Map()
   let previous
   for(const p of inner){

@@ -34,7 +34,8 @@ async function receipt(dir,renders,pptx){
     const hash=createHash('sha256').update(await readFile(pptx)).digest('hex')
     check(hash===m.pptxSha256,'放映图来自另一版 PPTX，请用当前文件重新渲染')
   }
-  return {status:pptx?'matched':'images-only',renderer:m.renderer,engineVersion:m.engineVersion,pptxSha256:m.pptxSha256,...(textAlerts.length?{textAlerts}:{})}
+  return {status:pptx?'matched':'images-only',renderer:m.renderer,engineVersion:m.engineVersion,pptxSha256:m.pptxSha256,
+    ...(m.textAlertsAvailable===false?{textAlertsAvailable:false}:{}),...(textAlerts.length?{textAlerts}:{})}
 }
 const safe=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const percent=(n,base)=>(n/base*100).toFixed(4)+'%'

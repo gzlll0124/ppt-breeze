@@ -10,6 +10,7 @@ async function input(file){
   if((await stat(file)).size>4*1024*1024)throw Error('审阅记录超过 4 MiB')
   return JSON.parse((await readFile(file,'utf8')).replace(/^\uFEFF/,''))
 }
+export const readBrief=file=>file?input(file):undefined
 function parsePages(s,count){
   if(!s)return null
   const list=new Set()
@@ -24,7 +25,7 @@ function parsePages(s,count){
 }
 export async function readAssessment(d,flags,verifyFile){
   const {observations,pptx}=flags
-  const report=critique(d,observations?await input(observations):[],flags.brief?await input(flags.brief):undefined)
+  const report=critique(d,observations?await input(observations):[],await readBrief(flags.brief))
   const extras={}
   if(flags.renders){
     const {readWall}=await import('./visual-review.mjs')
@@ -64,13 +65,16 @@ export async function preparePolish(d,flags){
   const selected=parsePages(flags.pages,d.slides.length)
   if(before?.preserve&&!Array.isArray(before.preserve))throw Error('请核对审稿报告的保留项')
   if(before&&(!Array.isArray(before.findings)||before.pages!==d.slides.length||before.version!==1))throw Error('审阅报告格式不符合当前版本，请重新审稿。')
-  const result=polish(d,selected,before?.preserve??[],before?.brief??undefined)
-  // Re-evaluate current closing evidence once. Older reports without the
-  // brief can only carry their original findings forward for human review.
+  const spec=flags.brief?await readBrief(flags.brief):before?.brief??undefined
+  const result=polish(d,selected,before?.preserve??[],spec)
+  const brief=result.after.brief
+  // Retain legacy findings only if no current or prior closing brief exists.
+  // An explicit replacement can withdraw the previous closing question.
+  const legacyClosing=!before?.brief?.closing&&!brief?.closing
   const manual=before?.findings?.filter(f=>measuredText.has(f.code)||['human','file','route','page-transition','text-limit','figure-profile','interval-ink'].includes(f.code)||
-    (!before.brief?.closing&&['closing-axis','closing-anchor'].includes(f.code)))||[]
+    (legacyClosing&&['closing-axis','closing-anchor'].includes(f.code)))||[]
   const data={input:fingerprint(d),output:fingerprint(result.doc),selected,applied:result.applied,skipped:result.skipped,
-    remaining:[...manual,...result.after.findings],preserve:before?.preserve||[],brief:before?.brief,pages:d.slides.length}
+    remaining:[...manual,...result.after.findings],preserve:before?.preserve||[],brief,pages:d.slides.length}
   const list=['# ppt-breeze 打磨记录','',d.title+' · '+d.slides.length+' 页','',
     (selected?'选中第 '+selected.join('、')+' 页。':'范围为整份文稿。')+'仅按局部规则修改。数据、结论、插图和用户给出的审阅意见保留。','',
     '## 已调整','',...(data.applied.length?data.applied.map(f=>'- 第 '+f.page+' 页　'+f.where+'　'+f.before+' → '+f.after):['没有发现可安全自动调整的项目。']),'',
@@ -78,5 +82,5 @@ export async function preparePolish(d,flags){
     '## 仍需检查','',...(!data.skipped.length&&!data.remaining.length?['未发现其他可由规则定位的问题。']:[]),...data.skipped.map(f=>'- 第 '+f.page+' 页　'+f.reason),
     ...data.remaining.map(f=>'- '+(trackFor(f)==='art'?'视觉':'逻辑')+'　'+f.priority+'　'+(f.page==='整稿'?'整稿':'第 '+f.page+' 页')+'　'+f.evidence+' '+f.fix),
     '','请用原生放映检查这些页面及其相邻页。新版本的独立阅读结果需另行确认。','']
-  return {doc:result.doc,files:{'polish.json':JSON.stringify(data,null,2),'polish.md':list.join('\n')}}
+  return {doc:result.doc,brief,files:{'polish.json':JSON.stringify(data,null,2),'polish.md':list.join('\n')}}
 }

@@ -107,6 +107,22 @@ function reviewLegend({p,legends,alone,slide,nodes,text,name,report}){
     labels.push(...prose)
     cues.push(['正文',prose.join(' ')],['讲稿',slide.notes])
   }
+  // A colour key does not automatically tell the audience which condition
+  // a second line style or marker shape represents. Require an explicit cue.
+  const visible=labels.join(' ')
+  const encodings=[
+    [/\bsolid\b|实线/iu,/\bdashed\b|虚线/iu,['line','dash'],'实线和虚线'],
+    [/\b(?:circles?|round markers?)\b|圆点|圆形标记/iu,/\bsquares?\b|方点|方块|方形标记/iu,['ring','square'],'圆点和方块']
+  ]
+  const gaps=[]
+  for(const [a,b,symbols,kind] of encodings){
+    if(!cues.some(([,v])=>a.test(v)&&b.test(v)))continue
+    if(a.test(visible)&&b.test(visible))continue
+    if(symbols.every(t=>legends.some(l=>l.symbol===t||t==='ring'&&l.symbol==='dot')))continue
+    gaps.push(kind)
+  }
+  if(gaps.length)report('figure-encoding','P3',name,'材料或讲稿提到'+gaps.join('、')+'，页内未定位到对应的完整说明。',
+    '只看颜色可能分不清同组内的不同条件。','看原图是否已有清楚的图例。缺失时就近补上形状或线型与对象的对应关系。')
   const changes=[],missing=[]
   let reversed=false
   for(const l of legends){

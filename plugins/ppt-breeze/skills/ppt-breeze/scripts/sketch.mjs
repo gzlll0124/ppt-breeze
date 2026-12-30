@@ -1,6 +1,8 @@
 // Geometry is authored from the source, never guessed from a bitmap.
 // DrawingML and the web preview share the exact same seeded pen strokes.
 import {safeNode,safeLink,resolveRoutes,routeLayer,routeSVG} from './routes.mjs'
+import {textStyle,planCaption,captionSVG} from './sketch-type.mjs'
+import {contrast} from './colors.mjs'
 const ok=(x,m)=>{if(!x)throw Error('手绘示意 · '+m)}
 const num=(x,lo,hi)=>{ok(Number.isFinite(x)&&x>=lo&&x<=hi,'请核对坐标、尺寸与线宽');return x}
 const rgb=/^#[A-F0-9]{6}$/i
@@ -11,7 +13,7 @@ function pair(v,w,h,pad=0){
   return [num(v[0],pad,w-pad),num(v[1],pad,h-pad)]
 }
 export function safeSketch(raw,str){
-  const alt=str(raw.alt,600)
+  const alt=str(raw.alt,600),style=textStyle(raw)
   ok(alt&&typeof raw.alt==='string','写清图要解释的关系')
   const view=pair(raw.view,1600,1200),[w,h]=view
   ok(w>=60&&h>=60,'画布过小')
@@ -23,15 +25,16 @@ export function safeSketch(raw,str){
     const {kind,tone='ink'}=u||{}
     ok(['stroke','arrow','dash','face','dot','ring','box','label','node','link'].includes(kind),'未知笔画类型')
     ok(typeof tone==='string'&&(roles.includes(tone)||rgb.test(tone)),'颜色应为色彩角色或 #RRGGBB')
-    if(kind==='node')return safeNode(u,w,h,str)
+    ok(u.textStyle===undefined||kind==='node'||kind==='label','textStyle 仅用于图、节点或标注')
+    if(kind==='node')return safeNode(u,w,h,str,style.textStyle)
     if(kind==='link')return safeLink(u)
     if(kind==='label'){
       const at=pair(u.at,w,h),text=str(u.text,42),size=num(u.size??23,12,52)
-      ok(typeof u.text==='string'&&text&&!/[\r\n]/.test(text),'标注仅支持一行短文字')
+      ok(typeof u.text==='string'&&text&&!/[\r\n\u0085\u2028\u2029]/u.test(u.text),'标注仅支持一行短文字')
       const units=Array.from(text).reduce((a,b)=>a+(/[\u2e80-\u9fff]/u.test(b)?1.08:/[A-Z0-9]/.test(b)?.84:.69),0)
       const width=num(u.width??Math.ceil((units+.4)*size),size, w)
       ok(units*size<=width*1.15&&at[0]>=width/2&&at[0]+width/2<=w&&at[1]>=size*.84&&at[1]+size*.84<=h,'标注过长或超出画布 '+text)
-      return {kind,at,tone,size,width,text}
+      return {kind,at,tone,size,width,text,...textStyle(u)}
     }
     const pen=num(u.pen??2.6,.7,8)
     if(['dot','ring','box'].includes(kind)){
@@ -54,19 +57,19 @@ export function safeSketch(raw,str){
   })
   ok(items.filter(p=>p.kind==='face').length<=5&&items.some(p=>p.kind!=='label'),'示意图需要笔画，着色区域不超过五个')
   resolveRoutes(items,view)
-  return {alt,seed,view,items}
+  return {alt,seed,view,items,...style}
 }
 function ink(p,t){
   let state=p.seed||17
   const rnd=()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296-.5)*2
   const layers=[]
-  function push(paths,color,weight,fill=null){
+  function push(paths,color,weight,fill=null,kind){
     if(!paths.length)return
     const geom=paths.map(path=>path.map(([x,y])=>{
       ok(x>=0&&x<=p.view[0]&&y>=0&&y<=p.view[1],'箭头或笔尖超出画框')
       return [q(x),q(y)]
     }))
-    layers.push({geom,color,weight:q(weight),fill})
+    layers.push({geom,color,weight:q(weight),fill,...(kind?{kind}:{})})
   }
   function tint(c,share){
     return c.match(/../g).map(s=>Math.round(255-(255-parseInt(s,16))*share).toString(16).padStart(2,'0')).join('').toUpperCase()
@@ -109,10 +112,11 @@ function ink(p,t){
     const c=rgb.test(u.tone)?(t.mono?t.muted:u.tone.slice(1).toUpperCase()):t[u.tone]
     const {kind,pen,points}=u
     if(kind==='node'||kind==='link'){
-      layers.push(routeLayer(u,c,t,p.seed,links))
+      layers.push(routeLayer(u,c,t,p.seed,links,p.textStyle))
     }else if(kind==='label'){
-      const font=/[\u2e80-\u9fff]/u.test(u.text)?'KaiTi':'Segoe Print'
-      layers.push({...u,font,color:c})
+      const caption=planCaption(u,t,p.textStyle)
+      const color=(p.textStyle||u.textStyle)&&contrast(c,t.paper)<4.5?t.ink:c
+      layers.push({...u,...caption,color})
     }else if(kind==='face'){
       const polygon=[...points,points[0]]
       push([chain(polygon)],c,0,tint(c,.115))
@@ -141,10 +145,10 @@ function ink(p,t){
         const pos=f=>[x+f*dx/d+rnd()*.62,y+f*dy/d+rnd()*.62]
         for(let z=0;z<d-2;z+=13+rnd()*1.6)strokes.push(edge(pos(z),pos(Math.min(d,z+7+rnd())),.48))
       }
-      push(strokes,c,pen)
+      push(strokes,c,pen,null,kind)
     }else{
       const path=chain(points)
-      push([path],c,pen)
+      push([path],c,pen,null,kind)
       if(kind==='arrow'){
         const [x,y]=points.at(-1),[a,b]=points.at(-2),angle=Math.atan2(y-b,x-a),len=11+pen*1.6
         const wing=v=>[x-len*Math.cos(angle+v),y-len*Math.sin(angle+v)]
@@ -166,6 +170,10 @@ export function sketchSVG(v){
   for(const a of v.layers){
     if(a.kind==='node'||a.kind==='link'){
       out+=routeSVG(a,escape)
+      continue
+    }
+    if(a.rows){
+      out+=captionSVG(a,a.at[0],a.at[1],escape)
       continue
     }
     if(a.text){

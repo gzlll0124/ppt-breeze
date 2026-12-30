@@ -3,7 +3,7 @@ import {latticeSVG} from './lattice.mjs'
 import {relationsSVG} from './relations.mjs'
 import {guidesSVG} from './figure-labels.mjs'
 import {backgroundSVG} from './surface.mjs'
-import {interfaceText} from './voices.mjs'
+import {interfaceText,cssFont} from './voices.mjs'
 import {layerPass,issuesFor,requireLayers} from './layers.mjs'
 import {tableFont,figureParts} from './type.mjs'
 import {sketchSVG} from './sketch.mjs'
@@ -13,23 +13,12 @@ import {xySVG} from './xy.mjs'
 import {seriesSVG} from './series-plan.mjs'
 import {esc,safeLink,numericColumn} from './model.mjs'
 import {comparisonProblems} from './comparisons.mjs'
-import {sequenceReview} from './sequence.mjs'
+import {pageReview} from './page-review.mjs'
 import {editorialReview} from './editor.mjs'
 import {plans,inspectPage} from './layout.mjs'
 import {asParagraph} from './prose.mjs'
 const fmt=n=>+n.toFixed(2)
-export function cssFont(face){
-  if(face==='STXingkai')return 'STXingkai,华文行楷,STKaiti,KaiTi,Kaiti SC,serif'
-  if(face==='STKaiti')return 'STKaiti,KaiTi,Kaiti SC,serif'
-  if(face.startsWith('Noto Serif SC'))return face+',Noto Serif SC,STZhongsong,Songti SC,SimSun,serif'
-  if(face==='Segoe UI Semibold')return 'Segoe UI Semibold,Segoe UI,Aptos,Helvetica,Arial,sans-serif'
-  if(face==='Baskerville Old Face')return 'Baskerville Old Face,Baskerville,Garamond,Georgia,serif'
-  if(face==='Garamond')return 'Garamond,EB Garamond,Baskerville,Georgia,serif'
-  if(face==='STZhongsong')return 'STZhongsong,STSong,Songti SC,Noto Serif SC,SimSun,serif'
-  if(face==='Georgia')return 'Georgia,Times New Roman,serif'
-  if(face==='Cambria Math')return 'Cambria Math,Georgia,serif'
-  return face+',Aptos,Microsoft YaHei,PingFang SC,Noto Sans SC,Cambria Math,STIX Two Math,Noto Sans Math,Arial,sans-serif'
-}
+export {cssFont}
 const line=(x,y,u,v,c,w=1.3,end='')=>'<line x1="'+fmt(x)+'" x2="'+fmt(u)+'" y1="'+fmt(y)+'" y2="'+fmt(v)+'" stroke="#'+c+'" stroke-width="'+w+'" '+end+'/>'
 const rect=(x,y,w,h,c)=>'<rect x="'+fmt(x)+'" y="'+fmt(y)+'" width="'+fmt(w)+'" height="'+fmt(h)+'" fill="#'+c+'"/>'
 const text=(x,y,str,size,c,anchor='start',bold=false,face='Microsoft YaHei',italic=false,parts=null)=>'<text '+(italic?'font-style="italic" ':'')+'x="'+fmt(x)+'" y="'+fmt(y)+'" fill="#'+c+'" font-family="'+cssFont(face)+'" font-size="'+fmt(size)+'" text-anchor="'+anchor+'" font-weight="'+(bold?'700':'400')+'" xml:space="preserve">'+(parts?.length>1?parts.map(p=>'<tspan font-family="'+cssFont(p.font)+'">'+esc(p.text)+'</tspan>').join(''):esc(str))+'</text>'
@@ -160,7 +149,11 @@ export function previewPage(plan,t,title='幻灯片',prefix='pg',decorate=null,i
   }
   return s+'</svg>'
 }
-export function review(doc){
+function pageWarning(f){
+  const location=f.pages?.length&&f.evidence.startsWith('第 ')?'':'第 '+f.page+' 页，'
+  return '['+f.priority+' '+f.code+'] '+location+f.evidence+' '+f.fix
+}
+export function review(doc,spec){
   const {d,t,pages}=plans(doc)
   const issues=pages.flatMap((p,i)=>[...inspectPage(p),...comparisonProblems(d.slides[i])].map(m=>'第 '+(i+1)+' 页，'+m))
   const warnings=d.slides.flatMap((s,i)=>{
@@ -172,9 +165,11 @@ export function review(doc){
     return m.map(v=>'第 '+(i+1)+' 页，'+v)
   })
   const pass=layerPass(d)
-  const sequence=sequenceReview(d.slides,pages)
+  const {items,sequence,findings}=pageReview(d,pages,t.paper,spec)
+  const pageFindings=[...items,...findings].sort((a,b)=>a.priority.localeCompare(b.priority)||a.page-b.page)
   return {issues:[...issues,...issuesFor(pass)],warnings:[...warnings,...issuesFor(pass,false),...editorialReview(d.slides),
-    ...sequence.findings.map(f=>f.evidence+' '+f.fix)],pages:pages.map(p=>p.nodes.length),sequence}
+    ...sequence.findings.map(f=>f.evidence+' '+f.fix),...pageFindings.map(pageWarning)],
+    pages:pages.map(p=>p.nodes.length),sequence,pageFindings}
 }
 export function previewDocument(doc){
   const {d,t,pages}=plans(doc)

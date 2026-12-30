@@ -15,6 +15,14 @@ function mathBody(v){
   function render(n){
     switch(n.kind){
       case 'row':return n.items.map(v=>render(v)+(v.spaceAfter?render({kind:'operator',value:'\u2009'}):'')).join('')
+      case 'radical':
+        return element('rad',element('radPr','<m:degHide m:val="1"/>'+control)+element('deg','')+element('e',render(n.body)))
+      case 'sum':{
+        const props='<m:chr m:val="∑"/><m:limLoc m:val="'+(n.sub&&n.sup?'undOvr':'subSup')+'"/><m:grow m:val="0"/>'+
+          '<m:subHide m:val="'+(n.sub?0:1)+'"/><m:supHide m:val="'+(n.sup?0:1)+'"/>'+control
+        return element('nary',element('naryPr',props)+element('sub',n.sub?render(n.sub):'')+
+          element('sup',n.sup?render(n.sup):'')+element('e',render(n.body)))
+      }
       case 'fraction':
         return element('f',element('fPr','<m:type m:val="bar"/>'+control)+element('num',render(n.num))+element('den',render(n.den)))
       case 'fenced':
@@ -25,7 +33,7 @@ function mathBody(v){
           (n.sub?element('sub',render(n.sub)):'')+(n.sup?element('sup',render(n.sup)):''))
       }
       case 'number':case 'operator':case 'letter':
-        return element('r','<m:rPr><m:sty m:val="'+(n.italic?'i':'p')+'"/></m:rPr>'+style+element('t',esc(n.value)))
+        return element('r','<m:rPr><m:sty m:val="'+(n.italic?'i':'p')+'"/></m:rPr>'+style+element('t',esc(n.roman?n.value.replaceAll('-','‐'):n.value)))
       default:throw Error('公式结构不受支持')
     }
   }
@@ -50,7 +58,7 @@ const advances=new Map([
 // Approximate Cambria Math upright advances, including narrow i/l and wide m.
 export function romanWidth(text){
   let w=0
-  for(const c of text)w+=/[ilj]/u.test(c) ? .275 : /[ftIJ]/u.test(c) ? .32 : /[crsz]/u.test(c) ? .43 :
+  for(const c of text)w+=c==='-' ? .33 : /[ilj]/u.test(c) ? .275 : /[ftIJ]/u.test(c) ? .32 : /[crsz]/u.test(c) ? .43 :
     /[aegvxy]/u.test(c) ? .49 : /[mwMW]/u.test(c) ? .83 : /[A-Z]/u.test(c) ? .625 : .55
   return w
 }
@@ -60,6 +68,20 @@ function naturalSize(n,script=false,unary=false){
     case 'row':{
       const terms=n.items.map((v,i)=>naturalSize(v,script,i===0||n.items[i-1].kind==='operator'))
       return {w:terms.reduce((s,v,i)=>s+v.w+(n.items[i].spaceAfter ? .167 : 0),0),h:Math.max(...terms.map(v=>v.h))}
+    }
+    case 'radical':{
+      const body=naturalSize(n.body,script)
+      // Cambria Math switches to taller radical glyphs for stacked content.
+      const h=body.h<1.32?body.h+.25:body.h<2.4?2.4:body.h*1.36
+      return {w:body.w+.98+.06*Math.max(0,h-2),h}
+    }
+    case 'sum':{
+      const body=naturalSize(n.body,script),lo=naturalSize(n.sub,true),hi=naturalSize(n.sup,true)
+      const both=n.sub&&n.sup,limit=Math.max(lo.w,hi.w)
+      const w=both?Math.max(1.48,.69*limit+.21):1.53+.72*Math.max(.55,limit)
+      const h=(both?3.24:2.55)+.65*(Math.max(0,lo.h-1.2)+Math.max(0,hi.h-1.2))
+      const nested=n.body.items?.[0]?.kind==='sum'
+      return {w:body.w+w+(nested ? .34 :0),h:Math.max(h,body.h)}
     }
     case 'fraction':{
       const top=naturalSize(n.num),bottom=naturalSize(n.den)
@@ -74,12 +96,16 @@ function naturalSize(n,script=false,unary=false){
       // A power on parentheses sits higher than a power on a digit.
       // Separate upper and lower bounds need space on both sides of the baseline.
       const h=Math.max(0,high.h-1.2,low.h-1.2)*.67
+      if(n.base.open==='‖'&&base.h<1.4)return {w:base.w+.7*Math.max(high.w,low.w)+.09,h:1.26+h}
       const lift=!n.sup ? 0 : base.h>1.29 ? .21 : n.base.kind==='fenced' ? .15 : n.sub ? 0 : .045
-      return {w:base.w+.7*Math.max(high.w,low.w)+(n.sub?.kind==='letter' ? .06 : .093),
+      const label=[n.sub,n.sup].find(f=>f?.roman&&f.value?.includes('-'))
+      const pad=label?romanWidth(label.value)*.06:n.base.value==='∇'&&n.sub?.kind==='letter'? .24 : n.roman ? .07 : 0
+      return {w:base.w+.7*Math.max(high.w,low.w)+(n.sub?.kind==='letter' ? .06 : .093)+pad,
         h:base.h+h+(n.sub&&n.sup ? .18 : tail ? .097 : 0)+lift}
     }
     case 'fenced':{
       const body=naturalSize(n.body,script)
+      if(n.open==='‖'&&body.h<1.4)return {w:body.w+1.1,h:1.2}
       const nested=n.body.items.some(i=>i.kind==='fenced')
       return {w:body.w+.83*Math.sqrt(body.h/1.2),h:body.h+(body.h>=1.29 ? .11 : nested ? .153 : 0)}
     }
@@ -93,6 +119,14 @@ function naturalSize(n,script=false,unary=false){
 export function mathFrame(v){
   const size=naturalSize(v.tree)
   size.w+=.238
+  // In a coordinate list Office adds punctuation spacing between its
+  // arguments. Reserve a thin space at each separator of longer tuples.
+  // Don't widen thousands separators, short pairs or summation indices.
+  if(!v.legacySpacing)for(const n of v.tree?.items??[]){
+    if(n.kind!=='fenced'||n.open==='‖')continue
+    const commas=n.body.items.filter(x=>x.kind==='operator'&&x.value===',').length
+    if(commas>1)size.w+=commas*.17
+  }
   // planEquation already checks the reserved area. Fit the padded frame
   // with a single ratio, including tight legacy slots; do not resize type.
   const k=Math.min(1.04,v.w/(size.w*v.fs),v.h/(size.h*v.fs))

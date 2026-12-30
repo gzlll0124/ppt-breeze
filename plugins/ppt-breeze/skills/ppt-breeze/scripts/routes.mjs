@@ -1,6 +1,7 @@
 // A node, its ink and its editable label share one shape. A link stores
 // references, never cached absolute coordinates from an earlier layout.
 import {contrast} from './colors.mjs'
+import {textStyle,lineAdvance,planCaption,captionSVG} from './sketch-type.mjs'
 
 const check=(ok,message)=>{if(!ok)throw Error('手绘示意 · '+message)}
 const validId=id=>typeof id==='string'&&/^[\p{L}][\p{L}\p{N}_.-]{0,47}$/u.test(id)
@@ -9,8 +10,7 @@ const sides=['top','left','bottom','right'] // DrawingML rectangle site order
 const normals=[[0,-1],[-1,0],[0,1],[1,0]]
 const q=n=>Math.round(n*100)/100
 
-// Leave room for the heavy strokes of Segoe Print and KaiTi. A node has
-// one line of text, with wrapping and automatic font shrinking disabled.
+// A conservative per-line estimate. Neither output wraps or shrinks text.
 function span(text){
   let total=0
   for(const ch of text){
@@ -22,26 +22,32 @@ function span(text){
   }
   return total
 }
-export function safeNode(raw,w,h,str){
+export function safeNode(raw,w,h,str,inherited){
   const {kind,id,at,size=26,focus,outline=true}=raw
   check(validId(id),'节点 id 须以字母或汉字开头，限 48 个字符')
-  const text=str(raw.text,42)
-  check(typeof raw.text==='string'&&text&&!/[\r\n\t]/.test(text),'节点 '+id+' 需要一行短文字')
+  const style=textStyle(raw),message='节点 '+id+' 需要一至两行非空短文字，每行最多 42 个字符'
+  check(typeof raw.text==='string'&&!/[\t\v\f\u0085\u2028\u2029]/u.test(raw.text),message)
+  const lines=raw.text.split(/\r\n?|\n/u)
+  check(lines.length<=2&&lines.every(line=>line.trim().length<=42),message)
+  const clean=lines.map(line=>str(line,42))
+  check(clean.every(Boolean),message)
+  const text=clean.join('\n')
   check(focus===undefined||focus==='frame'||focus==='wash','节点 '+id+' 的 focus 只支持 frame 或 wash')
   check(typeof outline==='boolean'&&(outline||!focus),'节点 '+id+' 的 outline 应为布尔值，重点节点须保留轮廓')
   const tone=raw.tone??(focus==='frame'?'accent':'ink')
   const pen=raw.pen??(focus?2.9:1.85)
   check(finite(size,12,52)&&finite(pen,.7,8),'检查节点 '+id+' 的字号和线宽')
-  const printed=span(text)*size
+  const extra=(clean.length-1)*lineAdvance(size,style.textStyle??inherited)
+  const printed=Math.max(...clean.map(span))*size
   const width=raw.width??Math.ceil(printed+size*(outline?1.4:.7)+pen)
-  const height=raw.height??Math.ceil(size*2.35+pen)
+  const height=raw.height??Math.ceil(size*2.35+pen+extra)
   const room=outline?Math.max(size*.4,pen*2+5):0
-  check(finite(width,printed+room,w)&&finite(height,size*1.55+room*.5,h),
+  check(finite(width,printed+room,w)&&finite(height,size*1.55+room*.5+extra,h),
     '节点 '+id+' 的框过小或超过画布，请缩短「'+text+'」或调整宽高')
   const margin=outline?pen/2:0
   check(Array.isArray(at)&&at.length===2&&finite(at[0],width/2+margin,w-width/2-margin)&&
     finite(at[1],height/2+margin,h-height/2-margin),'节点 '+id+' 的坐标或笔尖超出画布')
-  return {kind,id,text,at:[...at],width,height,size,tone,pen,...(focus?{focus}:{}),...(!outline?{outline}:{})}
+  return {kind,id,text,...style,at:[...at],width,height,size,tone,pen,...(focus?{focus}:{}),...(!outline?{outline}:{})}
 }
 export function safeLink(raw){
   const {kind,from,to,start,end,route='straight',arrow=true,tone='ink',pen=2.6}=raw
@@ -93,6 +99,19 @@ function hits(a,b,node,pad){
     from=Math.max(from,Math.min(l,h));to=Math.min(to,Math.max(l,h))
   }
   return from<=to
+}
+// Labels float independently. A near collision is a cue to check the
+// rendered page, never a reason to invalidate a working presentation.
+export function labelCollision(layers){
+  const nodes=layers.filter(n=>n.kind==='node')
+  if(!nodes.length)return
+  const links=layers.filter(n=>n.kind==='link')
+  for(const l of layers.filter(n=>n.kind==='label')){
+    const box={at:l.at,width:Math.min(l.width,span(l.text)*l.size),height:l.size}
+    const touches=nodes.some(n=>Math.abs(n.at[0]-l.at[0])<(n.width+box.width)/2&&
+      Math.abs(n.at[1]-l.at[1])<(n.height+box.height)/2)
+    if(touches||links.some(n=>n.points.slice(1).some((b,i)=>hits(n.points[i],b,box,n.pen/2))))return l.text
+  }
 }
 function routeLink(u,nodes,[w,h]){
   const a=nodes.get(u.from),b=nodes.get(u.to),name='连线 '+u.from+' → '+u.to+' '
@@ -160,13 +179,12 @@ function border(n,seed){
     [q(4+x*(w-8)/w+random()-.5),q(4+y*(h-8)/h+random()-.5)])
   return [path,extra]
 }
-export function routeLayer(u,c,t,seed,links){
+export function routeLayer(u,c,t,seed,links,inherited){
   check(contrast(c,t.paper)>=3,'请加深节点或连线的颜色 '+(u.id||u.from+' → '+u.to))
   if(u.kind==='link')return {...u,...links.get(u),color:c}
   const fill=u.focus==='wash'?t.highlight:t.paper
   const color=contrast(c,fill)>=4.5?c:t.ink
-  const font=/[\u2e80-\u9fff]/u.test(u.text)?'KaiTi':'Segoe Print'
-  return {...u,fill,font,color,stroke:c,paths:u.outline===false?[]:border(u,seed)}
+  return {...u,fill,...planCaption(u,t,inherited),color,stroke:c,paths:u.outline===false?[]:border(u,seed)}
 }
 export function routeSVG(n,esc){
   const path=pts=>'M'+pts.map(([x,y])=>q(x)+' '+q(y)).join(' L')
@@ -179,6 +197,7 @@ export function routeSVG(n,esc){
   for(const [i,pts] of n.paths.entries()){
     out+='<path d="'+path(pts)+(i?'':' Z')+'" stroke="#'+n.stroke+'" stroke-width="'+n.pen+'" fill="'+(i?'none':'#'+n.fill)+'"/>'
   }
+  if(n.rows)return out+captionSVG(n,n.width/2,n.height/2,esc)+'</g>'
   const face=n.font==='KaiTi'?'KaiTi, STKaiti, Kaiti SC, serif':'Segoe Print, Comic Sans MS, cursive'
   return out+'<text x="'+n.width/2+'" y="'+q(n.height/2+n.size*.345)+'" text-anchor="middle" xml:space="preserve" font-family="'+face+'" font-size="'+n.size+'" font-weight="bold" fill="#'+n.color+'">'+esc(n.text)+'</text></g>'
 }

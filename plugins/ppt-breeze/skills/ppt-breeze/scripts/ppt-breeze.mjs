@@ -11,12 +11,12 @@ import {fromText,pastedJSON} from './draft.mjs'
 import {readingMap} from './sequence.mjs'
 import {layerPass} from './layers.mjs'
 import {verify} from './verify.mjs'
-import {readAssessment,preparePolish} from './review-files.mjs'
+import {readAssessment,preparePolish,readBrief} from './review-files.mjs'
 const [cmd,src,...tail]=process.argv.slice(2)
-const out=cmd==='demo'?undefined:tail[0]
-const flags=cmd==='demo'?tail:tail.slice(1)
+const out=cmd==='demo'||(cmd==='check'&&tail[0]?.startsWith('--'))?undefined:tail[0]
+const flags=out===undefined?tail:tail.slice(1)
 const {PptxGenJS,JSZip}=lib
-const help='node scripts/ppt-breeze.mjs demo <new-folder> | compose <story.json> <new-folder> [--image <file.jpg|png>]... | extract <file.docx|file.pptx> <out.md> | build <deck.json|notes.md|notes.txt> <new-folder> | layers <story.json|deck.json> | check <deck.json> [file.pptx] | embed <file.jpg|png> <image.json> | present <deck.json> <beats.json> <new-folder> | check-present <deck.json> <beats.json> <folder> | critique <deck.json> <new-folder> [--pptx <slides.pptx>] [--observations <notes.json>] [--brief <brief.json>] [--renders <dir>] [--beats <beats.json>] [--previous <critique.json>] | polish <deck.json> <new-folder> [--review <critique.json>] [--pages 1,4-6]\n  demo / compose / build: [--theme study|journal|index|print|mono] [--color 72B5FF] [--paper white|warm|gray] [--typography folio|journal|lecture]'
+const help='node scripts/ppt-breeze.mjs demo <new-folder> | compose <story.json> <new-folder> [--image <file.jpg|png>]... | extract <file.docx|file.pptx> <out.md> | build <deck.json|notes.md|notes.txt> <new-folder> | layers <story.json|deck.json> | check <deck.json> [file.pptx] [--brief <brief.json>] | embed <file.jpg|png> <image.json> | present <deck.json> <beats.json> <new-folder> | check-present <deck.json> <beats.json> <folder> | critique <deck.json> <new-folder> [--pptx <slides.pptx>] [--observations <notes.json>] [--brief <brief.json>] [--renders <dir>] [--beats <beats.json>] [--previous <critique.json>] | polish <deck.json> <new-folder> [--review <critique.json>] [--pages 1,4-6] [--brief <brief.json>]\n  compose / build: [--brief <brief.json>]\n  demo / compose / build: [--theme study|journal|index|print|mono] [--color 72B5FF] [--paper white|warm|gray] [--typography folio|journal|lecture]'
 async function save(file,data){
   await fs.mkdir(path.dirname(file),{recursive:true})
   await fs.writeFile(file,data,{flag:'wx'})
@@ -95,21 +95,21 @@ async function run(){
     console.log(JSON.stringify({pages:report.logical,animated:report.animated,clicks:report.clicks,expanded:report.physical,warnings:report.warnings},null,2))
     return
   }
-  if(cmd==='check'){
-    const doc=await load(src), audit=review(doc)
-    if(out)audit.package=await verify(await limit(out,70),doc,JSZip)
-    console.log(JSON.stringify(audit,null,2))
-    if(audit.issues.length)process.exitCode=1
-    return
+  if(!['demo','check'].includes(cmd)){
+    if(!['build','compose','critique','polish'].includes(cmd)||!out||out.startsWith('--'))throw Error(help)
   }
-  if(cmd!=='demo'&&!(['build','compose','critique','polish'].includes(cmd)&&out))throw Error(help)
   const demo=cmd==='demo'
   const selected={},pictures=[],inputs={}
   for(let j=0;j<flags.length;j+=2){
     const k=flags[j],v=flags[j+1]
     if(!v||v.startsWith('--'))throw Error(help)
+    if(k==='--brief'&&!demo&&!inputs.brief){
+      inputs.brief=v
+      continue
+    }
+    if(cmd==='check')throw Error(help)
     if(['critique','polish'].includes(cmd)){
-      const options=cmd==='critique'?['--pptx','--observations','--brief','--renders','--beats','--previous']:['--review','--pages']
+      const options=cmd==='critique'?['--pptx','--observations','--renders','--beats','--previous']:['--review','--pages']
       if(!options.includes(k))throw Error(help)
       inputs[k.slice(2)]=v
       continue
@@ -118,7 +118,14 @@ async function run(){
     else if(k==='--theme'||k==='--color'||k==='--paper'||k==='--typography')selected[k.slice(2)]=v
     else throw Error(help)
   }
-  let d,extras={}
+  if(cmd==='check'){
+    const doc=await load(src),audit=review(doc,await readBrief(inputs.brief))
+    if(out)audit.package=await verify(await limit(out,70),doc,JSZip)
+    console.log(JSON.stringify(audit,null,2))
+    if(audit.issues.length)process.exitCode=1
+    return
+  }
+  let d,brief,extras={}
   if(cmd==='critique'){
     const {report,files}=await readAssessment(await load(src),inputs,async(file,doc)=>verify(await limit(file,70),doc,JSZip))
     const dest=path.resolve(out)
@@ -131,7 +138,7 @@ async function run(){
   }
   if(cmd==='polish'){
     const result=await preparePolish(await load(src),inputs)
-    d=result.doc;extras=result.files
+    d=result.doc;extras=result.files;brief=result.brief
   }else if(demo){
     // Keep the offline smoke check independent of source-only test fixtures.
     d=normalize({version:1,title:'PPT Breeze',theme:'study',...selected,slides:[
@@ -161,7 +168,8 @@ async function run(){
   } else d=normalize({...await load(src),...selected})
   const dest=path.resolve(demo?src:out)
   await fs.mkdir(path.dirname(dest),{recursive:true})
-  const audit=review(d)
+  if(cmd==='build'||cmd==='compose')brief=await readBrief(inputs.brief)
+  const audit=review(d,brief)
   if(audit.issues.length)throw Error(audit.issues.join('\n'))
   const html=previewDocument(d)
   const bytes=await makePptx(d,PptxGenJS,JSZip)

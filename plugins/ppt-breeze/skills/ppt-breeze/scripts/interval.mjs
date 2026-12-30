@@ -3,7 +3,7 @@
 // The reference band is a step fill on the plot itself, never a per-dot CI.
 import {errorPositions,errorText,intervalHeaders,labelFormula} from './errors.mjs'
 import {valueFormat} from './series.mjs'
-import {portableInterval,checkIntervalFrame} from './interval-compat.mjs'
+import {portableInterval,checkIntervalFrame,readingFrame} from './interval-compat.mjs'
 import {interfaceText} from './voices.mjs'
 const check=(ok,msg)=>{if(!ok)throw Error('点图'+msg)}
 const xml=s=>String(s).replace(/[<>&'"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c]))
@@ -44,30 +44,33 @@ function geometry(v,t={}){
   check(bw/steps>tickWidth+8,'刻度文字会重叠，请减少刻度或改用更合适的单位')
   const colors={accent:color(t.accent,'215ACB'),ink:color(t.ink,'202326'),muted:color(t.muted,'59616A'),line:'D8DCE2',paper:color(t.paper,'FFFFFF'),band:'ECEEF1',point:'727882'}
   const fraction=x=>(x-min)/(max-min)
-  const positions=c.errors?errorPositions(c,bw,bh,w,chars):undefined
-  const side=positions?positions.map(p=>p.pos):c.values.map(y=>(1-fraction(y))*bw<chars(nfmt(y,d)+unit)*23+28?'l':'r')
-  return {c,n,d,unit,label,hi,steps,tickDigits,split,colors,bw,bh,left,right,top,bottom,fraction,side,positions,headW,errorW:chars(c.errorLabel||'')*22}
+  const g={c,n,d,unit,label,hi,steps,tickDigits,split,colors,bw,bh,left,right,top,bottom,fraction,headW,errorW:chars(c.errorLabel||'')*22}
+  return {...g,w,h,rows:rows(v,g)}
 }
-// One set of coordinates for the chart, printable fallback and projection review.
+// Resolve the side and any horizontal shift once, before serializing any
+// branch. Offsets stay in pixels until the native chart needs a factor.
 function rows(v,g){
-  const {c,hi,d,unit,left:room,bw,bh,top,n,side,positions,fraction}=g
+  const {c,hi,d,unit,left:room,bw,bh,top,n,fraction}=g
+  const positions=c.errors?errorPositions(c,bw,bh,v.w,chars):undefined
   const x0=v.x+room,x1=x0+bw,step=bh/n
   return c.values.map((value,i)=>{
     const x=x0+fraction(value)*bw,y=v.y+top+(i+.5)*step,strong=hi.has(i)
     const err=c.errors?.[i]||0,half=err*bw/(c.max-c.min)
     const rad=(c.errors?(strong?10:8):(strong?14:12))*2/3
     const label=positions?.[i].label??nfmt(value,d)+unit
-    const dx=(positions?.[i].dx||0)*v.w
-    return {i,x,y,x0,x1,left:x-half,right:x+half,rad,err,value,side:side[i],dx,
+    const side=positions?.[i].pos??((1-fraction(value))*bw<chars(label)*23+28?'l':'r')
+    const row={i,x,y,x0,x1,left:x-half,right:x+half,rad,err,value,side,dx:(positions?.[i].dx||0)*v.w,
       width:chars(label)*24+17,room,step,label,strong}
+    const frame=readingFrame(row,v.x+(room-10),v.x+v.w,step)
+    return {...row,side:frame.side,dx:frame.dx}
   })
 }
 export function intervalProbes(v,t){
-  return rows(v,geometry(v,t))
+  return geometry(v,t).rows
 }
 export function intervalReadings(v,t){
-  const {c,label,positions}=geometry(v,t)
-  return [c.title,c.rowTitle||'',label,c.errorLabel||'',...c.categories,...positions.map(p=>p.label)]
+  const {c,label,rows}=geometry(v,t)
+  return [c.title,c.rowTitle||'',label,c.errorLabel||'',...c.categories,...rows.map(p=>p.label)]
 }
 export function addInterval(sl,v,t,lib){
   const {c}=geometry(v,t)
@@ -81,7 +84,8 @@ const fill=c=>'<a:solidFill><a:srgbClr val="'+c+'"/></a:solidFill>'
 const noLine='<a:ln><a:noFill/></a:ln>'
 const line=(c,pt)=>'<a:ln w="'+Math.round(pt*12700)+'">'+fill(c)+'<a:prstDash val="solid"/></a:ln>'
 const fonts=f=>'<a:latin typeface="'+f+'"/><a:ea typeface="'+cn+'"/><a:cs typeface="'+f+'"/>'
-const textStyle=(size,col,bold=false,face=font)=>'<c:txPr><a:bodyPr rot="0"/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="'+(size*100)+'" b="'+(+bold)+'">'+fill(col)+fonts(face)+'</a:defRPr></a:pPr><a:endParaRPr lang="zh-CN"/></a:p></c:txPr>'
+const textStyle=(size,col,bold=false,face=font,align='')=>'<c:txPr><a:bodyPr rot="0"'+
+  (align?' wrap="none" anchorCtr="0"':'')+'/><a:lstStyle/><a:p><a:pPr'+(align?' algn="'+align+'"':'')+'><a:defRPr sz="'+(size*100)+'" b="'+(+bold)+'">'+fill(col)+fonts(face)+'</a:defRPr></a:pPr><a:endParaRPr lang="zh-CN"/></a:p></c:txPr>'
 const run=(str,sz,col,b=false,face=cn)=>'<a:r><a:rPr lang="zh-CN" sz="'+(sz*100)+'" b="'+(+b)+'">'+fill(col)+fonts(face)+'</a:rPr><a:t>'+xml(str)+'</a:t></a:r>'
 const entry=(tag,i)=>'<c:'+tag+' val="'+i+'"/>'
 const f=(col,row)=>'Sheet1!$'+col+'$'+row
@@ -96,15 +100,25 @@ function errorBars(g){
   return '<c:errBars>'+entry('errDir','x')+entry('errBarType','both')+entry('errValType','cust')+entry('noEndCap',0)+
     '<c:plus>'+half+'</c:plus><c:minus>'+half+'</c:minus><c:spPr>'+line(g.colors.muted,1.8)+'</c:spPr></c:errBars>'
 }
-function errorCaption(g,i){
-  const {dx,label}=g.positions[i]
-  const placement=dx?'<c:layout><c:manualLayout>'+entry('xMode','factor')+entry('yMode','factor')+
-    entry('x',dx)+entry('y',0)+'</c:manualLayout></c:layout>':''
-  return placement+'<c:tx>'+sref('H',i+2,label)+'</c:tx>'
+// PowerPoint can wrap long auto-sized captions to several lines, even
+// truncating the unit. Disabling wrap alone leaves the text centred over
+// the marker. Reserve the measured size and keep the point-relative offset.
+function chartCaption(g,i,category=false){
+  const row=g.rows[i],{c}=g,dx=category?0:decimal(row.dx/g.w)
+  const width=category?chars(c.categories[i])*23.5+20:row.width
+  const sized=!g.autoCaptions&&width>g.w/6
+  const align=sized?(category||row.side==='l'?'r':row.side==='r'?'l':'ctr'):''
+  const modes=sized?entry('wMode','factor')+entry('hMode','factor'):''
+  const size=sized?entry('w',decimal(width/g.w))+entry('h',decimal(30/g.h)):''
+  const placement=dx||sized?'<c:layout><c:manualLayout>'+entry('xMode','factor')+entry('yMode','factor')+
+    modes+entry('x',dx)+entry('y',0)+size+'</c:manualLayout></c:layout>':''
+  const value=category?'<c:tx>'+sref('A',i+2,c.categories[i])+'</c:tx>':
+    c.errors?'<c:tx>'+sref('H',i+2,row.label)+'</c:tx>':readingFormat(g)
+  return {xml:placement+value,align}
 }
 const readingFormat=g=>'<c:numFmt formatCode="'+xml(valueFormat(g.d,g.unit))+'" sourceLinked="0"/>'
 function points(g,labels){
-  const {n,c,colors:p,hi,side}=g
+  const {n,c,colors:p,hi,rows}=g
   const kind=+labels
   const number=readingFormat(g)
   const ys=c.values.map((_,i)=>n-i)
@@ -117,8 +131,8 @@ function points(g,labels){
   for(let i=0;i<n;i++){
     const strong=hi.has(i),col=strong?p.accent:(labels?p.muted:p.ink)
     s+='<c:dLbl>'+entry('idx',i)
-    s+=labels?'<c:tx>'+sref('A',i+2,c.categories[i])+'</c:tx>':c.errors?errorCaption(g,i):number
-    s+=textStyle(17,col,strong)+entry('dLblPos',labels?'l':side[i])+mask(!labels&&!c.errors)+'</c:dLbl>'
+    const caption=chartCaption(g,i,labels)
+    s+=caption.xml+textStyle(17,col,strong,font,caption.align)+entry('dLblPos',labels?'l':rows[i].side)+mask(!labels&&!c.errors)+'</c:dLbl>'
   }
   s+=(labels||c.errors?'':number)+textStyle(17,p.ink)+entry('dLblPos',labels?'l':'r')+mask(!labels&&!c.errors)+'</c:dLbls>'
   if(!labels&&c.errors)s+=errorBars(g)
@@ -147,8 +161,8 @@ function resolveChartType(xml,t){
   const data=t.faces.data||font,body=t.faces.cjk?.body||cn
   return xml.replace(/typeface="(?:Segoe UI|Microsoft YaHei)"/g,s=>'typeface="'+(s.includes('Segoe UI')?data:body)+'"')
 }
-function chartPart(v,t,rid){
-  const g=geometry(v,t),{c,label,left,top,bw,bh,colors:p}=g
+function chartPart(v,t,rid,g){
+  const {c,label,left,top,bw,bh,colors:p}=g
   const gap=g.split?'</a:p><a:p><a:pPr algn="l"/>':run('　　',17,p.ink)
   const head=run(c.rowTitle||c.title,18,p.ink,true,t.language==='en'?font:cn)+
     (c.errorLabel?gap+run(c.errorLabel,16,p.muted,false,font):'')+
@@ -196,7 +210,7 @@ export async function patchInterval(zip,slideNumber,v,t,JSZip){
   const {path,rid,bookName}=await resources(zip,slideNumber)
   const book=await JSZip.loadAsync(await zip.file(bookName).async('uint8array'))
   let sheet=await part(book,key)
-  const {n,c}=geometry(v,t)
+  const g=geometry(v,t),{n,c}=g
   const titles=intervalHeaders(c,t.language==='en')
   const end=c.errors?'H':'F',last=c.errors?8:6
   sheet=sheet.replace(/<row r="(\d+)"[^>]*>[\s\S]*?<\/row>/g,(row,r)=>{
@@ -230,17 +244,25 @@ export async function patchInterval(zip,slideNumber,v,t,JSZip){
     book.file(styles,(await part(book,styles)).replace('<dxfs ',normal+'<dxfs '))
   }
   zip.file(bookName,await book.generateAsync({type:'uint8array',compression:'DEFLATE'}))
-  zip.file(path,chartPart(v,t,rid))
+  zip.file(path,chartPart(v,t,rid,v.legacySpacing?{...g,autoCaptions:true}:g))
   if(!v.legacyIntervalFrame&&c.intervalMode!=='native'){
-    const key='ppt/slides/slide'+slideNumber+'.xml',g=geometry(v,t)
-    zip.file(key,portableInterval(await part(zip,key),v,t,g,rows(v,g)))
+    const key='ppt/slides/slide'+slideNumber+'.xml'
+    zip.file(key,portableInterval(await part(zip,key),v,t,g))
   }
 }
 
 const decode=s=>s.replace(/&(amp|lt|gt|quot|apos|#39);/g,(_,k)=>({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",'#39':"'"}[k]))
-export async function verifyInterval(zip,slideNumber,v,JSZip,t={},frames=new Set()){
+export async function verifyInterval(zip,slideNumber,v,JSZip,t={},frames=new Set(),spacing=new Set()){
   const {current:chart,bookName,rid}=await resources(zip,slideNumber)
   const g=geometry(v,t),{n,c,hi,label}=g
+  // 0.5.0 used automatic caption sizes. Only accept its complete chart
+  // representation, with the same data, positions and workbook checks.
+  const current=chartPart(v,t,rid,g)
+  if(current.includes('wrap="none"')){
+    if(!chart.includes('wrap="none"')&&chart===chartPart(v,t,rid,{...g,autoCaptions:true}))g.autoCaptions=true
+    spacing.add(g.autoCaptions?'old':'current')
+    check(spacing.size===1,'原生图表读数框与整稿的版本不一致')
+  }
   const series=[...chart.matchAll(/<c:ser>([\s\S]*?)<\/c:ser>/g)].map(m=>m[1])
   check(series.length===2&&chart.includes('<c:scatterStyle val="marker"/>'),'必须为无连线的横向散点图')
   check(chart.includes('<a:t>'+xml(c.rowTitle||c.title)+'</a:t>')&&(!label||chart.includes('<a:t>'+xml(label)+'</a:t>')),'标题或参考带说明缺失')
@@ -274,8 +296,8 @@ export async function verifyInterval(zip,slideNumber,v,JSZip,t={},frames=new Set
       values.every(([,s])=>s.includes(expected)&&!/<c:(?:tx|delete)\b/.test(s)),'数值标签的小数位或单位不一致')
   }
   check(values.length===n&&values.every(([_,s],i)=>s.includes(entry('idx',i))&&s.includes(mask(!c.errors))&&
-    s.includes(entry('dLblPos',g.side[i]))&&(!c.errors||s.includes(errorCaption(g,i))&&!s.includes('<c:delete')&&
-    (s.match(/<c:tx>/g)||[]).length===1)),'数值标签或误差标签缺失、错误或错位')
+    s.includes(entry('dLblPos',g.rows[i].side))&&s.includes(chartCaption(g,i).xml)&&
+    (!c.errors||!s.includes('<c:delete')&&(s.match(/<c:tx>/g)||[]).length===1)),'数值标签或误差标签缺失、错误或错位')
   check([axisX,...values.map(m=>m[1]),...labels.map(m=>m[1])].every(s=>s.includes(resolveChartType(fonts(font),t))),'数值标签或刻度字体不符')
   const book=await JSZip.loadAsync(await zip.file(bookName).async('uint8array'),{checkCRC32:true})
   const sheet=await part(book,key)
@@ -321,9 +343,9 @@ export async function verifyInterval(zip,slideNumber,v,JSZip,t={},frames=new Set
   if(c.band)check(cells.get('E2')===c.band[0]&&cells.get('F2')===c.band[1],'工作簿参考带不一致')
   else check(!cells.has('E2')&&!cells.has('F2'),'工作簿出现额外的参考带')
   if(v.cite)check(cells.get('A'+(n+3))?.includes(v.cite),'工作簿缺少来源')
-  check(chart===chartPart(v,t,rid),'标记、图内位置或坐标与源数据不一致')
+  check(chart===chartPart(v,t,rid,g),'标记、图内位置或坐标与源数据不一致')
   const slide=await part(zip,'ppt/slides/slide'+slideNumber+'.xml')
-  const mode=checkIntervalFrame(slide,v,t,g,rows(v,g))
+  const mode=checkIntervalFrame(slide,v,t,g)
   if(c.intervalMode==='native')check(mode==='legacy','应保留原生点图')
   else{
     if(c.intervalMode==='portable')check(mode==='portable','缺少指定的兼容图形')
@@ -336,7 +358,7 @@ export async function verifyInterval(zip,slideNumber,v,JSZip,t={},frames=new Set
 // Render the same inner plot coordinates as the native PowerPoint chart.
 export function intervalSVG(v,t){
   const font=t.faces?.data||'Segoe UI',cn=t.faces?.cjk?.body||'Microsoft YaHei'
-  const {c,n,d,unit,hi,label,colors:p,left,top,bw,bh,steps,tickDigits,split,side,fraction,positions}=geometry(v,t)
+  const {c,n,label,colors:p,left,top,bw,bh,steps,tickDigits,split,fraction,rows}=geometry(v,t)
   const x0=v.x+left,y0=v.y+top,y1=y0+bh,px=x=>x0+fraction(x)*bw
   const txt=(x,y,str,size,col,anchor='start',bold=false,face=font)=>'<text x="'+decimal(x)+'" y="'+decimal(y)+'" fill="#'+col+'" text-anchor="'+anchor+'" font-family="'+face+','+cn+',sans-serif" font-size="'+decimal(size*4/3)+'" font-weight="'+(bold?700:400)+'" xml:space="preserve">'+xml(str)+'</text>'
   const rule=(a,b,u,e,col,thickness)=>'<line x1="'+decimal(a)+'" y1="'+decimal(b)+'" x2="'+decimal(u)+'" y2="'+decimal(e)+'" stroke="#'+col+'" stroke-width="'+thickness+'"/>'
@@ -360,17 +382,15 @@ export function intervalSVG(v,t){
     const y=y0+i*bh/n
     s+=rule(x0,y,x0+bw,y,i===n?'A1A8B1':'D8DCE1',i===n?1.13:.73)
   }
-  c.values.forEach((value,i)=>{
-    const x=px(value),y=y0+(i+.5)*bh/n,strong=hi.has(i),rad=(c.errors?(strong?10:8):(strong?14:12))*2/3
+  for(const {i,x,y,strong,rad,side,dx,label:reading,left:low,right:high,err} of rows){
     s+=txt(x0-10,y+7.6,c.categories[i],17,strong?p.accent:p.muted,'end',strong)
-    if(c.errors?.[i]){
-      const low=px(value-c.errors[i]),high=px(value+c.errors[i])
+    if(err){
       s+='<g data-error="'+i+'">'+rule(low,y,high,y,p.muted,2.4)+rule(low,y-6,low,y+6,p.muted,2.4)+rule(high,y-6,high,y+6,p.muted,2.4)+'</g>'
     }
     s+='<circle cx="'+decimal(x)+'" cy="'+decimal(y)+'" r="'+decimal(rad)+'" fill="#'+(strong?p.accent:p.point)+'" stroke="#FFFFFF" stroke-width="1.6"/>'
-    const right=side[i]==='r'
-    if(positions&&side[i]==='t')s+=txt(x,y-rad-10,positions[i].label,17,strong?p.accent:p.ink,'middle',strong)
-    else s+=txt(x+(right?1:-1)*(rad+8)+(positions?.[i].dx||0)*v.w,y+7.6,positions?.[i].label??nfmt(value,d)+unit,17,strong?p.accent:p.ink,right?'start':'end',strong)
-  })
+    const right=side==='r'
+    if(side==='t')s+=txt(x+dx,y-rad-10,reading,17,strong?p.accent:p.ink,'middle',strong)
+    else s+=txt(x+(right?1:-1)*(rad+8)+dx,y+7.6,reading,17,strong?p.accent:p.ink,right?'start':'end',strong)
+  }
   return s+'</g>'
 }

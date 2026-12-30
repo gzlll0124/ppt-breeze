@@ -11,15 +11,46 @@ const mc='<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/marku
 const choose='<mc:Choice xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main" Requires="a14">'
 const frameName='Interval plot (workbook)'
 const groupName='Interval plot'
+const readingSize=17
 const check=ok=>{if(!ok)throw Error('点图的原生图表、兼容图形或位置与源数据不一致')}
+
+// Keep the full width estimated for this 17 pt, unwrapped reading. The
+// category column is occupied even when the frame extends to the left of
+// the plot. Preserve the native placement whenever it fits.
+export function readingFrame(row,start,end,step){
+  const {i,x,y,rad,side,dx,width,err,left,right}=row
+  check([x,y,rad,dx,width].every(Number.isFinite)&&width>=readingSize*4/3&&['l','r','t'].includes(side))
+  for(const pos of new Set([side,'r','l','t'])){
+    if(pos==='t'){
+      if(step>=90&&width<=end-start){
+        const center=Math.max(start+width/2,Math.min(x,end-width/2))
+        return {side:pos,dx:center-x,x:center-width/2,y:y-rad-18,align:'ctr'}
+      }
+      continue
+    }
+    const l=pos==='l',sign=l?-1:1
+    const cap=err?(l?left:right):x
+    const shift=pos===side?dx:cap-x+(err?sign*5:0)
+    const anchor=x+shift+sign*(rad+8)
+    const edge=l?anchor-width:anchor
+    if(sign*(x+shift-cap)>=0&&edge>=start&&edge+width<=end)
+      return {side:pos,dx:shift,x:edge,y,align:l?'r':'l'}
+  }
+  throw Error('点图第 '+(i+1)+' 项的读数没有足够空间，请放宽图框、增加行高或缩短单位')
+}
 
 function drawing(v,t,g,rows,id){
   const {c,colors:p,steps,bw,bh,top,left,tickDigits,label,split,fraction}=g
-  const x0=v.x+left,y0=v.y+top,y1=y0+bh
+  const x0=v.x+left,y0=v.y+top,y1=y0+bh,categoryWidth=left-10
   const latin=esc(t.faces?.data||'Segoe UI'),ea=esc(t.faces?.cjk?.body||'Microsoft YaHei')
   const lang=t.language==='en'?'en-US':'zh-CN'
   let out=''
   const shape=(name,x,y,w,h,kind,color,line,size,body='')=>{
+    // A nonzero interval in data units can round away entirely in EMUs.
+    // Do not invent a wider band or a longer error bar to make it visible.
+    const cx=u(w),cy=u(h)
+    if(![cx,cy].every(Number.isSafeInteger)||cx<0||cy<0||(kind==='line'?cx+cy===0:cx===0||cy===0))
+      throw Error('点图兼容图形尺寸过小 '+name+'，请放宽图框或调整横轴范围')
     const stroke=line?'<a:ln w="'+u(size)+'">'+solid(line)+'<a:prstDash val="solid"/></a:ln>':'<a:ln>'+empty+'</a:ln>'
     out+='<p:sp><p:nvSpPr><p:cNvPr id="'+(++id)+'" name="'+name+'"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>'+
       '<p:spPr><a:xfrm>'+box(x,y,w,h)+'</a:xfrm><a:prstGeom prst="'+kind+'"><a:avLst/></a:prstGeom>'+
@@ -61,17 +92,17 @@ function drawing(v,t,g,rows,id){
     const end=i===rows.length
     rule('Row edge '+i,x0,y0+bh*i/rows.length,bw,0,end?'A1A8B1':'D8DCE1',end?1.13:.73)
   }
-  for(const {i,x,y,left:lo,right:hi,rad,side,dx,err,strong,label:reading,width} of rows){
-    text('Category '+i,v.x,y,left-10,c.categories[i],17,strong?p.accent:p.muted,'r',strong)
+  for(const row of rows){
+    const {i,x,y,left:lo,right:hi,rad,err,strong,label:reading,width}=row
+    text('Category '+i,v.x,y,categoryWidth,c.categories[i],17,strong?p.accent:p.muted,'r',strong)
     if(err){
       rule('Interval '+i,lo,y,hi-lo,0,p.muted,2.4)
       rule('Lower cap '+i,lo,y-6,0,12,p.muted,2.4)
       rule('Upper cap '+i,hi,y-6,0,12,p.muted,2.4)
     }
     shape('Estimate '+i,x-rad,y-rad,2*rad,2*rad,'ellipse',strong?p.accent:p.point,'FFFFFF',1.6)
-    const l=side==='l',above=side==='t',a=x+dx+(l?-1:1)*(rad+8)
-    const w=above?width:Math.min(width,l?a-v.x:v.x+v.w-a)
-    text('Reading '+i,above?x-w/2:l?a-w:a,above?y-rad-18:y,w,reading,17,strong?p.accent:p.ink,above?'ctr':l?'r':'l',strong)
+    const frame=readingFrame(row,v.x+categoryWidth,v.x+v.w,bh/rows.length)
+    text('Reading '+i,frame.x,frame.y,width,reading,readingSize,strong?p.accent:p.ink,frame.align,strong)
   }
   return out
 }
@@ -89,12 +120,12 @@ function wrapper(frame,v,t,g,rows,start){
   // draw the chart and fallback text on top of one another.
   return mc+choose+source+'</mc:Choice><mc:Fallback>'+group+drawing(v,t,g,rows,start)+'</p:grpSp></mc:Fallback></mc:AlternateContent>'
 }
-export function portableInterval(xml,v,t,g,rows){
+export function portableInterval(xml,v,t,g,rows=g.rows){
   const list=frames(xml)
   check(list.length===1)
   return xml.replace(list[0],()=>wrapper(list[0],v,t,g,rows,Math.max(...ids(xml))))
 }
-export function checkIntervalFrame(xml,v,t,g,rows){
+export function checkIntervalFrame(xml,v,t,g,rows=g.rows){
   const list=frames(xml),frame=list[0]
   check(list.length===1&&!/\bhidden="(?:1|true)"/.test(frame))
   check(frame.includes('<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">')&&
